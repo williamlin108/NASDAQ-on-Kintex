@@ -8,6 +8,8 @@ docs/             how to use everything (start with the user guide)
 Installation/     set up a machine: install.sh, verify.sh, new-project.sh, template/
 projects/
   itch-replay/    replay ITCH files out of a ConnectX-4 Lx port (DPDK)
+fpga/
+  Trader/         Vivado project for the Kintex UltraScale+ board (see its README)
 ```
 
 ## Documentation
@@ -21,6 +23,7 @@ projects/
 | [Installation/README.md](Installation/README.md) | Setting up another computer |
 | [Installation/PITFALLS.md](Installation/PITFALLS.md) | Every known problem, its cause and fix |
 | `projects/<name>/docs/` | Project status and next steps |
+| [fpga/Trader/README.md](fpga/Trader/README.md) | Vivado project: how to open it, file status, XDC open work |
 
 Open the guide: `xdg-open ~/dpdk-projects/docs/user-guide.html`
 
