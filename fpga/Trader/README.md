@@ -40,6 +40,7 @@ AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-1-e`), targeting Viva
 | `Trader.srcs/constrs_1/imports/Xlinx/alibaba_cloud_fpga.xdc` | Verified AS02MC04 pinout, `LVCMOS33` Bank 86/87 constraints, Quad 227 GTY & QSPI x4 config (mirrored at `fpga/Trader/alibaba_cloud_fpga.xdc`) |
 | `scripts/create_eth_ip.tcl` | Vivado 2026.1 Tcl script generating Dual 10GBASE-R `xxv_ethernet_0` (64-bit XGMII PCS/PMA) |
 | `Trader.srcs/sim_1/new/tb_*.sv` | Unit and full-system (`tb_hft_system.sv`) self-checking SystemVerilog testbenches |
+| `architecture-diagram.png` | Original high-level RTL block diagram (ITCH parser, Spread/Volume trackers, Decision Matrix, OUCH I/O) |
 
 ## XDC & verification status (2026-12-09)
 
