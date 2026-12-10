@@ -23,6 +23,7 @@
 /* verilator lint_off WIDTHEXPAND */
 /* verilator lint_off WIDTHTRUNC */
 /* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off PROCASSINIT */
 module tb_sfp2_link;
   import tracker_pkg::*;
 
@@ -445,9 +446,9 @@ module tb_sfp2_link;
 
     // 8. Burst of 6 orders in 6 cycles: 4 queue, 1 may leave while queuing; none corrupt.
     begin
-      int before_n = tx_frames.size();
-      int drops0   = ouch_drops;
-      int sent0    = ouch_sent;
+      automatic int before_n = tx_frames.size();
+      automatic int drops0 = ouch_drops;
+      automatic int sent0 = ouch_sent;
       for (int i = 0; i < 6; i++) begin
         @(negedge clk);
         req.is_cancel = 1'b0; req.token = 20 + i; req.side = i[0]; req.shares = 100 + i;
@@ -459,7 +460,7 @@ module tb_sfp2_link;
       check("burst sent + dropped", (ouch_sent - sent0) + (ouch_drops - drops0), 6);
       for (int i = before_n; i < tx_frames.size(); i++) begin
         if (get_be(tx_frames[i], 42, 1) == 8'h4F) begin
-          int tok = int'(get_be(tx_frames[i], 43, 4));
+          automatic int tok = int'(get_be(tx_frames[i], 43, 4));
           check($sformatf("burst tok %0d qty", tok), get_be(tx_frames[i], 48, 4), 100 + tok - 20);
           check($sformatf("burst tok %0d px", tok), get_be(tx_frames[i], 64, 4), 2_120_000 + tok - 20);
           check($sformatf("burst tok %0d side", tok), get_be(tx_frames[i], 47, 1),
@@ -508,6 +509,7 @@ module tb_sfp2_link;
   end
 
 endmodule
+/* verilator lint_on PROCASSINIT */
 /* verilator lint_on UNUSEDSIGNAL */
 /* verilator lint_on WIDTHTRUNC */
 /* verilator lint_on WIDTHEXPAND */
