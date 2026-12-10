@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three-Tier On-Chip Order Book</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Three-tier on-chip FPGA memory hierarchy zooming symmetrically from UltraRAM hashmap to BRAM tick table to 32-tick register window">
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TIER 1: ULTRARAM HASHMAP (x=56..268, y=96..348, center y=222) ==================== -->
+    <text x="162" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">UltraRAM</text>
+    <text x="162" y="78" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="500" fill="#5f6368">64K Orders</text>
+
+    <rect id="uramFrame" x="56" y="96" width="212" height="252" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+
+    <!-- Subtle active row highlight band on Row 2 (centered at y=222: y=204..240) -->
+    <rect id="activeRowBand" x="67" y="204" width="190" height="36" rx="6" fill="#e8f0fe" opacity="0" />
+
+    <!-- 5 vertically symmetric hash rows (y = 122, 165, 208, 251, 294; height=28 -> equal 26px top & bottom padding!) -->
+    <g>
+      <!-- Row 0 (y=122) -->
+      <rect x="73"  y="122" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="119" y="122" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="165" y="122" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="211" y="122" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <!-- Row 1 (y=165) -->
+      <rect x="73"  y="165" width="40" height="28" rx="4" fill="#e8f0fe" stroke="#aecbfa" />
+      <rect x="119" y="165" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="165" y="165" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="211" y="165" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <!-- Row 2 — Center Active Row (y=208, vertical midpoint 222!) -->
+      <rect x="73"  y="208" width="40" height="28" rx="4" fill="#e8f0fe" stroke="#aecbfa" />
+      <rect x="119" y="208" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" id="targetWay" />
+      <rect x="165" y="208" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="211" y="208" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <!-- Row 3 (y=251) -->
+      <rect x="73"  y="251" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="119" y="251" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="165" y="251" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="211" y="251" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <!-- Row 4 (y=294) -->
+      <rect x="73"  y="294" width="40" height="28" rx="4" fill="#e8f0fe" stroke="#aecbfa" />
+      <rect x="119" y="294" width="40" height="28" rx="4" fill="#e8f0fe" stroke="#aecbfa" />
+      <rect x="165" y="294" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+      <rect x="211" y="294" width="40" height="28" rx="4" fill="#ffffff" stroke="#dadce0" />
+    </g>
+
+    <!-- Connector Tier 1 -> Tier 2 along exact midline y=222 -->
+    <line x1="268" y1="222" x2="348" y2="222" stroke="#dadce0" stroke-width="2" />
+    <line id="conn12" x1="268" y1="222" x2="268" y2="222" stroke="#1a73e8" stroke-width="2.5" />
+    <circle id="pulse12" cx="268" cy="222" r="4.5" fill="#1a73e8" opacity="0" />
+
+    <!-- ==================== TIER 2: BRAM 1,024-TICK TABLE (x=348..516, y=96..348, center y=222) ==================== -->
+    <text x="432" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">BRAM</text>
+    <text x="432" y="78" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="500" fill="#5f6368">1,024 Ticks</text>
+
+    <rect id="bramFrame" x="348" y="96" width="168" height="252" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+
+    <!-- 3 symmetric inactive ticks above (y=120, 138, 156) & 3 below (y=280, 298, 316 -> equal 24px top & bottom padding!) -->
+    <g fill="#e8eaed">
+      <rect x="368" y="120" width="128" height="8" rx="2" />
+      <rect x="368" y="138" width="128" height="8" rx="2" />
+      <rect x="368" y="156" width="128" height="8" rx="2" />
+
+      <rect x="368" y="280" width="128" height="8" rx="2" />
+      <rect x="368" y="298" width="128" height="8" rx="2" />
+      <rect x="368" y="316" width="128" height="8" rx="2" />
+    </g>
+
+    <!-- 32-Tick Active Slice inside BRAM (y=182..262, centered at y=222; stays neutral until pulse12 arrives!) -->
+    <rect id="bramSlice" x="362" y="182" width="140" height="80" rx="6" fill="#f1f3f4" stroke="#cbd5e1" stroke-width="1.6" />
+    <line x1="376" y1="202" x2="444" y2="202" stroke="#d93025" stroke-width="4" stroke-linecap="round" opacity="0.60" />
+    <line x1="376" y1="215" x2="466" y2="215" stroke="#d93025" stroke-width="4" stroke-linecap="round" />
+    <!-- Best Bid inside BRAM grows in 1:1 lockstep with Tier 3 Best Bid (x2: 441 -> 481, overtaking Best Ask=466!) -->
+    <line x1="376" y1="229" x2="441" y2="229" stroke="#1e8e3e" stroke-width="4" stroke-linecap="round" id="bramBidLine" />
+    <line x1="376" y1="242" x2="450" y2="242" stroke="#1e8e3e" stroke-width="4" stroke-linecap="round" opacity="0.60" />
+
+    <!-- Zoom Frustum attached cleanly to rounded corner shoulders (500,184)->(599,99) and (500,260)->(599,345) -->
+    <line id="frustTop" x1="500" y1="184" x2="599" y2="99"  stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="4 4" />
+    <line id="frustBot" x1="500" y1="260" x2="599" y2="345" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="4 4" />
+
+    <!-- ==================== TIER 3: 32-TICK REGISTER WINDOW (x=596..824, y=96..348, center y=222) ==================== -->
+    <text x="710" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">Registers</text>
+    <text x="710" y="78" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="500" fill="#5f6368">32 Ticks · O(1)</text>
+
+    <rect id="regFrame" x="596" y="96" width="228" height="252" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+
+    <!-- Mirror-Image Symmetric Ask Bars (y=132, 158, 184; 36px top margin) -->
+    <g>
+      <rect x="616" y="132" width="76"  height="18" rx="3" fill="#fad2cf" />
+      <rect x="616" y="158" width="112" height="18" rx="3" fill="#f28b82" />
+      <rect x="616" y="184" width="144" height="20" rx="4" fill="#d93025" />
+      <text x="806" y="145" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#d93025">Ask</text>
+    </g>
+
+    <!-- Exact Center Spread Midline (y=222) -->
+    <line x1="612" y1="222" x2="808" y2="222" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4" />
+
+    <!-- Mirror-Image Symmetric Bid Bars (y=240, 268, 294; 36px bottom margin!) -->
+    <g>
+      <rect id="bestBidBar" x="616" y="240" width="104" height="20" rx="4" fill="#1e8e3e" />
+      <rect x="616" y="268" width="118" height="18" rx="3" fill="#81c995" />
+      <rect x="616" y="294" width="84"  height="18" rx="3" fill="#ceead6" />
+      <text x="806" y="307" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#1e8e3e">Bid</text>
+    </g>
+
+    <!-- Cohesive Google-Blue Cycle Timeline -->
+    <text x="162" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT1">6 cyc</text>
+    <text x="432" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT2">1 cyc</text>
+    <text x="710" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT3">4 cyc</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var uramFrame = document.getElementById('uramFrame');
+      var activeRowBand = document.getElementById('activeRowBand');
+      var targetWay = document.getElementById('targetWay');
+      var conn12 = document.getElementById('conn12');
+      var pulse12 = document.getElementById('pulse12');
+      var bramSlice = document.getElementById('bramSlice');
+      var bramBidLine = document.getElementById('bramBidLine');
+      var frustTop = document.getElementById('frustTop');
+      var frustBot = document.getElementById('frustBot');
+      var bestBidBar = document.getElementById('bestBidBar');
+      var regFrame = document.getElementById('regFrame');
+      var lblT1 = document.getElementById('lblT1');
+      var lblT2 = document.getElementById('lblT2');
+      var lblT3 = document.getElementById('lblT3');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+      function render(prog) {
+        // Phase 1 (0.04..0.30): Order hashes into Row 2, Way 1 of UltraRAM
+        var hitUram = prog >= 0.06;
+        targetWay.setAttribute('fill', hitUram ? '#1a73e8' : '#ffffff');
+        targetWay.setAttribute('stroke', hitUram ? '#1a73e8' : '#dadce0');
+        activeRowBand.setAttribute('opacity', hitUram ? '1' : '0');
+        uramFrame.setAttribute('stroke', hitUram ? '#1a73e8' : '#dadce0');
+        lblT1.setAttribute('fill', hitUram ? '#1a73e8' : '#5f6368');
+
+        // Phase 2 (0.28..0.58): Delta travels across connector (x: 268 -> 348); BRAM lights ONLY once pulse arrives (prog >= 0.56)!
+        var pConn = clamp01((prog - 0.28) / 0.28);
+        var cx = 268 + pConn * 80;
+        conn12.setAttribute('x2', cx.toFixed(1));
+        pulse12.setAttribute('cx', cx.toFixed(1));
+        pulse12.setAttribute('opacity', (prog > 0.28 && prog < 0.58) ? '1' : '0');
+
+        var hitBram = prog >= 0.56;
+        bramSlice.setAttribute('fill', hitBram ? '#e8f0fe' : '#f1f3f4');
+        bramSlice.setAttribute('stroke', hitBram ? '#1a73e8' : '#cbd5e1');
+        lblT2.setAttribute('fill', hitBram ? '#1a73e8' : '#5f6368');
+
+        // Phase 3 (0.60..0.95): Frustum activates & BOTH BRAM Bid line and Tier 3 Best Bid bar grow in 1:1 lockstep!
+        var pWin = clamp01((prog - 0.60) / 0.35);
+        var ease = 1 - Math.pow(1 - pWin, 3);
+        bestBidBar.setAttribute('width', (104 + ease * 64).toFixed(1));
+        bramBidLine.setAttribute('x2', (441 + ease * 40).toFixed(1));
+
+        var hitReg = prog >= 0.60;
+        frustTop.setAttribute('stroke', hitReg ? '#1a73e8' : '#cbd5e1');
+        frustBot.setAttribute('stroke', hitReg ? '#1a73e8' : '#cbd5e1');
+        regFrame.setAttribute('stroke', hitReg ? '#1a73e8' : '#cbd5e1');
+        lblT3.setAttribute('fill', hitReg ? '#1a73e8' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3600);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
