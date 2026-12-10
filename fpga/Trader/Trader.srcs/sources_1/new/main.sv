@@ -183,6 +183,21 @@ module main
   logic        gtpowergood_out_0;
   logic        gtpowergood_out_1;
 
+  // Diagnostic PCS status outputs of xxv_ethernet_0 (Vivado 2026.1 port set); unused
+  // today, kept as named nets so they can be marked for ILA debug.
+  logic        rxrecclkout_0, rxrecclkout_1;
+  logic        stat_rx_framing_err_valid_0, stat_rx_framing_err_0;
+  logic        stat_rx_framing_err_valid_1, stat_rx_framing_err_1;
+  logic        stat_rx_hi_ber_0, stat_rx_hi_ber_1;
+  logic        stat_rx_valid_ctrl_code_0, stat_rx_valid_ctrl_code_1;
+  logic        stat_rx_bad_code_0, stat_rx_bad_code_valid_0;
+  logic        stat_rx_bad_code_1, stat_rx_bad_code_valid_1;
+  logic        stat_rx_error_valid_0, stat_rx_error_valid_1;
+  logic [7:0]  stat_rx_error_0, stat_rx_error_1;
+  logic        stat_rx_fifo_error_0, stat_rx_fifo_error_1;
+  logic        stat_rx_local_fault_0, stat_rx_local_fault_1;
+  logic        stat_tx_local_fault_0, stat_tx_local_fault_1;
+
   logic [63:0] xgmii_txd_0, xgmii_rxd_0;
   logic [7:0]  xgmii_txc_0, xgmii_rxc_0;
   logic [63:0] xgmii_txd_1, xgmii_rxd_1;
@@ -255,8 +270,28 @@ module main
     .ctl_tx_test_pattern_seed_b_0 (58'd0),
     .ctl_rx_test_pattern_enable_0 (1'b0),
     .ctl_rx_data_pattern_select_0 (1'b0),
+    .ctl_rx_prbs31_test_pattern_enable_0 (1'b0),
+    .ctl_tx_prbs31_test_pattern_enable_0 (1'b0),
+    .ctl_rx_wdt_disable_0         (1'b0),
+    .gtwiz_reset_tx_datapath_0    (1'b0),
+    .gtwiz_reset_rx_datapath_0    (1'b0),
+    // 3'b101 = TX/RXPROGDIVCLK; the IP example design says this must not be changed.
+    .txoutclksel_in_0             (3'b101),
+    .rxoutclksel_in_0             (3'b101),
+    .rxrecclkout_0                (rxrecclkout_0),
     .stat_rx_block_lock_0         (stat_rx_block_lock_0),
     .stat_rx_status_0             (stat_rx_status_0),
+    .stat_rx_framing_err_valid_0  (stat_rx_framing_err_valid_0),
+    .stat_rx_framing_err_0        (stat_rx_framing_err_0),
+    .stat_rx_hi_ber_0             (stat_rx_hi_ber_0),
+    .stat_rx_valid_ctrl_code_0    (stat_rx_valid_ctrl_code_0),
+    .stat_rx_bad_code_0           (stat_rx_bad_code_0),
+    .stat_rx_bad_code_valid_0     (stat_rx_bad_code_valid_0),
+    .stat_rx_error_valid_0        (stat_rx_error_valid_0),
+    .stat_rx_error_0              (stat_rx_error_0),
+    .stat_rx_fifo_error_0         (stat_rx_fifo_error_0),
+    .stat_rx_local_fault_0        (stat_rx_local_fault_0),
+    .stat_tx_local_fault_0        (stat_tx_local_fault_0),
     .gtpowergood_out_0            (gtpowergood_out_0),
 
     // Channel 1 (SFP 2: Bidirectional SoupBinTCP / OUCH 4.2)
@@ -281,8 +316,27 @@ module main
     .ctl_tx_test_pattern_seed_b_1 (58'd0),
     .ctl_rx_test_pattern_enable_1 (1'b0),
     .ctl_rx_data_pattern_select_1 (1'b0),
+    .ctl_rx_prbs31_test_pattern_enable_1 (1'b0),
+    .ctl_tx_prbs31_test_pattern_enable_1 (1'b0),
+    .ctl_rx_wdt_disable_1         (1'b0),
+    .gtwiz_reset_tx_datapath_1    (1'b0),
+    .gtwiz_reset_rx_datapath_1    (1'b0),
+    .txoutclksel_in_1             (3'b101),
+    .rxoutclksel_in_1             (3'b101),
+    .rxrecclkout_1                (rxrecclkout_1),
     .stat_rx_block_lock_1         (stat_rx_block_lock_1),
     .stat_rx_status_1             (stat_rx_status_1),
+    .stat_rx_framing_err_valid_1  (stat_rx_framing_err_valid_1),
+    .stat_rx_framing_err_1        (stat_rx_framing_err_1),
+    .stat_rx_hi_ber_1             (stat_rx_hi_ber_1),
+    .stat_rx_valid_ctrl_code_1    (stat_rx_valid_ctrl_code_1),
+    .stat_rx_bad_code_1           (stat_rx_bad_code_1),
+    .stat_rx_bad_code_valid_1     (stat_rx_bad_code_valid_1),
+    .stat_rx_error_valid_1        (stat_rx_error_valid_1),
+    .stat_rx_error_1              (stat_rx_error_1),
+    .stat_rx_fifo_error_1         (stat_rx_fifo_error_1),
+    .stat_rx_local_fault_1        (stat_rx_local_fault_1),
+    .stat_tx_local_fault_1        (stat_tx_local_fault_1),
     .gtpowergood_out_1            (gtpowergood_out_1)
   );
 
@@ -430,7 +484,19 @@ module main
     1'b0, gt_refclk_out, rx_clk_out_0, rx_clk_out_1, user_rx_reset_1,
     gtpowergood_out_0, gtpowergood_out_1,
     sfp1_tuser_unused, sfp1_tx_ready_unused, sfp1_good_unused,
-    sfp2_tuser_unused, sfp2_good_unused, wr_commit_bin
+    sfp2_tuser_unused, sfp2_good_unused, wr_commit_bin,
+    rxrecclkout_0, rxrecclkout_1,
+    stat_rx_framing_err_valid_0, stat_rx_framing_err_0,
+    stat_rx_framing_err_valid_1, stat_rx_framing_err_1,
+    stat_rx_hi_ber_0, stat_rx_hi_ber_1,
+    stat_rx_valid_ctrl_code_0, stat_rx_valid_ctrl_code_1,
+    stat_rx_bad_code_0, stat_rx_bad_code_valid_0,
+    stat_rx_bad_code_1, stat_rx_bad_code_valid_1,
+    stat_rx_error_valid_0, stat_rx_error_valid_1,
+    stat_rx_error_0, stat_rx_error_1,
+    stat_rx_fifo_error_0, stat_rx_fifo_error_1,
+    stat_rx_local_fault_0, stat_rx_local_fault_1,
+    stat_tx_local_fault_0, stat_tx_local_fault_1
   };
   /* verilator lint_on UNUSEDSIGNAL */
 

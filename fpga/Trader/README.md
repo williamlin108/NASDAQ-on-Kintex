@@ -54,6 +54,12 @@ AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-2-e`), targeting Viva
   cage link OK.
 - **Verified in simulation (2026-12-09):** Verilator `-Wall` lint and RTL testbenches
   (`tb_eth_xgmii_axis_mac`, unit testbenches, and `tb_hft_system`).
+- **Verified in Vivado 2026.1 batch mode (2026-12-09, on a project copy):** `create_eth_ip.tcl`
+  generates `xxv_ethernet_0` as BASE-R with Core 0 on `X0Y15` and Core 1 on `X0Y14`; the IP's
+  out-of-context synthesis completes; `main` elaborates in both standalone and `USE_XXV_ETH_IP`
+  modes; the `u_xxv_eth` port map matches the 2026.1 `.veo` exactly. `generate_target` prints
+  `IP_Flow 19-651` "unlicensed" critical warnings for `xxv_eth_mac_pcs`/`basekr`/`tsn` even in
+  PCS/PMA-only mode; whether `write_bitstream` accepts the IP is not yet tested.
 - **Not yet tested (2026-12-09):** Vivado 2026.1 synthesis/implementation timing reports
   and live hardware bring-up on the AS02MC04 card.
 

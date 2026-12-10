@@ -23,7 +23,7 @@
 - **Vivado 2026.1 elaboration on Windows:** `main` + `u_hft_engine` elaborated cleanly; UltraScale+ Bank 0 critical warnings (`CONFIG_VOLTAGE 1.8`, `CFGBVS GND`) were fixed in commit `fb1c641`.
 
 ### Not yet verified (your mission on the Windows Vivado + Ubuntu DPDK machines)
-1. Generating the `xxv_ethernet_0` Dual 10GBASE-R IP in Vivado 2026.1 via `fpga/Trader/scripts/create_eth_ip.tcl`.
+1. ~~Generating the `xxv_ethernet_0` IP~~ Done 2026-12-09 in batch mode (BASE-R, lanes X0Y15/X0Y14, port map matched, both modes elaborate). Still open: whether `write_bitstream` accepts the IP despite the `IP_Flow 19-651` unlicensed warnings.
 2. Vivado 2026.1 Synthesis, Implementation, DRC, static timing closure at `156.25 MHz` (`6.4 ns`), and Bitstream generation for `xcku3p-ffvb676-2-e`.
 3. Linux DPDK build (`ninja -C build`) and physical 10G SFP+ DAC loopback between ConnectX-4 Lx and the Alibaba Cloud AS02MC04 FPGA board.
 
@@ -66,8 +66,7 @@
    cd [get_property DIRECTORY [current_project]]
    source scripts/create_eth_ip.tcl
    ```
-   - **Watch out for Vivado 2026.1 `xxv_ethernet` port differences:** After `create_eth_ip.tcl` runs, check the generated instantiation template (`Trader.gen/sources_1/ip/xxv_ethernet_0/xxv_ethernet_0.veo`) against `u_xxv_eth` in `main.sv` (lines 220–287). If Vivado 2026.1 renamed or added any optional `ctl_*`/`stat_*`/`qpll*` port on `xxv_ethernet_0`, update the port map in `main.sv` to match `.veo`.
-   - **Verify GTY lane assignment:** Confirm Core 0 maps to `GTYE4_CHANNEL_X0Y15` (SFP 1: `A4/A3` RX, `B7/B6` TX) and Core 1 maps to `GTYE4_CHANNEL_X0Y14` (SFP 2: `B2/B1` RX, `D7/D6` TX) on `Quad_X0Y3` (Quad 227, refclk `K7/K6` = 156.25 MHz). If Vivado assigns Core 0/1 in reverse channel order inside `Quad_X0Y3`, either swap the `gt_rx*/gt_tx*` port connections in `main.sv` or set `CONFIG.LANE1_GT_LOC` / `CONFIG.LANE2_GT_LOC` in `create_eth_ip.tcl`.
+   - **Port map and lane assignment:** verified 2026-12-09 (`.veo` matches `u_xxv_eth`; Core 0 = `GTYE4_CHANNEL_X0Y15`, Core 1 = `GTYE4_CHANNEL_X0Y14`, pinned by `LANE1_GT_LOC`/`LANE2_GT_LOC` in `create_eth_ip.tcl`). Re-check only after a Vivado version change.
 3. **Run Synthesis, Implementation & Timing Closure:**
    - Run `synth_1` -> `impl_1` -> `write_bitstream`.
    - Check `report_timing_summary` for `156.25 MHz` (`6.400 ns` period) WNS >= 0. If the 1024-bit BBO priority encoder in `spread_tracker.sv` or the RFC 1071 checksum tree in `ouch_io.sv` has negative slack, add 1 pipeline register stage there.
