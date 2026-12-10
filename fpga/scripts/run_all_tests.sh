@@ -64,7 +64,8 @@ for f in "${RTL[@]}"; do
   [[ "$m" == tracker_pkg ]] && continue
   # main is the full hierarchy, linted below.
   [[ "$m" == main ]] && continue
-  lint_top "$m" "${CORE[@]}"
+  # The IP stubs are listed too: sfp2_tx_cdc instantiates the XPM FIFO.
+  lint_top "$m" "${CORE[@]}" "${STUBS[@]}"
 done
 # Full hierarchy as Vivado sees it: tracker_pkg, every other rtl/*.sv, the IP stubs, top main.
 lint_top main "${RTL[@]}" "${STUBS[@]}"
@@ -79,6 +80,7 @@ for tbf in tb/tb_*.sv; do
   slog="$WORK/sim_$tb.log"
   extra=()
   [[ "$tb" == tb_tracker_system ]] && extra=("${HELPERS[@]}")
+  [[ "$tb" == tb_sfp2_link ]] && extra=(tb/stubs/xpm_fifo_async.sv)
   echo "-- $tb: build"
   if ! verilator --binary -j 0 -Wall -Wno-fatal --MAKEFLAGS "CXX=$CXX" \
       "${CORE[@]}" "${extra[@]}" "$tbf" --top-module "$tb" -Mdir "$mdir" >"$blog" 2>&1; then

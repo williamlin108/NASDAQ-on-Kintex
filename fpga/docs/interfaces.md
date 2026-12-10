@@ -8,7 +8,8 @@ details the handoff leaves open (port names, widths, cycle timing).
 ## Global rules
 
 - One clock `clk` (the Ethernet IP's `tx_mii_clk_0`, 156.25 MHz) and one synchronous,
-  active-high reset `rst`. No other clocks.
+  active-high reset `rst`. No other clocks, except SFP 2's transmit side (added 2026-12-10,
+  see "SFP 2 link" below), which crosses to `tx_mii_clk_1` in `sfp2_tx_cdc`.
 - No initial blocks except to initialise memory contents.
 - No `/` or `%` on variables. Register the result of every wide compare (mini array ref
   match, 32-level priority encoders) before it is used.
@@ -229,3 +230,50 @@ output log_rec_t log_rec, output logic log_valid
 output logic fault, output fault_code_e fault_code
 plus debug outputs for the ILA: best bid/ask, before/after, state, position, last, deriv
 ```
+
+## SFP 2 link (added 2026-12-10)
+
+OUCH 5.0 over UDP, telemetry and control on SFP 2. Wire formats: [docs/protocol.md](../../docs/protocol.md).
+These modules use `rst_link` (power-up only), so the host's RESET does not cut its own link.
+
+### sfp2_rx
+```
+parameter logic [31:0] FPGA_IP, parameter logic [15:0] OUCH_PORT = 4000, CTRL_PORT = 4003
+input  logic clk, input logic rst_link
+input  s_tdata, s_tkeep, s_tlast, s_tvalid      // second eth_rx_mac (m_tready tied 1)
+input  logic mac_bad                            // eth_rx_mac fault_req: counted, never a fault
+output ouch_evt_t evt, output logic evt_valid  // OUCH A/E/C, one cycle after the frame ends
+output logic host_valid, output logic [47:0] host_mac, output logic [31:0] host_ip
+output logic ctrl_rst_req                       // one-cycle pulse; main stretches it to 16 cycles
+output logic ctrl_trade_enable                  // ORed with the VIO's trade_enable in main
+output logic [15:0] rx_ouch, rx_dropped, rx_bad
+```
+Keeps the first 11 words (88 bytes) of a frame and decodes it after `tlast`. A frame is
+used only if it is IPv4 (IHL 5) / UDP to `FPGA_IP` on `OUCH_PORT` or `CTRL_PORT` and long
+enough for its type; everything else counts in `rx_dropped`. Any valid control frame
+teaches `host_mac`/`host_ip`.
+
+### sfp2_tx
+```
+parameter logic [47:0] FPGA_MAC, logic [31:0] FPGA_IP, logic [63:0] SYMBOL, ports, HB_W = 24
+input  logic clk, input logic rst_link
+input  logic host_valid, input logic [47:0] host_mac, input logic [31:0] host_ip
+input  order_req_t req, input logic req_valid  // from tracker_core
+input  log_rec_t log_rec, input logic log_valid // one telemetry frame per record
+input  status for the telemetry frame (best bid/ask, state, position, last, fault, trade_enable, rx_bad)
+output logic fifo_wr_en, output logic [76:0] fifo_wr_data  // {sof, nwords, xgmii_c, xgmii_d}
+input  logic fifo_prog_full
+output logic [15:0] ouch_sent, ouch_drops, telem_drops
+```
+Orders wait in a 4-entry queue (dropped and counted when it is full or no host is known).
+Telemetry keeps only the newest record; a heartbeat frame goes out every 2^HB_W cycles. One
+frame at a time: build the bytes, IPv4 checksum, CRC-32, then write the XGMII words.
+
+### sfp2_tx_cdc
+```
+input  logic wr_clk, wr_rst, wr_en, input logic [76:0] wr_data, output logic prog_full
+input  logic rd_clk, rd_rst, output logic [63:0] xgmii_txd, output logic [7:0] xgmii_txc
+```
+`xpm_fifo_async` (64 x 77, distributed RAM, first-word fall-through). The reader starts a
+frame only when all of its `nwords` are in the FIFO, so a frame is never cut by an empty
+FIFO, and sends two idle words between frames.

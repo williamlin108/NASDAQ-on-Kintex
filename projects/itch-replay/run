@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build, then run with EAL args from eal.conf. Extra args go after "--"
+# Build, then run with EAL args from eal.conf (or $EAL_CONF). Extra args go after "--"
 # to the app, e.g.: ./run -- --file itch.bin
 set -e
 cd "$(dirname "$0")"
@@ -7,4 +7,4 @@ ninja -C build
 # eal.conf is split into words on purpose; set -f stops '*' etc. expanding to filenames
 set -f
 # shellcheck disable=SC2046
-exec "$HOME/.local/bin/dpdk-run" ./build/itch-replay $(sed 's/#.*//' eal.conf) "$@"
+exec "$HOME/.local/bin/dpdk-run" ./build/itch-replay $(sed 's/#.*//' "${EAL_CONF:-eal.conf}") "$@"

@@ -1,12 +1,13 @@
 /*
- * DPDK I/O backend for itch-replay: configures mlx5 ports, paces MoldUDP64 ITCH
- * frames out of Port 0, services ARP/TCP/SoupBinTCP/OUCH on Port 1, and measures
- * hardware tick-to-trade latency with rte_rdtsc().
+ * DPDK side of itch-replay: port setup, frame I/O and TSC clock for the replay engine,
+ * and the two run modes (one replay from the command line, or the dashboard service).
  */
 #include "dpdk_io.h"
+#include "ctl.h"
 
 #include <errno.h>
 #include <inttypes.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,33 +24,34 @@
 #define DPDK_RING_DESC		1024U
 #define DPDK_RX_BURST		32U
 #define DPDK_TX_RETRY_MAX	256U
+#define CTL_POLL_EVERY		256U
 
-struct dpdk_runtime {
+/* The NIC side of the replay engine. */
+struct dpdk_rt {
 	struct rte_mempool *pool;
-	uint16_t port_tx;
+	uint16_t port_itch;
 	uint16_t port_ouch;
 	uint64_t tsc_hz;
-	uint64_t tx_pkts;
-	uint64_t tx_drops;
-	uint64_t rx_ouch_pkts;
-	uint64_t tx_ouch_pkts;
+	uint64_t tsc0;
 };
 
-/* Populate default replay and virtual-exchange runtime parameters. */
-void dpdk_default_replay_cfg(struct dpdk_replay_cfg *cfg)
+static volatile sig_atomic_t quit_flag;
+
+/* Ask the main loop to stop (SIGINT, SIGTERM). */
+static void on_signal(int sig)
+{
+	(void)sig;
+	quit_flag = 1;
+}
+
+/* Fill cfg with the defaults. */
+void dpdk_default_app_cfg(struct dpdk_app_cfg *cfg)
 {
 	memset(cfg, 0, sizeof(*cfg));
-	cfg->ticker = "AAPL";
-	cfg->locate = 0;
-	cfg->port_itch_tx = 0;
-	cfg->port_ouch_io = 1;
-	cfg->udp_dst_port = ITCH_DEFAULT_UDP_DST_PORT;
-	cfg->ouch_host_port = ITCH_DEFAULT_OUCH_HOST_PORT;
-	cfg->max_msgs_per_pkt = 1U;
-	cfg->drain_ms = 50U;
-	cfg->paced = false;
-	cfg->active_syn = false;
-	cfg->speed_mult = 1.0;
+	replay_default_cfg(&cfg->rc);
+	cfg->port_itch = 0;
+	cfg->port_ouch = 1;
+	cfg->tail_ms = 200;
 }
 
 /* Print one line with a port's driver, MAC address, link state and TX queue count. */
@@ -79,61 +81,41 @@ void dpdk_print_all_ports(void)
 		print_port_summary(port);
 }
 
-/* Convert a TSC cycle delta to nanoseconds without 64-bit integer overflow. */
-static uint64_t tsc_delta_to_ns(uint64_t delta_cycles, uint64_t tsc_hz)
+/* Configure, set up queues for and start one port with 1 RX and 1 TX queue. */
+static void init_port(uint16_t port, struct rte_mempool *pool)
 {
-	uint64_t sec, rem;
-
-	if (tsc_hz == 0)
-		return 0;
-	sec = delta_cycles / tsc_hz;
-	rem = delta_cycles % tsc_hz;
-	return sec * 1000000000ULL + (rem * 1000000000ULL) / tsc_hz;
-}
-
-/* Configure, queue-setup, and start one DPDK Ethernet port with 1 RXQ and 1 TXQ. */
-static void init_dpdk_port(uint16_t port, struct rte_mempool *pool)
-{
-	struct rte_eth_conf port_conf;
-	struct rte_eth_dev_info dev_info;
-	uint16_t nb_rxd = DPDK_RING_DESC;
-	uint16_t nb_txd = DPDK_RING_DESC;
-	unsigned int sock_id;
+	struct rte_eth_conf conf;
+	uint16_t nb_rxd = DPDK_RING_DESC, nb_txd = DPDK_RING_DESC;
+	unsigned int sock;
 	int rc;
 
 	if (!rte_eth_dev_is_valid_port(port))
-		rte_exit(EXIT_FAILURE, "port %u is not available in EAL\n", port);
-	rc = rte_eth_dev_info_get(port, &dev_info);
-	if (rc != 0)
-		rte_exit(EXIT_FAILURE, "rte_eth_dev_info_get(port %u) failed: %d\n", port, rc);
-
-	memset(&port_conf, 0, sizeof(port_conf));
-	rc = rte_eth_dev_configure(port, 1, 1, &port_conf);
+		rte_exit(EXIT_FAILURE, "port %u is not available (check -a / --vdev in eal.conf)\n", port);
+	memset(&conf, 0, sizeof(conf));
+	rc = rte_eth_dev_configure(port, 1, 1, &conf);
 	if (rc != 0)
 		rte_exit(EXIT_FAILURE, "rte_eth_dev_configure(port %u) failed: %d\n", port, rc);
 	rc = rte_eth_dev_adjust_nb_rx_tx_desc(port, &nb_rxd, &nb_txd);
 	if (rc != 0)
-		rte_exit(EXIT_FAILURE, "rte_eth_dev_adjust_nb_rx_tx_desc(port %u) failed: %d\n",
-			 port, rc);
-
-	sock_id = (unsigned int)rte_eth_dev_socket_id(port);
-	rc = rte_eth_rx_queue_setup(port, 0, nb_rxd, sock_id, NULL, pool);
+		rte_exit(EXIT_FAILURE, "rte_eth_dev_adjust_nb_rx_tx_desc(port %u) failed: %d\n", port, rc);
+	sock = (unsigned int)rte_eth_dev_socket_id(port);
+	rc = rte_eth_rx_queue_setup(port, 0, nb_rxd, sock, NULL, pool);
 	if (rc < 0)
 		rte_exit(EXIT_FAILURE, "rte_eth_rx_queue_setup(port %u) failed: %d\n", port, rc);
-	rc = rte_eth_tx_queue_setup(port, 0, nb_txd, sock_id, NULL);
+	rc = rte_eth_tx_queue_setup(port, 0, nb_txd, sock, NULL);
 	if (rc < 0)
 		rte_exit(EXIT_FAILURE, "rte_eth_tx_queue_setup(port %u) failed: %d\n", port, rc);
 	rc = rte_eth_dev_start(port);
 	if (rc < 0)
 		rte_exit(EXIT_FAILURE, "rte_eth_dev_start(port %u) failed: %d\n", port, rc);
+	/* the FPGA's MAC is fixed, but promiscuous mode also shows stray frames in rx_other */
 	rc = rte_eth_promiscuous_enable(port);
 	if (rc != 0 && rc != -ENOTSUP)
-		rte_exit(EXIT_FAILURE, "rte_eth_promiscuous_enable(port %u) failed: %d\n",
-			 port, rc);
+		rte_exit(EXIT_FAILURE, "rte_eth_promiscuous_enable(port %u) failed: %d\n", port, rc);
 }
 
-/* Stop a started DPDK port and log any driver error. */
-static void stop_dpdk_port(uint16_t port)
+/* Stop a started port, logging a driver error. */
+static void stop_port(uint16_t port)
 {
 	int rc = rte_eth_dev_stop(port);
 
@@ -141,245 +123,205 @@ static void stop_dpdk_port(uint16_t port)
 		fprintf(stderr, "warning: rte_eth_dev_stop(port %u) returned %d\n", port, rc);
 }
 
-/* Allocate the shared packet mbuf pool and initialize Port 0 and Port 1. */
-static void setup_dpdk_runtime(const struct dpdk_replay_cfg *cfg, struct dpdk_runtime *rt,
-			       struct itch_net_cfg *net_cfg)
+/* Create the mbuf pool, start both ports and copy their MACs into the replay settings. */
+static void setup_ports(const struct dpdk_app_cfg *cfg, struct dpdk_rt *rt, struct replay_cfg *rc)
 {
-	struct rte_ether_addr mac0, mac1;
+	struct rte_ether_addr mac;
 
 	memset(rt, 0, sizeof(*rt));
-	rt->port_tx = cfg->port_itch_tx;
-	rt->port_ouch = cfg->port_ouch_io;
+	rt->port_itch = cfg->port_itch;
+	rt->port_ouch = cfg->port_ouch;
 	rt->tsc_hz = rte_get_tsc_hz();
 	if (rt->tsc_hz == 0)
 		rte_exit(EXIT_FAILURE, "rte_get_tsc_hz returned 0\n");
-
-	rt->pool = rte_pktmbuf_pool_create("itch_mbuf_pool", DPDK_MBUF_COUNT,
-					   DPDK_MBUF_CACHE, 0,
-					   RTE_MBUF_DEFAULT_BUF_SIZE,
-					   (int)rte_socket_id());
+	rt->tsc0 = rte_rdtsc();
+	rt->pool = rte_pktmbuf_pool_create("replay_pool", DPDK_MBUF_COUNT, DPDK_MBUF_CACHE, 0,
+					   RTE_MBUF_DEFAULT_BUF_SIZE, (int)rte_socket_id());
 	if (rt->pool == NULL)
-		rte_exit(EXIT_FAILURE, "rte_pktmbuf_pool_create failed: %s\n",
-			 rte_strerror(rte_errno));
-
-	init_dpdk_port(rt->port_tx, rt->pool);
-	if (rt->port_ouch != rt->port_tx)
-		init_dpdk_port(rt->port_ouch, rt->pool);
-
-	if (rte_eth_macaddr_get(rt->port_tx, &mac0) != 0 ||
-	    rte_eth_macaddr_get(rt->port_ouch, &mac1) != 0)
-		rte_exit(EXIT_FAILURE, "rte_eth_macaddr_get failed\n");
-	memcpy(net_cfg->port0_src_mac, mac0.addr_bytes, 6);
-	memcpy(net_cfg->port1_host_mac, mac1.addr_bytes, 6);
+		rte_exit(EXIT_FAILURE, "rte_pktmbuf_pool_create failed: %s\n", rte_strerror(rte_errno));
+	init_port(rt->port_itch, rt->pool);
+	if (rt->port_ouch != rt->port_itch)
+		init_port(rt->port_ouch, rt->pool);
+	if (rte_eth_macaddr_get(rt->port_itch, &mac) != 0)
+		rte_exit(EXIT_FAILURE, "rte_eth_macaddr_get(port %u) failed\n", rt->port_itch);
+	memcpy(rc->host_itch.mac, mac.addr_bytes, 6);
+	if (rte_eth_macaddr_get(rt->port_ouch, &mac) != 0)
+		rte_exit(EXIT_FAILURE, "rte_eth_macaddr_get(port %u) failed\n", rt->port_ouch);
+	memcpy(rc->host_ouch.mac, mac.addr_bytes, 6);
 }
 
-/* Copy a wire frame into an mbuf and transmit it on the requested DPDK port. */
-static int tx_wire_pkt(struct dpdk_runtime *rt, uint16_t port, const struct itch_pkt_buf *pkt)
+/* Send one frame on a replay port (copied into an mbuf); returns 0 or -1. */
+static int io_tx(void *ctx, int port, const uint8_t *frame, uint16_t len)
 {
-	struct rte_mbuf *m;
+	struct dpdk_rt *rt = ctx;
+	uint16_t pid = port == REPLAY_PORT_ITCH ? rt->port_itch : rt->port_ouch;
+	struct rte_mbuf *m = rte_pktmbuf_alloc(rt->pool);
 	uint8_t *dst;
 	uint32_t tries;
 
-	m = rte_pktmbuf_alloc(rt->pool);
-	if (m == NULL) {
-		rt->tx_drops++;
+	if (m == NULL)
 		return -1;
-	}
-	dst = (uint8_t *)rte_pktmbuf_append(m, pkt->len);
+	dst = (uint8_t *)rte_pktmbuf_append(m, len);
 	if (dst == NULL) {
 		rte_pktmbuf_free(m);
-		rt->tx_drops++;
 		return -1;
 	}
-	memcpy(dst, pkt->data, pkt->len);
-	for (tries = 0; tries < DPDK_TX_RETRY_MAX; tries++) {
-		if (rte_eth_tx_burst(port, 0, &m, 1) == 1)
+	memcpy(dst, frame, len);
+	/* a full TX ring drains in microseconds, so retry briefly before dropping */
+	for (tries = 0; tries < DPDK_TX_RETRY_MAX; tries++)
+		if (rte_eth_tx_burst(pid, 0, &m, 1) == 1)
 			return 0;
-	}
 	rte_pktmbuf_free(m);
-	rt->tx_drops++;
 	return -1;
 }
 
-/* Transmit an array of outbound OUCH/TCP/ARP frames on Port 1. */
-static void tx_ouch_batch(struct dpdk_runtime *rt, const struct itch_pkt_buf *pkts, size_t cnt)
+/* Receive one burst from the OUCH port and hand each frame to the engine. */
+static void io_rx(void *ctx, replay_frame_fn on_frame, void *arg)
 {
-	size_t i;
-
-	for (i = 0; i < cnt; i++) {
-		if (tx_wire_pkt(rt, rt->port_ouch, &pkts[i]) == 0)
-			rt->tx_ouch_pkts++;
-	}
-}
-
-/* Poll Port 1 RX burst, feed frames to virtual exchange, and record TSC latency. */
-static void poll_ouch_port(struct dpdk_runtime *rt, struct itch_exchange *ex,
-			   uint64_t *last_itch_tx_tsc)
-{
-	struct rte_mbuf *rx_pkts[DPDK_RX_BURST];
-	struct itch_pkt_buf out_pkts[ITCH_MAX_OUT_PKTS];
-	uint16_t nb_rx = rte_eth_rx_burst(rt->port_ouch, 0, rx_pkts, DPDK_RX_BURST);
-	uint64_t rx_tsc;
+	struct dpdk_rt *rt = ctx;
+	struct rte_mbuf *pkts[DPDK_RX_BURST];
+	uint16_t n = rte_eth_rx_burst(rt->port_ouch, 0, pkts, DPDK_RX_BURST);
 	uint16_t i;
 
-	if (nb_rx == 0)
-		return;
-	rx_tsc = rte_rdtsc();
-	rt->rx_ouch_pkts += nb_rx;
-	for (i = 0; i < nb_rx; i++) {
-		const uint8_t *raw = rte_pktmbuf_mtod(rx_pkts[i], const uint8_t *);
-		size_t raw_len = rte_pktmbuf_pkt_len(rx_pkts[i]);
-		uint64_t before_ops = ex->stats.orders_entered +
-				      ex->stats.orders_canceled +
-				      ex->stats.orders_replaced;
-		size_t n_out = itch_exchange_rx_frame(ex, raw, raw_len,
-						      out_pkts, ITCH_MAX_OUT_PKTS);
-		uint64_t after_ops = ex->stats.orders_entered +
-				     ex->stats.orders_canceled +
-				     ex->stats.orders_replaced;
+	for (i = 0; i < n; i++) {
+		struct rte_mbuf *m = pkts[i];
 
-		if (after_ops > before_ops && *last_itch_tx_tsc != 0 &&
-		    rx_tsc >= *last_itch_tx_tsc) {
-			uint64_t ns = tsc_delta_to_ns(rx_tsc - *last_itch_tx_tsc, rt->tsc_hz);
-
-			itch_exchange_record_latency(ex, ns);
-			*last_itch_tx_tsc = 0;
-		}
-		tx_ouch_batch(rt, out_pkts, n_out);
-		rte_pktmbuf_free(rx_pkts[i]);
+		/* frames from this link are small; a chained mbuf is not ours */
+		if (m->nb_segs == 1)
+			on_frame(arg, rte_pktmbuf_mtod(m, const uint8_t *), rte_pktmbuf_data_len(m));
+		rte_pktmbuf_free(m);
 	}
 }
 
-/* Wait until target TSC while continuously servicing Port 1 OUCH RX/TX. */
-static void pace_until_tsc(struct dpdk_runtime *rt, struct itch_exchange *ex,
-			   uint64_t target_tsc, uint64_t *last_itch_tx_tsc)
+/* Nanoseconds since the ports were set up, from the TSC. */
+static uint64_t io_now_ns(void *ctx)
 {
-	while (rte_rdtsc() < target_tsc)
-		poll_ouch_port(rt, ex, last_itch_tx_tsc);
+	const struct dpdk_rt *rt = ctx;
+	uint64_t d = rte_rdtsc() - rt->tsc0;
+
+	return (d / rt->tsc_hz) * 1000000000ULL + ((d % rt->tsc_hz) * 1000000000ULL) / rt->tsc_hz;
 }
 
-/* Optionally initiate ARP + active TCP SYN on Port 1 before ITCH replay begins. */
-static void initiate_active_session(struct dpdk_runtime *rt, struct itch_exchange *ex,
-				    uint64_t *last_tx_tsc)
+/* Print event lines whose type is worth showing on the terminal (or all of them). */
+static void print_event(void *ctx, const char *line)
 {
-	struct itch_pkt_buf pkt;
-	uint64_t deadline = rte_rdtsc() + rt->tsc_hz / 50ULL;
+	const struct dpdk_app_cfg *cfg = ctx;
 
-	itch_build_arp_request(ex, &pkt);
-	if (tx_wire_pkt(rt, rt->port_ouch, &pkt) == 0)
-		rt->tx_ouch_pkts++;
-	pace_until_tsc(rt, ex, rte_rdtsc() + rt->tsc_hz / 200ULL, last_tx_tsc);
-
-	itch_build_tcp_syn(ex, &pkt);
-	if (tx_wire_pkt(rt, rt->port_ouch, &pkt) == 0)
-		rt->tx_ouch_pkts++;
-	while (!ex->tcp_established && rte_rdtsc() < deadline)
-		poll_ouch_port(rt, ex, last_tx_tsc);
+	if (cfg->print_events || strstr(line, "\"ev\":\"ouch\"") || strstr(line, "\"ok\":false") ||
+	    strstr(line, "\"ev\":\"loaded\"") || strstr(line, "\"ev\":\"state\""))
+		printf("%s\n", line);
 }
 
-/* Stream the entire ITCH dataset out of Port 0 while polling OUCH on Port 1. */
-static void stream_itch_loop(const struct dpdk_replay_cfg *cfg, struct dpdk_runtime *rt,
-			     struct itch_exchange *ex, struct itch_dataset *ds)
+/* Print the end-of-run summary. */
+static void print_summary(const struct replay *r)
 {
-	struct itch_pkt_buf mold_pkt;
-	struct itch_pkt_buf ouch_pkts[ITCH_MAX_OUT_PKTS];
-	uint64_t base_itch_ns = 0, base_tsc = 0, last_tx_tsc = 0;
-	bool have_base = false;
-	double rate = (cfg->speed_mult > 0.0) ? cfg->speed_mult : 1.0;
+	const struct replay_counters *c = &r->c;
+	const struct ex_stats *s = &r->ex.st;
 
-	if (cfg->active_syn)
-		initiate_active_session(rt, ex, &last_tx_tsc);
-	while (true) {
-		size_t ouch_cnt = 0;
-		uint64_t pkt_ts_ns = 0;
-		size_t packed = itch_pack_next_moldudp64(
-			ex, ds, ITCH_DEFAULT_MOLD_MAX_PAYLOAD, cfg->max_msgs_per_pkt,
-			&mold_pkt, ouch_pkts, &ouch_cnt, ITCH_MAX_OUT_PKTS, &pkt_ts_ns);
-
-		if (packed == 0)
-			break;
-		if (cfg->paced && pkt_ts_ns > 0) {
-			if (!have_base) {
-				base_itch_ns = pkt_ts_ns;
-				base_tsc = rte_rdtsc();
-				have_base = true;
-			} else if (pkt_ts_ns > base_itch_ns) {
-				double scaled_ns = (double)(pkt_ts_ns - base_itch_ns) / rate;
-				uint64_t off_tsc = (uint64_t)((scaled_ns * (double)rt->tsc_hz) /
-							      1e9);
-				pace_until_tsc(rt, ex, base_tsc + off_tsc, &last_tx_tsc);
-			}
-		}
-		if (tx_wire_pkt(rt, rt->port_tx, &mold_pkt) == 0) {
-			last_tx_tsc = rte_rdtsc();
-			rt->tx_pkts++;
-		}
-		tx_ouch_batch(rt, ouch_pkts, ouch_cnt);
-		poll_ouch_port(rt, ex, &last_tx_tsc);
-	}
-	pace_until_tsc(rt, ex, rte_rdtsc() + (rt->tsc_hz * cfg->drain_ms) / 1000ULL,
-		       &last_tx_tsc);
+	printf("\n=== itch-replay summary ===\n");
+	printf("ITCH:      %" PRIu64 " records in %" PRIu64 " MoldUDP64 packets, %" PRIu64
+	       " injected by the exchange, %" PRIu64 " TX failures\n",
+	       c->itch_msgs, c->itch_pkts, c->injected, c->tx_fail);
+	printf("OUCH:      %" PRIu64 " from FPGA, %" PRIu64 " to FPGA | enters %" PRIu64
+	       " cancels %" PRIu64 " (ignored %" PRIu64 ") fills %" PRIu64 " (%" PRIu64 " sh)\n",
+	       c->ouch_rx, c->ouch_tx, s->enters, s->cancels, s->cancels_ignored, s->fills,
+	       s->filled_shares);
+	printf("Position:  %" PRId64 " sh, cash %+.4f $\n", s->position, (double)s->cash_px4 / 1e4);
+	printf("Telemetry: %" PRIu64 " frames; other frames on SFP 2: %" PRIu64 "\n",
+	       c->telem_rx, c->rx_other);
+	if (c->lat_samples)
+		printf("Latency:   last ITCH packet -> OUCH: n=%" PRIu64 " min %" PRIu64 " avg %" PRIu64
+		       " max %" PRIu64 " ns\n", c->lat_samples, c->lat_min_ns,
+		       c->lat_sum_ns / c->lat_samples, c->lat_max_ns);
+	else
+		printf("Latency:   no OUCH orders received\n");
 }
 
-/* Print the benchmark summary of MoldUDP64 TX, OUCH fills, Win/Scratch/Loss, and latency. */
-static void print_benchmark_summary(const struct dpdk_runtime *rt,
-				    const struct itch_exchange *ex,
-				    const struct itch_dataset *ds)
+/* Load the file, save the filtered copy if asked, start, and stream until done or Ctrl+C. */
+static int run_once(const struct dpdk_app_cfg *cfg, struct replay *r)
 {
-	const struct itch_pnl_stats *st = &ex->stats;
-	const struct itch_latency_stats *lat = &ex->latency;
-	double pnl_usd = (double)st->realized_pnl_px4 / 10000.0;
-	uint64_t avg_ns = (lat->samples > 0) ? (lat->sum_ns / lat->samples) : 0;
+	uint64_t end;
 
-	printf("\n=== ITCH 5.0 + OUCH 4.2 Virtual Exchange Summary ===\n");
-	printf("ITCH records:  %" PRIu64 " msgs in %" PRIu64 " MoldUDP64 pkts (drops: %" PRIu64 ")\n",
-	       ds->record_count, rt->tx_pkts, rt->tx_drops);
-	printf("OUCH traffic:  %" PRIu64 " RX / %" PRIu64 " TX frames | entered=%" PRIu64
-	       " canceled=%" PRIu64 " replaced=%" PRIu64 " fills=%" PRIu64 " (%" PRIu64 " sh)\n",
-	       rt->rx_ouch_pkts, rt->tx_ouch_pkts, st->orders_entered, st->orders_canceled,
-	       st->orders_replaced, st->fills, st->filled_shares);
-	printf("Round-trips:   wins=%" PRIu64 " scratches=%" PRIu64 " losses=%" PRIu64
-	       " | open_pos=%d sh | realized_pnl=$%.2f\n",
-	       st->wins, st->scratches, st->losses, st->position_shares, pnl_usd);
-	if (lat->samples > 0) {
-		printf("Tick-to-trade: samples=%" PRIu64 " min=%" PRIu64 " ns avg=%" PRIu64
-		       " ns max=%" PRIu64 " ns\n",
-		       lat->samples, lat->min_ns, avg_ns, lat->max_ns);
-	} else {
-		printf("Tick-to-trade: 0 OUCH responses observed\n");
-	}
-}
-
-/* Run the Port 0 MoldUDP64 streamer + Port 1 OUCH virtual exchange benchmark. */
-int dpdk_run_replay_benchmark(const struct dpdk_replay_cfg *cfg)
-{
-	struct itch_dataset ds;
-	struct itch_net_cfg net_cfg;
-	struct itch_exchange *ex;
-	struct dpdk_runtime rt;
-
-	if (itch_dataset_load(&ds, cfg->itch_file) != 0) {
-		fprintf(stderr, "error: failed to load ITCH dataset '%s'\n", cfg->itch_file);
+	if (replay_load(r, cfg->itch_file, cfg->rc.ticker) != 0)
 		return -1;
-	}
-	itch_default_net_cfg(&net_cfg);
-	net_cfg.moldudp_dst_port = cfg->udp_dst_port;
-	net_cfg.ouch_host_port = cfg->ouch_host_port;
-
-	setup_dpdk_runtime(cfg, &rt, &net_cfg);
-	ex = itch_exchange_create(&net_cfg);
-	if (ex == NULL)
-		rte_exit(EXIT_FAILURE, "itch_exchange_create out of memory\n");
-	itch_exchange_set_target(ex, cfg->ticker, cfg->locate);
-
-	stream_itch_loop(cfg, &rt, ex, &ds);
-	print_benchmark_summary(&rt, ex, &ds);
-
-	if (rt.port_ouch != rt.port_tx)
-		stop_dpdk_port(rt.port_ouch);
-	stop_dpdk_port(rt.port_tx);
-	rte_mempool_free(rt.pool);
-	itch_exchange_destroy(ex);
-	itch_dataset_unload(&ds);
+	if (cfg->save_filtered && itch_save(&r->buf, cfg->save_filtered) != 0)
+		fprintf(stderr, "warning: could not write %s\n", cfg->save_filtered);
+	if (replay_start(r) != 0)
+		return -1;
+	if (cfg->trade)
+		replay_ctrl(r, CTRL_TRADE, 1);
+	while (!quit_flag && r->state == RP_RUNNING)
+		replay_poll(r);
+	/* keep answering the FPGA for a moment after the last record */
+	end = r->io.now_ns(r->io.ctx) + (uint64_t)cfg->tail_ms * 1000000ULL;
+	while (!quit_flag && r->io.now_ns(r->io.ctx) < end)
+		replay_poll(r);
+	print_summary(r);
 	return 0;
+}
+
+/* Pass one control-socket command line to the engine. */
+static void on_ctl_line(void *ctx, const char *line)
+{
+	(void)replay_command(ctx, line);
+}
+
+/* Send one event line to the control-socket clients. */
+static void ctl_emit(void *ctx, const char *line)
+{
+	ctl_send(ctx, line);
+}
+
+/* Serve the dashboard over the control socket until Ctrl+C. */
+static int run_service(const struct dpdk_app_cfg *cfg, struct replay *r, struct ctl *c)
+{
+	uint32_t n = 0;
+
+	printf("control socket %s ready; Ctrl+C to stop\n", cfg->ctl_path);
+	fflush(stdout);
+	if (cfg->itch_file != NULL)
+		(void)replay_load(r, cfg->itch_file, cfg->rc.ticker);
+	while (!quit_flag) {
+		replay_poll(r);
+		if (++n % CTL_POLL_EVERY == 0)
+			ctl_poll(c, on_ctl_line, r);
+	}
+	return 0;
+}
+
+/* Run the replay (command-line mode) or the dashboard service; returns 0 or -1. */
+int dpdk_run(const struct dpdk_app_cfg *cfg)
+{
+	struct replay_cfg rc = cfg->rc;
+	struct replay_io io;
+	struct dpdk_rt rt;
+	struct replay *r = malloc(sizeof(*r));
+	struct ctl c;
+	int ret;
+
+	if (r == NULL)
+		rte_exit(EXIT_FAILURE, "out of memory\n");
+	setup_ports(cfg, &rt, &rc);
+	io.ctx = &rt;
+	io.tx = io_tx;
+	io.rx = io_rx;
+	io.now_ns = io_now_ns;
+	signal(SIGINT, on_signal);
+	signal(SIGTERM, on_signal);
+	if (cfg->ctl_path != NULL && ctl_open(&c, cfg->ctl_path) != 0)
+		rte_exit(EXIT_FAILURE, "cannot create control socket %s: %s\n", cfg->ctl_path,
+			 strerror(errno));
+	if (replay_init(r, &rc, &io, cfg->ctl_path ? ctl_emit : print_event,
+			cfg->ctl_path ? (void *)&c : (void *)cfg) != 0)
+		rte_exit(EXIT_FAILURE, "replay_init: out of memory\n");
+	ret = cfg->ctl_path ? run_service(cfg, r, &c) : run_once(cfg, r);
+	if (cfg->ctl_path != NULL)
+		ctl_close(&c);
+	replay_free(r);
+	free(r);
+	if (rt.port_ouch != rt.port_itch)
+		stop_port(rt.port_ouch);
+	stop_port(rt.port_itch);
+	rte_mempool_free(rt.pool);
+	return ret;
 }

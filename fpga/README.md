@@ -3,15 +3,18 @@
 SystemVerilog for the Alibaba Cloud AS02MC04 board (AMD Kintex UltraScale+ XCKU3P, speed
 grade -1E). It receives NASDAQ TotalView-ITCH 5.0 over MoldUDP64 on 10G Ethernet (SFP 1),
 rebuilds the book for one stock, tracks the queue position of our one resting order and the
-traded volume, and decides when to buy and sell (long only).
+traded volume, and decides when to buy and sell (long only). Its orders go out as OUCH 5.0
+over UDP on SFP 2, where the host's simulated exchange answers them; SFP 2 also carries
+telemetry to the host and control frames from it. The wire formats are in
+[docs/protocol.md](../docs/protocol.md).
 
 The design spec is the handoff in [`master-prompt/`](../master-prompt/) (the handoff PDF plus
 the ITCH 5.0, MoldUDP64, OUCH 5.0 and SoupBinTCP specs). Everything runs on one 156.25 MHz
-clock (6.4 ns).
+clock (6.4 ns), except SFP 2's transmit side, which crosses to its own clock in an XPM FIFO.
 
 | | |
 |---|---|
-| **Status** | Simulation: all tests pass. Vivado: bitstream builds and meets timing. Board: not yet run. |
+| **Status** | Simulation: all tests pass. Virtual FPGA: a full QQQ day trades end to end with the DPDK host. Vivado: bitstream builds and meets timing. Board: not yet run. |
 | **Tools** | Vivado 2026.1 (free license), Verilator 5.x for lint and simulation |
 | **Part** | `xcku3p-ffvb676-1-e` |
 
@@ -23,6 +26,7 @@ clock (6.4 ns).
 - [Building in Vivado](#building-in-vivado)
 - [Programming the board and debugging](#programming-the-board-and-debugging)
 - [Running the tests](#running-the-tests)
+- [Virtual FPGA](#virtual-fpga)
 - [Verified results](#verified-results)
 - [Testbench choices](#testbench-choices)
 - [Deliberate deviations from the handoff](#deliberate-deviations-from-the-handoff)
@@ -47,7 +51,16 @@ flowchart LR
   ouch --> replay
   lvl --> log[spread_logger]
   qp --> log
+  dec -- "order_req" --> tx[sfp2_tx]
+  log --> tx
+  tx --> cdc["sfp2_tx_cdc (XPM FIFO)"] --> sfp2["SFP 2 / xxv_ethernet_0"]
+  sfp2 --> mac2[eth_rx_mac] --> rx2[sfp2_rx]
+  rx2 -- "ouch_evt (A/E/C)" --> qp
+  rx2 -- "control: reset, trade" --> dec
 ```
+
+In simulation `tb_replay` and `tb_ouch_model` stand in for the network; on the board the
+host's `itch-replay` streams ITCH into SFP 1 and answers the OUCH orders on SFP 2.
 
 ## Modules
 
@@ -64,7 +77,10 @@ flowchart LR
 | Decision | [decision.sv](rtl/decision.sv) | 6-state FSM, trading window (Q 'O' / H / Q 'H' / `CLOSE_GUARD_TS`), fault cancel |
 | Logger | [spread_logger.sv](rtl/spread_logger.sv) | One record per change in spread or queue position |
 | Core wiring | [tracker_core.sv](rtl/tracker_core.sv) | Connects the above; one latched fault (front end > hashmap > level > queue) |
-| Board top | [main.sv](rtl/main.sv) | `xxv_ethernet_0` + core + VIO (reset, trade enable) + ILA; LEDs blink on fault |
+| SFP 2 receive | [sfp2_rx.sv](rtl/sfp2_rx.sv) | OUCH `A`/`E`/`C` to `ouch_evt_t`; control frames (learn host MAC/IP, RESET, TRADE); counts dropped/bad frames |
+| SFP 2 transmit | [sfp2_tx.sv](rtl/sfp2_tx.sv) | OUCH `O`/`X` from `order_req_t` and 48-byte telemetry, as Eth/IPv4/UDP frames with FCS, to XGMII words |
+| SFP 2 clock crossing | [sfp2_tx_cdc.sv](rtl/sfp2_tx_cdc.sv) | XPM async FIFO from `clk` to `tx_mii_clk_1`; sends a frame only when all its words are in |
+| Board top | [main.sv](rtl/main.sv) | `xxv_ethernet_0` + core + SFP 2 link + VIO (reset, trade enable) + ILA; LEDs blink on fault |
 | tb_replay | [tb_replay.sv](tb/tb_replay.sv) | Streams an ITCH file (2-byte length framing) into the parser and injects messages |
 | tb_ouch_model | [tb_ouch_model.sv](tb/tb_ouch_model.sv) | Simulated exchange for our orders (Accepted / Executed / Canceled) |
 
@@ -76,7 +92,7 @@ Port lists and stream rules are in [docs/interfaces.md](docs/interfaces.md).
 fpga/
 ├── rtl/                 synthesizable SystemVerilog (main.sv is the board top)
 ├── tb/                  self-checking testbenches, tb_replay, tb_ouch_model
-│   ├── stubs/           lint/sim-only shells of the Vivado IP (xxv_ethernet_0, vio_0, ila_0, IBUFDS)
+│   ├── stubs/           lint/sim-only shells of the Vivado IP (xxv_ethernet_0, vio_0, ila_0, IBUFDS, xpm_fifo_async)
 │   └── data/            20191230_QQQ.itch (NASDAQ BX ITCH 5.0, QQQ plus all S messages)
 ├── vivado/
 │   ├── create_project.tcl   builds the whole Vivado project from source
@@ -86,6 +102,7 @@ fpga/
 │   ├── ip_cache/        committed Vivado IP cache: skips IP synthesis on rebuilds
 │   ├── bitstream/       committed main.bit + main.ltx from the last verified build
 │   └── build/           generated Vivado project (git-ignored, rebuilt every run)
+├── sim/vfpga/           virtual FPGA: main.sv in Verilator, SFP ports bridged to Linux TAPs
 ├── scripts/             run_all_tests.sh
 └── docs/                interfaces.md
 ```
@@ -129,12 +146,13 @@ the Tcl scripts, the XDC or the RTL.
 
 ### Expected warnings
 
-A clean build reports about 220 synthesis warnings, 5 implementation warnings, 20 methodology
+A clean build reports about 130 synthesis warnings (about 220 when the IP is synthesized
+again instead of coming from the IP cache), 5 implementation warnings, 21 methodology
 items and 16 `check_timing` items. None need action:
 
 | Item | Source | Why it is fine |
 |---|---|---|
-| `TIMING-7` (3, critical) | Inside `xxv_ethernet_0` | The IP's own crossing from the recovered RX clock to `rx_core_clk_0`, handled by its RX FIFO; positive slack. Confirm on hardware. |
+| `TIMING-7` (4, critical) | Inside `xxv_ethernet_0` | The IP's own crossings between each channel's recovered RX clock and `txoutclk_out[0]` (`rx_core_clk`), handled by its RX FIFOs; positive slack. Confirm on hardware. |
 | `LUTAR-1` (12) | `dbg_hub`, `xxv_ethernet_0` | Xilinx IP reset synchronizers |
 | `SYNTH-6` (2), `Synth 8-6057` | `level_book`, `order_hashmap` | RAM output registers not used; timing is met without them |
 | `XDCB-5` (2) | ILA constraints | Slow pattern search in Xilinx's XDC; runtime only |
@@ -152,12 +170,16 @@ items and 16 `check_timing` items. None need action:
 The committed bitstream matches the source at the commit that added it. After any RTL change,
 rebuild and replace both files.
 
+The host can do the same as the VIO over SFP 2 (RESET, TRADE on/off), and the dashboard
+shows the FPGA's telemetry, so the VIO and ILA are only needed when SFP 2 is not working.
+Bring-up steps for the whole system: [docs/BRINGUP.md](../docs/BRINGUP.md).
+
 **VIO (`vio_0`)**
 
 | Port | Width | Use |
 |---|---|---|
 | `probe_out0` | 1 | `rst`: one synchronous reset for all user logic (starts 0) |
-| `probe_out1` | 1 | `trade_enable`: 1 lets the decision module trade (starts 0 = off) |
+| `probe_out1` | 1 | `trade_enable`: 1 lets the decision module trade (starts 0 = off). Trading is on if this **or** the host's TRADE control frame turns it on |
 | `probe_in0` | 1 | `fault`: global latched fault flag |
 | `probe_in1` | 4 | `fault_code` (`fault_code_e` in `tracker_pkg.sv`, first fault wins) |
 
@@ -192,6 +214,25 @@ stubs), then builds and runs every `tb/tb_*.sv`. Any warning or failed check mak
 Extra real-data runs (from `fpga/`, using a `tb_tracker_system` build):
 `+open_ts=34200000000000 +expect_fault` opens the window at 09:30.
 
+## Virtual FPGA
+
+`sim/vfpga` runs `main.sv` unchanged in Verilator. A model of the Ethernet IP
+([xxv_ethernet_vfpga.sv](sim/vfpga/xxv_ethernet_vfpga.sv)) makes the 156.25 MHz clock and hands
+each XGMII word to [vfpga.cpp](sim/vfpga/vfpga.cpp), which bridges SFP 1 and SFP 2 to two
+Linux TAP interfaces (`vfpga0`, `vfpga1`). `itch-replay` then runs its normal DPDK code against
+them through `net_af_packet`, so the whole system can be tested without a NIC or a board.
+
+```sh
+fpga/sim/vfpga/build.sh                 # -> fpga/sim/vfpga/build/vfpga (Verilator --timing)
+scripts/demo-virtual.sh                 # vFPGA + itch-replay + dashboard on the QQQ day
+```
+
+It simulates about 0.9 million cycles per second (about 170 times slower than the board), so
+`itch-replay` is capped at 10,000 packets per second for it. Creating the TAPs needs
+`CAP_NET_ADMIN`: `demo-virtual.sh` runs everything inside `unshare -rn` (a private network
+namespace, no root needed). The build uses `INTERVAL_SHIFT=34 FILL_K=2` like
+`tb_tracker_system` (override with `VFPGA_PARAMS`).
+
 ## Verified results
 
 ### Vivado (2026-12-10, Windows, Vivado 2026.1, free BASIC license)
@@ -200,14 +241,29 @@ Synthesis, implementation and `write_bitstream` complete with no errors and no l
 
 | Metric | Result |
 |---|---|
-| Setup slack (WNS) at 6.4 ns | +0.196 ns, 0 failing endpoints |
-| Hold slack (WHS) | +0.011 ns, 0 failing endpoints |
-| LUTs | 39,848 (24%) |
-| Flip-flops | 19,813 (6%) |
+| Setup slack (WNS) at 6.4 ns | +0.139 ns, 0 failing endpoints |
+| Hold slack (WHS) | +0.003 ns, 0 failing endpoints |
+| LUTs | 45,334 (28%) |
+| Flip-flops | 24,350 (7%) |
 | UltraRAM | 36 (75%) |
 | Block RAM tiles | 8 (2%) |
 | DSPs | 2 |
 | GTY channels | 2 |
+
+### Virtual FPGA (2026-12-10, WSL Ubuntu 26.04, Verilator 5.032, DPDK 25.11.3)
+
+The whole QQQ day through `itch-replay` (`--speed 0 --max-pps 10000 --open-at 11:30 --trade`)
+and the virtual FPGA, RESET before the replay: 450502 records, 223751 telemetry frames,
+2727 orders accepted, 937 fills (93700 shares), 1790 cancels, no fault; it ends LONG 100,
+like `tb_tracker_system`. The counts differ from the testbench's because the host answers
+after microseconds of wall time, not after a fixed number of cycles.
+
+### SFP 2 link testbench (2026-12-10, WSL, Verilator 5.032)
+
+`tb_sfp2_link`: 114 checks pass (drops of wrong port/IP/ethertype/short frames, HELLO, TRADE,
+RESET, OUCH A/E/C to events, OUCH O/X frames with full Ethernet/IPv4/UDP/FCS checks,
+telemetry fields, heartbeat, a burst of 6 orders, no FIFO overflow). The rest of the suite
+needs Verilator 5.054 (the testbenches use newer lint codes); re-run `run_all_tests.sh` with it.
 
 ### Simulation (2026-12-10, Verilator 5.054, macOS)
 
@@ -277,9 +333,15 @@ why-comment.
 ## Known limitations
 
 - **Not yet run on the board.** The bitstream builds and meets timing, but it has not been
-  loaded onto an AS02MC04 yet. The tightest setup margin is +0.196 ns.
-- **No OUCH in hardware.** If trading is enabled from the VIO, the first buy never gets an
-  ack and the ack timeout raises a fault. The hardware demo is tracking only.
+  loaded onto an AS02MC04 yet. The tightest setup margin is +0.139 ns.
+- **The host must answer within 100,000 cycles (640 us).** Otherwise `queue_position` raises
+  `FC_ACK_TIMEOUT` or `FC_CLAIM_TIMEOUT`. `itch-replay` answers after `--drain-us` (20 us).
+- **After RESET the FPGA is busy for 16,384 cycles** (hashmap sweep; 105 us on the board).
+  ITCH that arrives meanwhile overruns (`FC_OVERRUN`). `itch-replay` waits 50 ms after
+  sending RESET (the virtual FPGA needs about 19 ms of that).
+- **With the default strategy timing BX's QQQ never trades** (see Testbench choices). The
+  virtual FPGA builds with the testbench's values; the bitstream keeps the defaults, which
+  are meant for the busier Nasdaq main market. Both are `main.sv` parameters.
 - **Dense multi-message MoldUDP frames.** Realigning a message takes ceil(L/8) output beats
   for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte register queue
   absorbs frames of up to about 20 messages at line rate. Back-to-back minimum-gap frames of

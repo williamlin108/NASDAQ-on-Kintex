@@ -8,3 +8,11 @@ fpga/vivado/build/
 vivado*.log
 vivado_pid*.str
 webtalk*
+# Vivado rewrites these hit counters on every cache hit
+fpga/vivado/ip_cache/**/stats.txt
+
+# Build outputs (meson, virtual FPGA)
+projects/*/build/
+projects/*/build-debug/
+fpga/sim/vfpga/build/
+fpga/sim/vfpga/build.log

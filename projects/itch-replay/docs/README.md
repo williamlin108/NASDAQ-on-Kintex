@@ -1,52 +1,91 @@
 # itch-replay
 
-Streams binary NASDAQ TotalView-ITCH 5.0 datasets wrapped in MoldUDP64 out of DPDK
-port 0 (to FPGA SFP 1 RX) and runs a closed-loop ARP/IPv4/TCP/SoupBinTCP/OUCH 4.2
-virtual FIFO exchange on DPDK port 1 (connected to FPGA SFP 2 TX/RX), tracking
-round-trip Win/Scratch/Loss PnL and `rte_rdtsc()` tick-to-trade latency.
+The host side of the system. It streams a NASDAQ TotalView-ITCH 5.0 file to the FPGA as
+MoldUDP64 (DPDK port 0, cabled to FPGA SFP 1), runs the simulated exchange that answers the
+FPGA's OUCH 5.0 orders (DPDK port 1, cabled to SFP 2), reads the FPGA's telemetry, and
+reports everything to the dashboard. Wire formats: [docs/protocol.md](../../../docs/protocol.md).
 
-How to build, run and debug it: [user guide](../../../docs/user-guide.md).
+How to build, run and debug DPDK programs here: [user guide](../../../docs/user-guide.md).
 How the setup works: [how-it-works.md](../../../docs/how-it-works.md).
+Bringing up the whole system: [BRINGUP.md](../../../docs/BRINGUP.md).
 
-## Status (2026-12-09)
+## Files
 
-- **Portable protocol & virtual exchange engine (`src/itch_proto.h`, `src/itch_proto.c`):**
-  implemented in pure C17 with zero DPDK header dependencies. Covers ITCH 5.0 parsing
-  (`S`, `R`, `H`, `A`, `F`, `E`, `C`, `X`, `D`, `U`, `P`), local order book tracking,
-  MoldUDP64 Ethernet/IPv4/UDP packetization (default UDP destination port `12345`,
-  up to 1400 B payload), ARP responder, passive/active TCP + SoupBinTCP framing with
-  RFC 1071 IPv4/TCP/UDP checksums, OUCH 4.2 (`O` 49 B, `X` 19 B, `U` 47 B -> `A` 66 B,
-  `U` 80 B, `E` 40 B, `C` 28 B echoing the 14-byte `"T3HFT00000"` + BE32 token), FIFO
-  queue-priority matching, and Win/Scratch/Loss PnL + latency accounting.
-- **DPDK I/O & CLI (`src/dpdk_io.h`, `src/dpdk_io.c`, `src/main.c`):** supports 0-arg
-  `./run` port probing (preserving `verify.sh` and F5 smoke checks) and `--itch-file`
-  benchmark streaming in burst or `--paced` (`--speed`) modes with Port 1 OUCH polling.
-- **Dataset generator (`tools/gen_dummy_itch.py`):** `python3 -I` stdlib-only generator
-  producing 38 binary `[u16 BE len][ITCH 5.0 msg]` records covering `R` Stock Directory,
-  `S` Market Open, `A`/`F`/`U`/`C` book setup, a +1 tick winning 0+ trade, a weak-queue
-  cancel, and an adverse-move 0-tick Replace-IOC scratch.
-- **Verified (2026-12-09):** `tools/gen_dummy_itch.py` and `tests/test_proto.c` +
-  `src/itch_proto.c` compiled under Clang (`-std=gnu17 -Wall -Wextra -Werror -O2`) with
-  zero warnings and passed all MoldUDP64, RFC 1071 checksum, ARP/TCP handshake, OUCH
-  token/frame layout, and Win/Scratch/Loss PnL assertions.
-- **Not yet tested on hardware:** physical 10G SFP+ DAC cable loopback between the
-  ConnectX-4 Lx host ports and the Alibaba Cloud XCKU3P FPGA board, and native Linux
-  DPDK `ninja -C build` execution with live link up.
+| File | What it does |
+|---|---|
+| [src/main.c](../src/main.c) | Command line, then the replay or the dashboard service |
+| [src/dpdk_io.c](../src/dpdk_io.c) | DPDK ports, frame I/O and TSC clock for the engine; the two run modes |
+| [src/replay.c](../src/replay.c) | The engine (no DPDK): pacing, MoldUDP64, injections, OUCH answers, telemetry, JSON events, commands |
+| [src/exchange.c](../src/exchange.c) | Simulated exchange for the FPGA's orders: same rules as `fpga/tb/tb_ouch_model.sv` |
+| [src/itch_file.c](../src/itch_file.c) | Loads `.gz` or plain ITCH files, filtered to one ticker |
+| [src/wire.c](../src/wire.c) | Ethernet/IPv4/UDP, MoldUDP64, ITCH builders, OUCH 5.0, telemetry, control |
+| [src/ctl.c](../src/ctl.c) | Unix-socket JSON-lines server for the dashboard |
+| [src/jsonl.c](../src/jsonl.c) | Minimal JSON helpers for the commands |
+| [tools/itch_filter.c](../tools/itch_filter.c) | `itch-filter`: cuts one stock out of a raw NASDAQ day file (no DPDK) |
+| [tests/test_host.c](../tests/test_host.c) | Unit tests: wire formats at the FPGA's byte offsets, filtering, every exchange rule, the engine with a fake NIC |
+| `eal.conf` / `eal-virtual.conf` | DPDK arguments for the real NIC / for the virtual FPGA |
 
-## Project-specific options
+Everything except `main.c`, `dpdk_io.c` and `ctl.c` is plain C17, so `itch-filter` and the
+tests build even where DPDK is not installed.
 
-Pass application flags after `--` (via `./run -- ...` or `eal.conf`):
+## Build and test
 
-- `--itch-file <path>` (`--file <path>`): binary length-prefixed ITCH 5.0 dataset.
-- `--paced` and `--speed <mult>`: pace MoldUDP64 TX using ITCH 48-bit timestamps.
-- `--max-msgs <1..64>`: maximum ITCH messages packed per MoldUDP64 packet (default `1`).
-- `--udp-port <port>` / `--ouch-port <port>`: MoldUDP64 UDP port (`12345`) and OUCH TCP port (`4001`).
-- `--ticker <SYM>` / `--locate <id>`: target stock symbol (`AAPL`) and optional locate override.
-- `--active-syn` / `--drain-ms <ms>`: initiate active ARP + TCP `SYN` on Port 1 and set post-stream drain window (`50` ms).
+```sh
+meson setup build        # once
+ninja -C build           # itch-replay, itch-filter, test-host; zero warnings expected
+meson test -C build      # or ./build/test-host
+```
 
-## Next steps
+## Running
 
-1. Build on the Linux DPDK host (`ninja -C build && meson test -C build`) and verify
-   `./run` with 0 args and with `-- --itch-file /tmp/dummy.itch`.
-2. Connect ConnectX-4 Lx Port 0 -> FPGA SFP 1 and Port 1 <-> FPGA SFP 2 with 10G SFP+
-   DAC cables and capture hardware `rte_rdtsc()` tick-to-trade latency distributions.
+```sh
+./run                                                    # print the ports and exit
+./run -- --file ../../fpga/tb/data/20191230_QQQ.itch --open-at 11:30 --trade
+./run -- --file ~/itch/12302019.NASDAQ_ITCH50.gz --ticker QQQ --save-filtered ~/itch/QQQ.itch
+./run -- --ctl /tmp/itch-replay.sock                     # service mode for the dashboard
+```
+
+The command-line mode loads the file, sends HELLO and RESET to the FPGA, waits 50 ms,
+streams the file, keeps answering for `--tail-ms` and prints a summary. `./run -- --help`
+lists all options; the important ones:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--file PATH` | | Raw NASDAQ `*.NASDAQ_ITCH50.gz` or a filtered plain file |
+| `--ticker SYM` | `QQQ` | Stock to replay; must match the bitstream's `SYMBOL` |
+| `--speed X` | `1` | 1 = real time, 0 = as fast as possible |
+| `--max-pps N` | none | Packet rate cap (use 10000 with the virtual FPGA) |
+| `--open-at HH:MM` | off | Inject an opening cross; needed for BX files like the bundled one |
+| `--trade` | off | Send TRADE on after starting |
+| `--ctl PATH` | | Service mode: the dashboard drives it over this socket |
+| `--save-filtered PATH` | | Also write the filtered records (load them next time in a moment) |
+| `--max-msgs N` | `1` | ITCH messages per packet; more can overrun the FPGA (no input FIFO) |
+| `--drain-us N` | `20` | Gap between an injected message and its OUCH answer |
+| `--port-itch N` / `--port-ouch N` | `0` / `1` | Which DPDK port is cabled to SFP 1 / SFP 2 |
+| `--host-ip`, `--fpga-ip`, `--fpga-mac` | `192.168.10.1`, `.2`, `02:00:00:4b:55:33` | Addresses |
+| `--no-exchange`, `--no-reset`, `--events` | | Do not answer orders / do not reset the FPGA / print every event |
+
+### Raw NASDAQ files
+
+NASDAQ publishes sample days as `MMDDYYYY.NASDAQ_ITCH50.gz` (several GB, whole market). They
+load directly; the loader streams the gzip and keeps only the `S` messages and the ticker's
+messages (found through its `R` stock directory record). A full day takes a few minutes to
+filter, so filter once and keep the result:
+
+```sh
+./build/itch-filter ~/itch/12302019.NASDAQ_ITCH50.gz --ticker QQQ --out ~/itch/QQQ_20191230.itch
+```
+
+`itch-filter` prints JSON progress lines (the dashboard's import uses it).
+
+## Status (2026-12-10)
+
+- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 111 checks.
+- **End to end with the virtual FPGA** (`fpga/sim/vfpga`, through `net_af_packet`): the
+  whole bundled QQQ day, `--speed 0 --max-pps 10000 --open-at 11:30 --trade`, ran with no
+  fault: 2727 orders, 937 fills, 1790 cancels, 223751 telemetry frames, ending LONG 100 like
+  the FPGA's own system testbench.
+- **Not yet run on the ConnectX-4 Lx and the board.** See [BRINGUP.md](../../../docs/BRINGUP.md).
+- The latency printed ("last ITCH packet -> OUCH") is measured from the last ITCH packet
+  sent, not from the message that triggered the order; with the virtual FPGA it is
+  simulation time and means nothing.

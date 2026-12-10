@@ -1,16 +1,28 @@
-# Meson build for the itch-replay DPDK streamer, virtual exchange, and protocol tests.
-project('itch-replay', 'c', 'cpp',
-  version : '0.1',
-  default_options : ['c_std=gnu17', 'cpp_std=c++20', 'buildtype=debugoptimized', 'warning_level=2'])
+# Meson build for itch-replay (DPDK ITCH streamer + simulated exchange), the itch-filter
+# tool, and the unit tests. Without libdpdk only itch-filter and the tests are built.
+project('itch-replay', 'c',
+  version : '0.2',
+  default_options : ['c_std=gnu17', 'buildtype=debugoptimized', 'warning_level=2'])
 
-dpdk = dependency('libdpdk')
+zlib = dependency('zlib')
+dpdk = dependency('libdpdk', required : false)
+inc = include_directories('src')
 
-executable('itch-replay',
-  ['src/main.c', 'src/itch_proto.c', 'src/dpdk_io.c'],
-  dependencies : dpdk,
-  c_args : ['-march=native'])
+core = static_library('replay-core',
+  ['src/wire.c', 'src/itch_file.c', 'src/exchange.c', 'src/replay.c', 'src/jsonl.c'],
+  dependencies : zlib)
 
-test_proto = executable('test-proto',
-  ['tests/test_proto.c', 'src/itch_proto.c'],
-  include_directories : include_directories('src'))
-test('itch-proto', test_proto)
+executable('itch-filter', 'tools/itch_filter.c',
+  include_directories : inc, link_with : core, dependencies : zlib)
+
+if dpdk.found()
+  executable('itch-replay',
+    ['src/main.c', 'src/dpdk_io.c', 'src/ctl.c'],
+    link_with : core,
+    dependencies : [dpdk, zlib],
+    c_args : ['-march=native'])
+endif
+
+test_host = executable('test-host', 'tests/test_host.c',
+  include_directories : inc, link_with : core, dependencies : zlib)
+test('host', test_host)

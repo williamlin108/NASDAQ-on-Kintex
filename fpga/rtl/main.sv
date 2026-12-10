@@ -2,21 +2,24 @@
 /*
  * main: top level for the Alibaba Cloud AS02MC04 card (xcku3p-ffvb676-1-e).
  *
- * Hardware build goal (handoff): receive the replayed ITCH feed on SFP 1, run the
- * tracker, and watch it with an ILA. There is no OUCH in hardware, so trading stays off
- * unless switched on from the VIO, and even then no order leaves the chip.
+ * Hardware build: receive the replayed ITCH feed on SFP 1, run the tracker, and talk to
+ * the host's exchange over SFP 2 (protocol: docs/protocol.md). Trading stays off until it
+ * is switched on by the host (control frame) or the VIO.
  *
- *   SFP 1 -> xxv_ethernet_0 (10GBASE-R PCS/PMA, port 0) -> 64-bit XGMII
- *         -> eth_rx_mac -> udp_mold_parser -> tracker_core -> ila_0
+ *   SFP 1 -> xxv_ethernet_0 port 0 -> eth_rx_mac -> udp_mold_parser -> tracker_core
+ *   SFP 2 -> xxv_ethernet_0 port 1 -> eth_rx_mac -> sfp2_rx -> OUCH events, control
+ *   tracker_core -> sfp2_tx (OUCH orders, telemetry) -> sfp2_tx_cdc -> port 1 TX
  *
- * Clocking (handoff "One clock"): every user flip-flop runs on clk = the IP's
- * tx_mii_clk_0 (156.25 MHz), which also drives the IP's rx_core_clk_0 and rx_core_clk_1,
- * so the only clock crossing is inside the IP. The 100 MHz oscillator feeds only the IP's
- * dclk. Port 1 (SFP 2) is unused: its PCS runs, transmits idle and its RX is ignored.
+ * Clocking: every user flip-flop runs on clk = the IP's tx_mii_clk_0 (156.25 MHz), which
+ * also drives the IP's rx_core_clk_0 and rx_core_clk_1. The one crossing outside the IP is
+ * SFP 2's transmit path: port 1's TX MII runs on tx_mii_clk_1 (same frequency, other phase),
+ * reached through the XPM async FIFO in sfp2_tx_cdc. The 100 MHz oscillator feeds only the
+ * IP's dclk.
  *
- * Reset (handoff "Reset"): one synchronous active-high rst for all user logic, from the
- * VIO's probe_out0, OR'ed with a short power-up counter so the design starts clean.
- * The IP itself is reset by the board's PCIe PERST# (asynchronous sys_reset input).
+ * Reset: one synchronous active-high rst for the tracker, from the VIO's probe_out0, the
+ * host's RESET control frame, or a short power-up counter. The SFP 2 link logic (learned
+ * host address, frame builder) uses rst_link, the power-up part only, so a RESET from the
+ * host does not cut its own link. The IP itself is reset by the board's PCIe PERST#.
  *
  * Board port names match fpga/alibaba_cloud_fpga.xdc.
  */
@@ -30,7 +33,14 @@ module main
   // prices (0.1st..99.9th percentile of adds is $211.20..$213.69). Set it about $5
   // below the opening price of whatever day is replayed.
   parameter logic [31:0] OPEN_PRICE = 32'd2_070_000,
-  parameter logic [15:0] UDP_PORT   = 16'd12345
+  // Strategy timing (tracker_core defaults). The virtual FPGA overrides them with the
+  // testbench's QQQ values (34, 2) because BX trades QQQ only every few seconds.
+  parameter int          INTERVAL_SHIFT = 20,
+  parameter logic [31:0] FILL_K         = 4,
+  parameter logic [15:0] UDP_PORT   = 16'd12345,
+  // SFP 2 addresses (docs/protocol.md). The host's address is learned, not set here.
+  parameter logic [47:0] FPGA_MAC   = 48'h02_00_00_4B_55_33,   // locally administered
+  parameter logic [31:0] FPGA_IP    = 32'hC0A8_0A02             // 192.168.10.2
 ) (
   // 100 MHz differential board clock (E18 / D18): IP dclk only
   input  logic diff_100mhz_clk_p,
@@ -49,7 +59,7 @@ module main
   output logic sfp_1_txp,
   output logic sfp_1_txn,
 
-  // SFP 2 10GBASE-R serial lanes (GTYE4_CHANNEL_X0Y14: unused, sends idle)
+  // SFP 2 10GBASE-R serial lanes (GTYE4_CHANNEL_X0Y14: OUCH, telemetry, control)
   input  logic sfp_2_rxp,
   input  logic sfp_2_rxn,
   output logic sfp_2_txp,
@@ -109,17 +119,20 @@ module main
   logic [63:0] rx_mii_d_0;
   logic [7:0]  rx_mii_c_0;
 
-  // IP outputs main does not use: other clocks (never used, one clock only), port 1's
-  // RX and resets (port 1 is unused) and diagnostic PCS status, kept as named nets so
-  // they can be marked for debug in Vivado.
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic        gt_refclk_out;
-  logic        rx_clk_out_0, rx_clk_out_1, tx_mii_clk_1;
-  logic        rxrecclkout_0, rxrecclkout_1;
-  logic        user_rx_reset_0, user_rx_reset_1, user_tx_reset_1;
-  logic        gtpowergood_out_0, gtpowergood_out_1;
+  logic        tx_mii_clk_1, user_tx_reset_1;
   logic [63:0] rx_mii_d_1;
   logic [7:0]  rx_mii_c_1;
+  logic [63:0] sfp2_txd;
+  logic [7:0]  sfp2_txc;
+
+  // IP outputs main does not use: other clocks, RX resets and diagnostic PCS status,
+  // kept as named nets so they can be marked for debug in Vivado.
+  /* verilator lint_off UNUSEDSIGNAL */
+  logic        gt_refclk_out;
+  logic        rx_clk_out_0, rx_clk_out_1;
+  logic        rxrecclkout_0, rxrecclkout_1;
+  logic        user_rx_reset_0, user_rx_reset_1;
+  logic        gtpowergood_out_0, gtpowergood_out_1;
   logic        stat_rx_framing_err_valid_0, stat_rx_framing_err_0;
   logic        stat_rx_framing_err_valid_1, stat_rx_framing_err_1;
   logic        stat_rx_hi_ber_0, stat_rx_hi_ber_1;
@@ -197,7 +210,7 @@ module main
     .stat_tx_local_fault_0        (stat_tx_local_fault_0),
     .gtpowergood_out_0            (gtpowergood_out_0),
 
-    // Channel 1 (SFP 2: unused in hardware; sends idle, RX ignored)
+    // Channel 1 (SFP 2: OUCH, telemetry and control to/from the host)
     .rx_core_clk_1                (clk),
     .rx_reset_1                   (1'b0),
     .tx_reset_1                   (1'b0),
@@ -206,8 +219,8 @@ module main
     .user_rx_reset_1              (user_rx_reset_1),
     .user_tx_reset_1              (user_tx_reset_1),
     .gt_loopback_in_1             (3'b000),
-    .tx_mii_d_1                   (XGMII_IDLE_D),
-    .tx_mii_c_1                   (XGMII_IDLE_C),
+    .tx_mii_d_1                   (sfp2_txd),
+    .tx_mii_c_1                   (sfp2_txc),
     .rx_mii_d_1                   (rx_mii_d_1),
     .rx_mii_c_1                   (rx_mii_c_1),
     .ctl_tx_test_pattern_1        (1'b0),
@@ -244,13 +257,17 @@ module main
   );
 
   // ===========================================================================
-  // Reset: VIO probe_out0 OR a power-up counter
+  // Reset: VIO probe_out0, host RESET command, or a power-up counter
   // ===========================================================================
   logic             rst;
+  logic             rst_link;          // power-up only: SFP 2 link logic
   logic             vio_rst;
+  logic             vio_trade_enable;
+  logic             ctrl_rst_req, ctrl_trade_enable;
   logic             trade_enable;
   logic [POR_W-1:0] por_cnt;
   logic             por_done;
+  logic [3:0]       ctrl_rst_cnt;      // stretches a RESET command to 16 cycles
 
   assign por_done = &por_cnt;
 
@@ -264,10 +281,25 @@ module main
     end
   end
 
-  // Registers the one synchronous reset so its large fan-out starts at a flip-flop.
+  // Stretches the host's one-cycle RESET request.
   always_ff @(posedge clk) begin
-    rst <= vio_rst || !por_done;
+    if (!por_done) begin
+      ctrl_rst_cnt <= '0;
+    end else if (ctrl_rst_req) begin
+      ctrl_rst_cnt <= 4'hF;
+    end else if (ctrl_rst_cnt != 4'd0) begin
+      ctrl_rst_cnt <= ctrl_rst_cnt - 4'd1;
+    end
   end
+
+  // Registers the resets so their large fan-out starts at a flip-flop.
+  always_ff @(posedge clk) begin
+    rst      <= vio_rst || !por_done || (ctrl_rst_cnt != 4'd0);
+    rst_link <= !por_done;
+  end
+
+  // Trading is on when either the host (control frame) or the VIO switches it on.
+  assign trade_enable = vio_trade_enable || ctrl_trade_enable;
 
   // ===========================================================================
   // Datapath: XGMII -> eth_rx_mac -> udp_mold_parser -> tracker_core
@@ -334,17 +366,17 @@ module main
   logic [31:0]        dbg_last;
   logic signed [32:0] dbg_deriv;
 
-  // No OUCH and no log sink in hardware: the order request body and the spread log go
-  // nowhere (Vivado trims the logic behind them); req_valid goes to the ILA.
-  /* verilator lint_off UNUSEDSIGNAL */
   order_req_t req;
+  ouch_evt_t  evt;
+  logic       evt_valid;
   log_rec_t   log_rec;
   logic       log_valid;
-  /* verilator lint_on UNUSEDSIGNAL */
 
   tracker_core #(
-    .SYMBOL     (SYMBOL),
-    .OPEN_PRICE (OPEN_PRICE)
+    .SYMBOL         (SYMBOL),
+    .OPEN_PRICE     (OPEN_PRICE),
+    .INTERVAL_SHIFT (INTERVAL_SHIFT),
+    .FILL_K         (FILL_K)
   ) u_core (
     .clk               (clk),
     .rst               (rst),
@@ -358,8 +390,8 @@ module main
     .trade_enable      (trade_enable),
     .req               (req),
     .req_valid         (req_valid),
-    .evt               ('0),          // no OUCH in hardware
-    .evt_valid         (1'b0),
+    .evt               (evt),
+    .evt_valid         (evt_valid),
     .log_rec           (log_rec),
     .log_valid         (log_valid),
     .fault             (fault),
@@ -377,6 +409,107 @@ module main
   );
 
   // ===========================================================================
+  // SFP 2: OUCH replies and control in, OUCH orders and telemetry out
+  // ===========================================================================
+  logic [63:0] s2_tdata;
+  logic [7:0]  s2_tkeep;
+  logic        s2_tlast, s2_tvalid;
+  logic        s2_mac_bad;
+  logic        host_valid;
+  logic [47:0] host_mac;
+  logic [31:0] host_ip;
+  logic        s2_wr_en, s2_prog_full;
+  logic [76:0] s2_wr_data;
+  logic [15:0] s2_rx_bad;
+
+  // Counters exposed for debug (marked in Vivado if needed).
+  /* verilator lint_off UNUSEDSIGNAL */
+  fault_code_e s2_mac_code;
+  logic [15:0] s2_rx_ouch, s2_rx_dropped, s2_ouch_sent, s2_ouch_drops, s2_telem_drops;
+  /* verilator lint_on UNUSEDSIGNAL */
+
+  eth_rx_mac u_mac2 (
+    .clk        (clk),
+    .rst        (rst_link),
+    .xgmii_rxd  (rx_mii_d_1),
+    .xgmii_rxc  (rx_mii_c_1),
+    .m_tdata    (s2_tdata),
+    .m_tkeep    (s2_tkeep),
+    .m_tlast    (s2_tlast),
+    .m_tvalid   (s2_tvalid),
+    .m_tready   (1'b1),
+    .fault_req  (s2_mac_bad),
+    .fault_code (s2_mac_code)
+  );
+
+  sfp2_rx #(
+    .FPGA_IP (FPGA_IP)
+  ) u_sfp2_rx (
+    .clk               (clk),
+    .rst_link          (rst_link),
+    .s_tdata           (s2_tdata),
+    .s_tkeep           (s2_tkeep),
+    .s_tlast           (s2_tlast),
+    .s_tvalid          (s2_tvalid),
+    .mac_bad           (s2_mac_bad),
+    .evt               (evt),
+    .evt_valid         (evt_valid),
+    .host_valid        (host_valid),
+    .host_mac          (host_mac),
+    .host_ip           (host_ip),
+    .ctrl_rst_req      (ctrl_rst_req),
+    .ctrl_trade_enable (ctrl_trade_enable),
+    .rx_ouch           (s2_rx_ouch),
+    .rx_dropped        (s2_rx_dropped),
+    .rx_bad            (s2_rx_bad)
+  );
+
+  sfp2_tx #(
+    .FPGA_MAC (FPGA_MAC),
+    .FPGA_IP  (FPGA_IP),
+    .SYMBOL   (SYMBOL)
+  ) u_sfp2_tx (
+    .clk            (clk),
+    .rst_link       (rst_link),
+    .host_valid     (host_valid),
+    .host_mac       (host_mac),
+    .host_ip        (host_ip),
+    .req            (req),
+    .req_valid      (req_valid),
+    .log_rec        (log_rec),
+    .log_valid      (log_valid),
+    .bid_valid      (dbg_bid_valid),
+    .bid_price      (dbg_bid_price),
+    .ask_valid      (dbg_ask_valid),
+    .ask_price      (dbg_ask_price),
+    .dec_state      (dbg_state),
+    .position       (dbg_position),
+    .last_volume    (dbg_last),
+    .fault          (fault),
+    .fault_code     (fault_code),
+    .trade_enable   (trade_enable),
+    .rx_bad         (s2_rx_bad),
+    .fifo_wr_en     (s2_wr_en),
+    .fifo_wr_data   (s2_wr_data),
+    .fifo_prog_full (s2_prog_full),
+    .ouch_sent      (s2_ouch_sent),
+    .ouch_drops     (s2_ouch_drops),
+    .telem_drops    (s2_telem_drops)
+  );
+
+  sfp2_tx_cdc u_sfp2_tx_cdc (
+    .wr_clk    (clk),
+    .wr_rst    (rst_link),
+    .wr_en     (s2_wr_en),
+    .wr_data   (s2_wr_data),
+    .prog_full (s2_prog_full),
+    .rd_clk    (tx_mii_clk_1),
+    .rd_rst    (user_tx_reset_1),
+    .xgmii_txd (sfp2_txd),
+    .xgmii_txc (sfp2_txc)
+  );
+
+  // ===========================================================================
   // Debug cores (fpga/create_debug_ip.tcl)
   // ===========================================================================
   vio_0 u_vio (
@@ -384,7 +517,7 @@ module main
     .probe_in0  (fault),
     .probe_in1  (fault_code),
     .probe_out0 (vio_rst),
-    .probe_out1 (trade_enable)    // init 0: trading off
+    .probe_out1 (vio_trade_enable)    // init 0: trading off
   );
 
   // Five packed probes: Vivado's free (BASIC) license allows at most 5 ILA probes
@@ -442,7 +575,7 @@ module main
   end
 
   // Drives the LEDs (our status choice, used when there is no fault):
-  //   R = SFP 1 link down (no ITCH link)    G = trade_enable (VIO)
+  //   R = SFP 1 link down (no ITCH link)    G = trade_enable (host or VIO)
   //   H = heartbeat (clk running)           1 = a frame has arrived since reset
   //   2 = decision state != IDLE            3 = holding a position
   //   4 = book has both best bid and ask
