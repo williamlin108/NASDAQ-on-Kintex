@@ -23,6 +23,8 @@ fpga/vivado/ip_cache/** -text
 
 # GitHub language bar: the IP cache is AMD's generated IP (VHDL/Verilog netlists), not our
 # code, so leave it out of the language statistics and collapse it in diffs.
-fpga/vivado/ip_cache/** linguist-generated linguist-vendored
+fpga/vivado/ip_cache/** linguist-generated linguist-vendored linguist-detectable=false
+# The debug-probes file (.ltx) is Vivado output that GitHub mistakes for TeX.
+fpga/vivado/bitstream/** linguist-generated linguist-detectable=false
 fpga/vivado/bitstream/** binary
 *.gz binary
