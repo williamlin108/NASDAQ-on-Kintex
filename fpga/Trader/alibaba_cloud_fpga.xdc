@@ -15,12 +15,12 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# Bitstream & Configuration (3.3 V Bank 0, Quad-SPI Flash)
+# Bitstream & Configuration (UltraScale+ Bank 0 is 1.8 V, Quad-SPI Flash)
 # ------------------------------------------------------------------------------
 set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]
 set_property BITSTREAM.CONFIG.SPI_BUSWIDTH 4 [current_design]
-set_property CONFIG_VOLTAGE 3.3 [current_design]
-set_property CFGBVS VCCO [current_design]
+set_property CONFIG_VOLTAGE 1.8 [current_design]
+set_property CFGBVS GND [current_design]
 
 # ------------------------------------------------------------------------------
 # Clocks
