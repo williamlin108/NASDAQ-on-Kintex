@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3-Cycle Delay-Align Lockstep Order Invariance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Parallel 3-stage delay_align shift register delaying Add messages in exact lockstep with 3-cycle UltraRAM Delete lookups so deltas always exit in strict ITCH arrival order">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== MIRROR-SYMMETRIC PARALLEL 3-STAGE PIPELINES (48px L/R, 76px T/B margins around y=215!) ==================== -->
+
+    <!-- LEFT: S0 Issue (1st: Del #4 at center y=202, 2nd: Add #5 at center y=250) -->
+    <rect id="inBox" x="48" y="135" width="148" height="160" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="122" y="166" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">S0 · Issue</text>
+    <rect x="66" y="184" width="112" height="36" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text x="122" y="207" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">1 · Del #4</text>
+    <rect x="66" y="232" width="112" height="36" rx="6" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.4" />
+    <text x="122" y="255" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#137333">2 · Add #5</text>
+
+    <!-- Dead-center Fork Wires from pills (y=202, y=250) into stage centers (y=144, y=306)! -->
+    <path id="wForkTop" d="M 196 202 H 222 V 144 H 246.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <path id="wForkBot" d="M 196 250 H 222 V 306 H 246.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+
+    <!-- TOP LANE: UltraRAM Read Pipeline (RD_LAT = 3, y = 76..192, stage cells w=100, gap=24 at x=266, 390, 514) -->
+    <rect id="ramLane" x="248" y="76" width="384" height="116" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="101" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">UltraRAM Lookup · RD_LAT = 3</text>
+
+    <!-- Inter-stage shift arrows inside UltraRAM lane -->
+    <line id="ra0" x1="366" y1="144" x2="388.5" y2="144" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrGray)" />
+    <line id="ra1" x1="490" y1="144" x2="512.5" y2="144" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrGray)" />
+
+    <g id="ramStages" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" text-anchor="middle">
+      <rect id="rs0" x="266" y="114" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="316" y="135" fill="#5f6368">S1 · Addr</text>
+      <text id="rt0" x="316" y="158" fill="#5f6368">—</text>
+
+      <rect id="rs1" x="390" y="114" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="440" y="135" fill="#5f6368">S2 · Pipe</text>
+      <text id="rt1" x="440" y="158" fill="#5f6368">—</text>
+
+      <rect id="rs2" x="514" y="114" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="564" y="135" fill="#5f6368">S3 · Data</text>
+      <text id="rt2" x="564" y="158" fill="#5f6368">—</text>
+    </g>
+
+    <!-- BOTTOM LANE: delay_align Shift Register (DEPTH = 3, y = 238..354, exact 76px bottom margin!) -->
+    <rect id="dlyLane" x="248" y="238" width="384" height="116" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="263" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">delay_align · DEPTH = 3</text>
+
+    <!-- Inter-stage shift arrows inside delay_align lane -->
+    <line id="da0" x1="366" y1="306" x2="388.5" y2="306" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrGray)" />
+    <line id="da1" x1="490" y1="306" x2="512.5" y2="306" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrGray)" />
+
+    <g id="dlyStages" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" text-anchor="middle">
+      <rect id="ds0" x="266" y="276" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="316" y="297" fill="#5f6368">v[0] · Reg</text>
+      <text id="dt0" x="316" y="320" fill="#5f6368">—</text>
+
+      <rect id="ds1" x="390" y="276" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="440" y="297" fill="#5f6368">v[1] · Reg</text>
+      <text id="dt1" x="440" y="320" fill="#5f6368">—</text>
+
+      <rect id="ds2" x="514" y="276" width="100" height="60" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text x="564" y="297" fill="#5f6368">v[2] · Out</text>
+      <text id="dt2" x="564" y="320" fill="#5f6368">—</text>
+    </g>
+
+    <!-- Dead-center Join Wires from stage centers (y=144, y=306) into output pills (y=202, y=250)! -->
+    <path id="wJoinTop" d="M 632 144 H 658 V 202 H 682.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <path id="wJoinBot" d="M 632 306 H 658 V 250 H 682.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+
+    <!-- RIGHT: Ordered Delta Output (x = 684..832, w = 148, y = 135..295, exact mirror of Left!) -->
+    <rect id="outBox" x="684" y="135" width="148" height="160" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="758" y="166" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Ordered Out</text>
+    <rect id="op0" x="702" y="184" width="112" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+    <text id="ot0" x="758" y="207" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">1 · Waiting</text>
+    <rect id="op1" x="702" y="232" width="112" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+    <text id="ot1" x="758" y="255" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">2 · Waiting</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var inBox = document.getElementById('inBox');
+      var wForkTop = document.getElementById('wForkTop');
+      var wForkBot = document.getElementById('wForkBot');
+      var ramLane = document.getElementById('ramLane');
+      var dlyLane = document.getElementById('dlyLane');
+      var ra0 = document.getElementById('ra0'), ra1 = document.getElementById('ra1');
+      var da0 = document.getElementById('da0'), da1 = document.getElementById('da1');
+      var wJoinTop = document.getElementById('wJoinTop');
+      var wJoinBot = document.getElementById('wJoinBot');
+      var outBox = document.getElementById('outBox');
+      var op0 = document.getElementById('op0'), ot0 = document.getElementById('ot0');
+      var op1 = document.getElementById('op1'), ot1 = document.getElementById('ot1');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setCell(prefix, idx, mode, label) {
+        var r = document.getElementById(prefix + 's' + idx);
+        var t = document.getElementById(prefix + 't' + idx);
+        t.textContent = label;
+        if (mode === 'blue') {
+          r.setAttribute('fill', '#e8f0fe'); r.setAttribute('stroke', '#1a73e8'); t.setAttribute('fill', '#174ea6');
+        } else if (mode === 'green') {
+          r.setAttribute('fill', '#e6f4ea'); r.setAttribute('stroke', '#1e8e3e'); t.setAttribute('fill', '#137333');
+        } else {
+          r.setAttribute('fill', '#ffffff'); r.setAttribute('stroke', '#cbd5e1'); t.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function render(prog) {
+        var cyc = prog < 0.20 ? 0 : (prog < 0.40 ? 1 : (prog < 0.60 ? 2 : (prog < 0.76 ? 3 : 4)));
+
+        // Issue border & fork wires match active issue cycle cleanly
+        inBox.setAttribute('stroke', cyc === 0 ? '#1a73e8' : (cyc === 1 ? '#1e8e3e' : '#cbd5e1'));
+        wForkTop.setAttribute('stroke', cyc === 0 ? '#1a73e8' : '#94a3b8');
+        wForkTop.setAttribute('marker-end', cyc === 0 ? 'url(#arrBlue)' : 'url(#arrGray)');
+        wForkBot.setAttribute('stroke', cyc === 1 ? '#1e8e3e' : '#94a3b8');
+        wForkBot.setAttribute('marker-end', cyc === 1 ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        for (var i = 0; i < 3; i++) {
+          if (cyc === i) setCell('r', i, 'blue', 'Del #4');
+          else           setCell('r', i, 'idle', '—');
+        }
+
+        for (var j = 0; j < 3; j++) {
+          if (cyc - 1 === j) setCell('d', j, 'green', 'Add #5');
+          else               setCell('d', j, 'idle', '—');
+        }
+
+        // Inter-stage arrows inside both 3-stage lanes
+        ra0.setAttribute('stroke', cyc === 1 ? '#1a73e8' : '#94a3b8');
+        ra0.setAttribute('marker-end', cyc === 1 ? 'url(#arrBlue)' : 'url(#arrGray)');
+        ra1.setAttribute('stroke', cyc === 2 ? '#1a73e8' : '#94a3b8');
+        ra1.setAttribute('marker-end', cyc === 2 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        da0.setAttribute('stroke', cyc === 2 ? '#1e8e3e' : '#94a3b8');
+        da0.setAttribute('marker-end', cyc === 2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        da1.setAttribute('stroke', cyc === 3 ? '#1e8e3e' : '#94a3b8');
+        da1.setAttribute('marker-end', cyc === 3 ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        ramLane.setAttribute('stroke', cyc <= 2 ? '#1a73e8' : '#cbd5e1');
+        dlyLane.setAttribute('stroke', (cyc >= 1 && cyc <= 3) ? '#1e8e3e' : '#cbd5e1');
+
+        var delOut = cyc >= 3;
+        var addOut = cyc >= 4;
+
+        wJoinTop.setAttribute('stroke', delOut ? '#1a73e8' : '#94a3b8');
+        wJoinTop.setAttribute('marker-end', delOut ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        wJoinBot.setAttribute('stroke', addOut ? '#1e8e3e' : '#94a3b8');
+        wJoinBot.setAttribute('marker-end', addOut ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        // Balanced neutral slate border on Ordered Out when holding both blue #1 and green #2!
+        outBox.setAttribute('stroke', addOut ? '#475569' : (delOut ? '#1a73e8' : '#cbd5e1'));
+
+        if (delOut) {
+          op0.setAttribute('fill', '#e8f0fe'); op0.setAttribute('stroke', '#1a73e8');
+          ot0.textContent = '1 · Del #4'; ot0.setAttribute('fill', '#174ea6');
+        } else {
+          op0.setAttribute('fill', '#ffffff'); op0.setAttribute('stroke', '#cbd5e1');
+          ot0.textContent = '1 · Waiting'; ot0.setAttribute('fill', '#5f6368');
+        }
+
+        if (addOut) {
+          op1.setAttribute('fill', '#e6f4ea'); op1.setAttribute('stroke', '#1e8e3e');
+          ot1.textContent = '2 · Add #5'; ot1.setAttribute('fill', '#137333');
+        } else {
+          op1.setAttribute('fill', '#ffffff'); op1.setAttribute('stroke', '#cbd5e1');
+          ot1.textContent = '2 · Waiting'; ot1.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
