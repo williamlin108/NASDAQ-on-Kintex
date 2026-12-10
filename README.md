@@ -41,6 +41,47 @@ flowchart LR
 | Host (itch-replay) | 111 unit checks pass; full QQQ day runs against the virtual FPGA (~2,700 orders, ~940 fills, no fault); not yet run on the NIC |
 | Dashboard | Works live against the virtual FPGA and in demo mode |
 
+## Results
+
+### Latency: ITCH in → OUCH order out
+
+Measured in clock cycles (6.4 ns each) on the virtual FPGA over the full QQQ day, at the
+Ethernet IP's XGMII interface. It covers all of our RTL; the Ethernet IP and transceivers
+(PCS/PMA, GT) on each side are not modelled and add to this on the board.
+
+| From → to | Median | 90% | Worst |
+|---|---|---|---|
+| ITCH packet fully received → first word of the order | **40 cycles (256 ns)** | 45 (288 ns) | 71 (454 ns) |
+| First word of the ITCH packet → first word of the order | 54 cycles (346 ns) | 56 (358 ns) | 89 (570 ns) |
+| Exchange reply received → next order (e.g. sell after a fill) | 56 cycles (358 ns) | 64 (410 ns) | 70 (448 ns) |
+
+The tail comes from orders waiting behind a telemetry frame on SFP 2's shared transmitter.
+
+### Timing and size (Vivado 2026.1, XCKU3P -1E, 156.25 MHz)
+
+| | |
+|---|---|
+| Setup slack (WNS) / hold slack (WHS) | +0.139 ns / +0.003 ns |
+| LUTs / flip-flops | 45,334 (28%) / 24,350 (7%) |
+| Critical path | `order_hashmap` stage S4 → S5: pick the matching way, read its stored price, convert price → book index (`price_to_idx`: subtract the open price and range-check). 18 logic levels (9 carry chains), 5.97 ns, 64% routing |
+| Next worst | `queue_position` walk index → MoldUDP64 input register enables (+0.141 ns) |
+
+### Virtual trading day (QQQ, 2019-12-30, bundled BX file)
+
+`scripts/demo-virtual.sh --cli`: about 450,000 ITCH records in ~50 s, ~2,700 orders, ~940
+fills, ~1,760 cancels, no fault, ending long 100 shares. Trading opens at 11:30 (the BX
+file has no opening cross, so `--open-at` injects one).
+
+**P&L: about −$570 for the day** (≈ −0.6¢ per share traded), and that is under **perfect
+conditions**. The simulated exchange has no latency (the replay pauses while each order is
+answered, so it joins the queue at the instant the FPGA decides), cancels take effect at
+once, orders fill whole, our trades do not move the market, and there are no fees or
+rebates. The loss comes from the decision rule, not the hardware: resting orders get filled
+just before the price moves against them (adverse selection), wins stop at about 2¢ a share
+while losses run further, and about 10% of orders are priced at the far side of the spread.
+The strategy parameters (`INTERVAL_SHIFT=34`, `FILL_K=2`) were chosen only so it trades on
+this file; the project demonstrates the datapath, not a profitable strategy.
+
 ## Repository layout
 
 ```
