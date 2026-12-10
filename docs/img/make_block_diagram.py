@@ -40,7 +40,7 @@ def box(x, y, w, h, title, lines=(), tag="", kind="logic", center=False):
     Lines starting with "`" are drawn in the mono font (signal names, formulas).
     """
     fill, stroke = {"ram": (RAM_FILL, RAM_LINE), "reg": (REG_FILL, LINE)}.get(kind, ("#ffffff", LINE))
-    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>')
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>')
     tx, anchor = (x + w / 2, "middle") if center else (x + 11, "start")
     text(tx, y + 20, title, 13.5, INK, 600, anchor)
     if tag:
@@ -214,11 +214,11 @@ def main():
 
     # legend
     ly = max(d_bot, tx_bot) + 26
-    out.append(f'<rect x="{L}" y="{ly - 11}" width="14" height="12" rx="2" fill="{RAM_FILL}" stroke="{RAM_LINE}"/>')
+    out.append(f'<rect x="{L}" y="{ly - 11}" width="14" height="12" rx="0.5" fill="{RAM_FILL}" stroke="{RAM_LINE}"/>')
     text(L + 20, ly, "on-chip RAM (UltraRAM, BRAM)")
-    out.append(f'<rect x="{L + 210}" y="{ly - 11}" width="14" height="12" rx="2" fill="{REG_FILL}" stroke="{LINE}"/>')
+    out.append(f'<rect x="{L + 210}" y="{ly - 11}" width="14" height="12" rx="0.5" fill="{REG_FILL}" stroke="{LINE}"/>')
     text(L + 230, ly, "register storage")
-    out.append(f'<rect x="{L + 350}" y="{ly - 11}" width="14" height="12" rx="2" fill="#ffffff" stroke="{LINE}"/>')
+    out.append(f'<rect x="{L + 350}" y="{ly - 11}" width="14" height="12" rx="0.5" fill="#ffffff" stroke="{LINE}"/>')
     text(L + 370, ly, "logic / pipeline")
     text(L + 480, ly, "mono = signal names and formulas", 11, SUB, 400, "start", MONO)
     text(L, ly + 20, "One clock (156.25 MHz, tx_mii_clk_0) for all user logic, both receive paths included; the only crossing is SFP 2 transmit.")
