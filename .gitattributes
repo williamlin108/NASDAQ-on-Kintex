@@ -1,0 +1,18 @@
+# Scripts and sources keep LF line endings on every OS (WSL and Linux run them directly).
+*.sh   text eol=lf
+*.py   text eol=lf
+*.sv   text eol=lf
+*.tcl  text eol=lf
+*.c    text eol=lf
+*.h    text eol=lf
+*.cpp  text eol=lf
+*.md   text eol=lf
+*.xdc  text eol=lf
+meson.build text eol=lf
+projects/itch-replay/run      text eol=lf
+Installation/bin/*            text eol=lf
+Installation/template/run     text eol=lf
+
+# Vivado outputs are stored byte-for-byte: no line-ending conversion.
+fpga/vivado/ip_cache/** -text
+fpga/vivado/bitstream/** binary
