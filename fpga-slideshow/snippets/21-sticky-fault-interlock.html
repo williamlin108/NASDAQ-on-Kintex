@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sticky Fault Latch &amp; Safe Cancel Interlock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="12-code sticky hardware fault latch capturing the first invariant breach and immediately issuing an OUCH Cancel while freezing logging and blinking all 7 board LEDs">
+    <defs>
+      <marker id="arrRed" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d93025" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== EXACT SYMMETRIC 3-COLUMN INTERLOCK (56px L/R, 75px T/B margins!) ==================== -->
+
+    <!-- LEFT COLUMN (x = 56..244, w = 188, y = 75..355): 4 Hardware Invariant Monitors -->
+    <g id="monitors">
+      <rect id="m0" x="56" y="75"  width="188" height="52" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <text x="150" y="98"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">MAC · Mold64</text>
+      <text id="ms0" x="150" y="116" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">CRC · Seq OK</text>
+
+      <rect id="m1" x="56" y="151" width="188" height="52" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <text id="mt1" x="150" y="174" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Order Hashmap</text>
+      <text id="ms1" x="150" y="192" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">4-Way Capacity</text>
+
+      <rect id="m2" x="56" y="227" width="188" height="52" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <text x="150" y="250" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Level Book</text>
+      <text id="ms2" x="150" y="268" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Uncrossed OK</text>
+
+      <rect id="m3" x="56" y="303" width="188" height="52" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <text x="150" y="326" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Queue Watchdog</text>
+      <text id="ms3" x="150" y="344" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">100k cyc OK</text>
+    </g>
+
+    <!-- Non-crossing orthogonal fan-in wires (x = 244 -> 335) -->
+    <g fill="none" stroke-width="2">
+      <path id="wm0" d="M 244 101 H 286 V 179 H 335" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <path id="wm1" d="M 244 177 H 272 V 203 H 335" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <path id="wm2" d="M 244 253 H 272 V 227 H 335" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <path id="wm3" d="M 244 329 H 286 V 251 H 335" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- CENTER LATCH (x = 340..540, w = 200, y = 151..279, centered on x = 440, y = 215!) -->
+    <rect id="latchBox" x="340" y="151" width="200" height="128" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.8" />
+    <text x="440" y="185" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">Sticky Latch</text>
+    <text id="latchState" x="440" y="208" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#137333">fault = 0</text>
+    <rect id="codePill" x="362" y="224" width="156" height="32" rx="6" fill="#ffffff" stroke="#1e8e3e" stroke-width="1.4" />
+    <text id="codeTxt"  x="440" y="244" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#137333">Code 0 · NONE</text>
+
+    <!-- Non-crossing orthogonal fan-out wires (x = 540 -> 631) -->
+    <g fill="none" stroke-width="2.2">
+      <path id="wa0" d="M 540 191 H 584 V 111 H 631" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <line id="wa1" x1="540" y1="215" x2="631" y2="215" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <path id="wa2" d="M 540 239 H 584 V 319 H 631" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- RIGHT COLUMN (x = 636..824, w = 188, y = 75..355, exact mirror of Left Column!) -->
+    <!-- Action 0: Decision Emergency Cancel -->
+    <rect id="a0" x="636" y="75" width="188" height="72" rx="9" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="730" y="105" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Decision FSM</text>
+    <text id="as0" x="730" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">BUY_WORKING</text>
+
+    <!-- Action 1: Spread Logger Freeze -->
+    <rect id="a1" x="636" y="179" width="188" height="72" rx="9" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="730" y="209" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Spread Logger</text>
+    <text id="as1" x="730" y="232" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Streaming</text>
+
+    <!-- Action 2: 7x User LEDs + Telemetry Alert -->
+    <rect id="a2" x="636" y="283" width="188" height="72" rx="9" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="730" y="309" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">7× Board LEDs</text>
+    <!-- 7 crisp physical LED dots centered on x = 730 (7 dots, 18px pitch: 730 - 54 = 676 .. 784) -->
+    <g id="ledRow">
+      <circle id="led0" cx="676" cy="333" r="5" fill="#1e8e3e" />
+      <circle id="led1" cx="694" cy="333" r="5" fill="#dadce0" />
+      <circle id="led2" cx="712" cy="333" r="5" fill="#dadce0" />
+      <circle id="led3" cx="730" cy="333" r="5" fill="#dadce0" />
+      <circle id="led4" cx="748" cy="333" r="5" fill="#dadce0" />
+      <circle id="led5" cx="766" cy="333" r="5" fill="#dadce0" />
+      <circle id="led6" cx="784" cy="333" r="5" fill="#dadce0" />
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var m1 = document.getElementById('m1');
+      var mt1 = document.getElementById('mt1');
+      var ms1 = document.getElementById('ms1');
+      var wm1 = document.getElementById('wm1');
+
+      var latchBox = document.getElementById('latchBox');
+      var latchState = document.getElementById('latchState');
+      var codePill = document.getElementById('codePill');
+      var codeTxt = document.getElementById('codeTxt');
+
+      var wa0 = document.getElementById('wa0');
+      var wa1 = document.getElementById('wa1');
+      var wa2 = document.getElementById('wa2');
+
+      var a0 = document.getElementById('a0');
+      var as0 = document.getElementById('as0');
+      var a1 = document.getElementById('a1');
+      var as1 = document.getElementById('as1');
+      var a2 = document.getElementById('a2');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setLeds(color, allOn) {
+        for (var i = 0; i < 7; i++) {
+          var led = document.getElementById('led' + i);
+          if (allOn) {
+            led.setAttribute('fill', color);
+          } else {
+            led.setAttribute('fill', i === 0 ? '#1e8e3e' : '#dadce0');
+          }
+        }
+      }
+
+      function render(prog) {
+        // Stage 0 [0.00 .. 0.30]: Healthy trading (fault = 0, Code 0 · NONE, BUY_WORKING)
+        // Stage 1 [0.30 .. 0.68]: (includes p=0.50 mid.png!) Hashmap raises FC_HASH_FULL -> Sticky Latch locks Code 4 -> Decision sends emergency Cancel 'X'!
+        // Stage 2 [0.68 .. 1.00]: (includes p=1.00 end.png!) Sticky fault remains latched even after pulse clears; Decision Halted (Flat), Logger Frozen, all 7 LEDs lit red!
+
+        if (prog < 0.30) {
+          m1.setAttribute('fill', '#f8f9fa'); m1.setAttribute('stroke', '#dadce0');
+          mt1.setAttribute('fill', '#202124');
+          ms1.textContent = '4-Way Capacity'; ms1.setAttribute('fill', '#5f6368');
+          wm1.setAttribute('stroke', '#cbd5e1'); wm1.setAttribute('marker-end', 'url(#arrGray)');
+
+          latchBox.setAttribute('fill', '#e6f4ea'); latchBox.setAttribute('stroke', '#1e8e3e');
+          latchState.textContent = 'fault = 0'; latchState.setAttribute('fill', '#137333');
+          codePill.setAttribute('stroke', '#1e8e3e');
+          codeTxt.textContent = 'Code 0 · NONE'; codeTxt.setAttribute('fill', '#137333');
+
+          wa0.setAttribute('stroke', '#cbd5e1'); wa0.setAttribute('marker-end', 'url(#arrGray)');
+          wa1.setAttribute('stroke', '#cbd5e1'); wa1.setAttribute('marker-end', 'url(#arrGray)');
+          wa2.setAttribute('stroke', '#cbd5e1'); wa2.setAttribute('marker-end', 'url(#arrGray)');
+
+          a0.setAttribute('fill', '#e6f4ea'); a0.setAttribute('stroke', '#1e8e3e');
+          as0.textContent = 'BUY_WORKING'; as0.setAttribute('fill', '#137333');
+
+          a1.setAttribute('fill', '#f8f9fa'); a1.setAttribute('stroke', '#dadce0');
+          as1.textContent = 'Streaming'; as1.setAttribute('fill', '#5f6368');
+
+          a2.setAttribute('fill', '#f8f9fa'); a2.setAttribute('stroke', '#dadce0');
+          setLeds('#1e8e3e', false);
+        } else if (prog < 0.68) {
+          // Fault pulse active -> Sticky Latch trips -> Emergency Cancel 'X' sent!
+          m1.setAttribute('fill', '#fce8e6'); m1.setAttribute('stroke', '#d93025');
+          mt1.setAttribute('fill', '#c5221f');
+          ms1.textContent = 'fault_req = 1'; ms1.setAttribute('fill', '#c5221f');
+          wm1.setAttribute('stroke', '#d93025'); wm1.setAttribute('marker-end', 'url(#arrRed)');
+
+          latchBox.setAttribute('fill', '#fce8e6'); latchBox.setAttribute('stroke', '#d93025');
+          latchState.textContent = 'fault = 1 · Sticky'; latchState.setAttribute('fill', '#c5221f');
+          codePill.setAttribute('stroke', '#d93025');
+          codeTxt.textContent = 'Code 4 · HASH_FULL'; codeTxt.setAttribute('fill', '#c5221f');
+
+          wa0.setAttribute('stroke', '#f59e0b'); wa0.setAttribute('marker-end', 'url(#arrAmber)');
+          wa1.setAttribute('stroke', '#d93025'); wa1.setAttribute('marker-end', 'url(#arrRed)');
+          wa2.setAttribute('stroke', '#d93025'); wa2.setAttribute('marker-end', 'url(#arrRed)');
+
+          a0.setAttribute('fill', '#fef7e0'); a0.setAttribute('stroke', '#f59e0b');
+          as0.textContent = "Send Cancel 'X'"; as0.setAttribute('fill', '#b45309');
+
+          a1.setAttribute('fill', '#fce8e6'); a1.setAttribute('stroke', '#d93025');
+          as1.textContent = 'Frozen'; as1.setAttribute('fill', '#c5221f');
+
+          a2.setAttribute('fill', '#fce8e6'); a2.setAttribute('stroke', '#d93025');
+          setLeds('#d93025', true);
+        } else {
+          // Source pulse subsides, Sticky Latch holds fault = 1 until reset; order canceled -> Halted!
+          m1.setAttribute('fill', '#f8f9fa'); m1.setAttribute('stroke', '#dadce0');
+          mt1.setAttribute('fill', '#202124');
+          ms1.textContent = 'Pulse Cleared'; ms1.setAttribute('fill', '#80868b');
+          wm1.setAttribute('stroke', '#cbd5e1'); wm1.setAttribute('marker-end', 'url(#arrGray)');
+
+          latchBox.setAttribute('fill', '#fce8e6'); latchBox.setAttribute('stroke', '#d93025');
+          latchState.textContent = 'fault = 1 · Sticky'; latchState.setAttribute('fill', '#c5221f');
+          codePill.setAttribute('stroke', '#d93025');
+          codeTxt.textContent = 'Code 4 · HASH_FULL'; codeTxt.setAttribute('fill', '#c5221f');
+
+          wa0.setAttribute('stroke', '#d93025'); wa0.setAttribute('marker-end', 'url(#arrRed)');
+          wa1.setAttribute('stroke', '#d93025'); wa1.setAttribute('marker-end', 'url(#arrRed)');
+          wa2.setAttribute('stroke', '#d93025'); wa2.setAttribute('marker-end', 'url(#arrRed)');
+
+          a0.setAttribute('fill', '#fce8e6'); a0.setAttribute('stroke', '#d93025');
+          as0.textContent = 'Canceled · Halted'; as0.setAttribute('fill', '#c5221f');
+
+          a1.setAttribute('fill', '#fce8e6'); a1.setAttribute('stroke', '#d93025');
+          as1.textContent = 'Frozen'; as1.setAttribute('fill', '#c5221f');
+
+          a2.setAttribute('fill', '#fce8e6'); a2.setAttribute('stroke', '#d93025');
+          var blinkOff = prog >= 0.78 && prog < 0.86;
+          setLeds(blinkOff ? '#f8bab7' : '#d93025', true);
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
