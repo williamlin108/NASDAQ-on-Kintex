@@ -21,7 +21,10 @@ function TitleSlide() {
   return (
     <article className="slide active intro-slide">
       <h1>{titleSlide.title}</h1>
-      <p>William Lin · Tobin Palmer · Eddie Xia</p>
+      <div>
+        <p>William Lin · Tobin Palmer · Eddie Xia</p>
+        <p className="presenter-major">First-Year Engineering (FYE) majors</p>
+      </div>
     </article>
   );
 }

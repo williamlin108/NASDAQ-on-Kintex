@@ -111,6 +111,11 @@ pre {
   color: var(--ink-secondary);
 }
 
+.intro-slide .presenter-major {
+  margin-top: 12px;
+  font-size: 28px;
+}
+
 .nasdaq-logo {
   display: block;
   width: 520px;
