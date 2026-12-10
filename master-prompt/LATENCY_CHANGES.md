@@ -1,6 +1,39 @@
 # Suggested latency / timing changes — NASDAQ-on-Kintex
 
-Audience: coding agents working on this repo. Read "Limitations" first.
+Audience: coding agents working on this repo. Read "Checked against the RTL" first: it
+replaces the guesses in the original analysis below, which was written without the RTL.
+
+## Checked against the RTL (2026-12-10)
+
+Each suggestion was checked against `fpga/rtl/` at commit `c2c628c`. The README has since
+been corrected where it misled the original analysis (receive path, Ethernet IP mode,
+clocking, telemetry priority).
+
+| # | Status | What the RTL shows |
+|---|---|---|
+| 1 | **Done** (branch `latency-hashmap-stored-idx`) | Holds. The S4 path also had a ×5243 multiply (`price_to_idx` = subtract, multiply, compare; `tracker_pkg.sv`), not only a subtract. The message price was already converted once at S0, so inserts and the U new half already had `{in_table, idx}`; it is now stored in the entry (146 → 157 bits, still 36 URAMs). `OPEN_PRICE` is a build parameter: the level table never re-centres. Out-of-range orders were already handled (`in_table = 0`). Directed test `test_stored_idx` added to `tb_order_hashmap`. Result: this path went from +0.035 ns (17 levels) to +1.225 ns (10 levels); same 36 URAMs. |
+| 2 | **Not needed** | Wrong premise. The level window is addressed by the 10-bit table index (`d.idx - window_base`), never by a 32-bit price, and it is not on a critical path. Window moves happen while input is held. A ring buffer would complicate the best bid/ask priority encoders. |
+| 3 | **Not needed** | Change 1 removes the path without adding a cycle. |
+| 4 | **Not needed as written** | Wrong premise. `eth_rx_mac` has no frame buffer (it holds back one word to strip the FCS) and `udp_mold_parser` releases each message as soon as its last byte is in; a bad FCS raises the latched `FC_BAD_CRC` fault afterwards. The 16-cycle gap between the README's two latency rows is the frame's transfer time (8 header words + earlier messages), not buffering. What remains possible is starting the hashmap read as soon as the order ref has arrived, before the message ends (a few cycles); that is a new path and needs approval. |
+| 5 | **Open** | Orders already go before telemetry, but only at frame boundaries. Telemetry is sent on every spread or queue change, so an order often waits behind a frame already being sent (13 words + 2 idle). Options: cut a telemetry frame short with an error word when an order arrives, or rate-limit telemetry. Either changes link behaviour: update `docs/protocol.md` and the host together. |
+| 6 | **Board only** | Receive already runs on the user clock (`rx_core_clk` = `tx_mii_clk_0`); the only crossing left is SFP 2 transmit, already cut-through (`START_WORDS = 4`). Tune it on hardware. |
+| 7 | **Already done** | The IP is PCS/PMA-only (64-bit XGMII, no license); both MACs are our RTL. PG210's MAC+PCS figures do not apply. What is left is PCS/PMA and GT latency, a board-time task. |
+| 8 | **Optional** | Confirmed: `setgen_valid` is combinational from the mini array (`queue_position.sv`) and reaches the MoldUDP64 byte queue through `order_hashmap.s_ready` → `itch_parser` → `udp_mold_parser`. Independent of change 1. After change 1 it is at +0.235 ns, so it is not needed now. Fix only if the margin is needed: register `setgen_valid` (setgen walks only, needs a small skid) or add a skid buffer between `udp_mold_parser` and `itch_parser`. |
+
+Build after change 1: WNS +0.027 ns, 0 failing endpoints. The worst path is now `sfp2_tx`'s running CRC, which did not change (+0.417 ns in the previous build): placement variation, not a new problem.
+
+Verification for this check: `fpga/scripts/run_all_tests.sh` with Verilator 5.054, all 27
+items pass. `tb_sfp2_link` needed a testbench fix: block-local `int x = expr;` in a static
+`initial` is initialised once at time 0 under 5.054 (5.032 treated it as automatic).
+
+Speed-driven departures from the handoff that are already in the design are listed, with
+simple explanations, in the README's [Optimizations](../README.md#optimizations) section.
+
+---
+
+## Original analysis (written without the RTL)
+
+Read "Limitations" first.
 
 ## Limitations of this analysis (read first)
 

@@ -46,26 +46,51 @@ Ethernet IP's XGMII interface. It covers all of our RTL; the Ethernet IP and tra
 | First word of the ITCH packet → first word of the order | 31 cycles (198 ns) | 36 (230 ns) | 52 (333 ns) |
 | Exchange reply received → next order (e.g. sell after a fill) | 21 cycles (134 ns) | 29 (186 ns) | 33 (211 ns) |
 
+The two rows differ only in where the clock starts: the last XGMII word of the ITCH frame,
+or its first. **The receive path does not buffer frames.** `eth_rx_mac` holds back a single
+word (to strip the FCS) and `udp_mold_parser` hands each ITCH message on as soon as its last
+byte is in, so a message is parsed and acted on while the rest of its packet is still
+arriving. The FCS is checked at the end of the frame, after the message may already have been
+acted on; a bad FCS latches the `FC_BAD_CRC` fault, which stops trading. The ~16 cycles
+between the rows are therefore the frame's own transfer time on the wire: the 64-byte
+Ethernet/IPv4/UDP/MoldUDP64 header (8 words) plus the messages ahead of the one that
+triggered the order.
+
 Of the 15 cycles, 6 are the transmit side (`tb_sfp2_link` checks it: order request → /S/ on
 the wire); the rest is receive, parsing, the hashmap pipeline, the book and the decision.
 OUCH frames are prebuilt (header checksums and the first word's CRC kept ready, the rest of
 the CRC computed while the frame goes out) and the SFP 2 clock crossing is cut-through; before
 that the median was 40 cycles (256 ns). The tail comes from orders waiting behind a telemetry
-frame on SFP 2's shared transmitter. On hardware the real XPM FIFO reports its fill level a
-few cycles late, which adds a few cycles that the simulation model does not show.
+frame on SFP 2's shared transmitter. Orders go before telemetry only at frame boundaries:
+a telemetry frame is sent each time the spread or our queue position changes, and one that
+has started is always finished (13 words + 2 idle). On hardware the real XPM FIFO reports its
+fill level a few cycles late, which adds a few cycles that the simulation model does not show.
+
+What the board adds on top: the Ethernet IP is used in **PCS/PMA-only** mode (64-bit XGMII,
+no AMD MAC, no license). Both MACs are our own RTL (`eth_rx_mac` receives, `sfp2_tx` builds
+and encodes whole frames), so the remaining IP latency is the PCS/PMA and the GT
+transceivers on each side.
+
+Clocking: every user flip-flop, including both receive paths, runs on one clock
+(`tx_mii_clk_0`, 156.25 MHz); the IP's receive elastic buffers absorb the recovered clocks.
+The only clock crossing outside the IP is SFP 2's transmit path (`sfp2_tx_cdc`, XPM FIFO,
+same frequency, unknown phase).
 
 ### Timing and size (Vivado 2026.1, XCKU3P -1E, 156.25 MHz)
 
 | | |
 |---|---|
-| Setup slack (WNS) / hold slack (WHS) | +0.035 ns / +0.013 ns |
-| LUTs / flip-flops | 45,455 (28%) / 24,488 (7.5%) |
-| Critical path | `order_hashmap` stage S4 → S5: pick the matching way, read its stored price, convert price → book index (`price_to_idx`: subtract the open price and range-check). 17 logic levels (8 carry chains) |
-| Next worst | `queue_position` mini array → MoldUDP64 input register enables (+0.079 ns) |
-| OUCH transmit (`sfp2_tx`) | +0.417 ns: prebuilding the frames added no critical logic |
+| Setup slack (WNS) / hold slack (WHS) | +0.027 ns / +0.010 ns, 0 failing endpoints |
+| LUTs / flip-flops | 45,448 (28%) / 24,786 (7.6%) |
+| UltraRAM / BRAM tiles / DSPs | 36 (75%) / 8 / 2 |
+| Worst path | `sfp2_tx` running CRC (`k` → `crc`), 15 logic levels, +0.027 ns. This logic did not change; it had +0.417 ns in the previous build |
+| Next worst | `queue_position` mini array (`setgen_valid`, combinational) → `order_hashmap.s_ready` → `itch_parser` → `udp_mold_parser` byte-queue enables, +0.235 ns |
+| Former critical path | `order_hashmap` S4 → S5: was +0.035 ns with 17 logic levels (8 carry chains) when it converted the stored price to a book index (`price_to_idx`: subtract, ×5243 multiply, range check) on every lookup. The index is now stored in the entry at insert, and the path is at +1.225 ns with 10 levels |
 
-The margin is thin: the hashmap path moves between about +0.03 and +0.14 ns from build to
-build as placement changes. Moving `price_to_idx` out of stage S4 would give it room.
+The margin is still thin, but no longer in one place: the top paths move by a few tenths of
+a nanosecond from build to build as placement changes. The design meets timing with 0
+failing endpoints; a path that fails in a future build is a placement problem first, not a
+reason to add pipeline stages that cost latency.
 
 ### Virtual trading day (QQQ, 2019-12-30, bundled BX file)
 
@@ -82,6 +107,50 @@ just before the price moves against them (adverse selection), wins stop at about
 while losses run further, and about 10% of orders are priced at the far side of the spread.
 The strategy parameters (`INTERVAL_SHIFT=34`, `FILL_K=2`) were chosen only so it trades on
 this file; the project demonstrates the datapath, not a profitable strategy.
+
+## Optimizations
+
+The design handoff in [master-prompt/](master-prompt/) asks for the simplest design that works:
+"correct and readable beats fast or clever", no extra buffering or memories, and no new
+structures without approval. The block structure still follows its two diagrams (block
+overview and per-message datapath) one to one: front end → volume tracker and spread
+tracker (hashmap, level table, level window, mini array, position counters, gen counter) →
+decision → OUCH. The one structural addition is the approved move of OUCH from a testbench
+model into hardware on SFP 2 (`sfp2_rx`, `sfp2_tx`, `sfp2_tx_cdc`, plus telemetry and control).
+
+### Changes made
+
+In the places listed below we went past "simplest" to make the design fast enough. Each
+one is explained for a reader who knows digital logic (registers, combinational logic,
+clocks) but not this project.
+
+Two ideas come up in every item:
+
+- **Clock period.** Everything runs on one 156.25 MHz clock, so each clock cycle lasts
+  6.4 ns. A signal leaving a register has to get through all the logic gates in its path and
+  reach the next register within those 6.4 ns. The slowest such path is the *critical path*,
+  and *slack* is how much time is left over on it. Negative slack means the chip may compute
+  wrong values, so the design does not "meet timing".
+- **Latency vs. timing.** Adding a register in the middle of a long path (*pipelining*)
+  fixes timing, but every added register makes the answer one cycle (6.4 ns) later. In a
+  trading system both matter: we want short paths *and* few cycles.
+
+| # | Change | Plan said | Why it was needed |
+|---|---|---|---|
+| 1 | **Hashmap entries also store the price's book index** (`order_hashmap`, 146 → 157 bits per entry) | Entry = valid, ref, price, shares, side, gen (146 bits) | To update the book, a cancel or execution needs its order's *row number* in the level table, `((price − OPEN_PRICE) × 5243) >> 19`. The design used to compute it on every lookup, in the same cycle as reading the entry, picking the matching way and subtracting shares. That subtract, multiply and compare chain was the critical path, with only 0.035 ns of slack. The table's base price is fixed when the FPGA is built, so an order's row never changes. Now it is computed once, when the order is added (in a cycle with time to spare), and stored next to the price. Lookups just read it. It costs no extra cycles and no extra UltraRAM: the wider rows still fit the same 36 blocks. |
+| 2 | **A deeper hashmap pipeline with wider forwarding** (`order_hashmap`) | Lookup "about 3 cycles"; forward from refs still in the pipeline | The hashmap is 36 UltraRAM blocks chained together, and the chain is too long to read in one 6.4 ns cycle. The read gets 3 cycles, with registers along the chain, and the 64-bit tag compares get their own register stage. A deeper pipeline means more operations are in flight at once, so a message can read a row that an earlier message hasn't written back yet. Forwarding fixes that: each operation is checked against the 5 operations just ahead of it (a 3-entry history of written rows, the row being written now, and, one stage later, the operation directly in front) and takes the newest data. Without it, an add followed quickly by a cancel would read stale data. |
+| 3 | **A register byte queue between the header parser and the message splitter** (`udp_mold_parser`, 128 bytes) | No extra buffering, no input FIFO | One packet holds many ITCH messages, and each message is re-aligned so its first byte sits in byte 0 of a 64-bit word. A short message can need more output words than input words, so the output side falls behind. The 128-byte queue absorbs that backlog. It also lets the next packet's header be read while the last messages of the previous packet are still going out. Without it, busy stretches of the real feed would overflow the input and fault the design. |
+| 4 | **Prebuilt OUCH frames** (`sfp2_tx`) | (OUCH was a testbench model) | An Ethernet/IP/UDP frame needs an IP header checksum and a 32-bit CRC. Computing them after the order decision would add cycles before the first byte could go out. Almost everything in the frame is known in advance: the addresses, the next packet ID and the first 8 bytes. So the checksums for the next Enter and Cancel frames are kept ready in registers. The CRC for the rest of the frame runs one word ahead of the words being sent, so it is ready exactly when the last data word goes out. |
+| 5 | **Orders skip the send queue when it is empty** (`sfp2_tx`) | (new hardware) | Writing an order into a queue and reading it back costs a cycle. When the queue is empty, the order goes straight from the decision logic into the frame builder. |
+| 6 | **A cut-through clock crossing** (`sfp2_tx_cdc`) | One XPM async FIFO for SFP 2's transmit side | SFP 2's transmitter runs on its own clock: the same frequency as ours, but with an unknown phase. Crossing between clocks safely needs a FIFO. The simple way is *store-and-forward*: wait until the whole frame is in the FIFO, then send it. Our frames are written one word per cycle with no gaps, and both clocks run at exactly the same rate. So the reader starts once 4 words are in, and from then on the writer stays 4 words ahead. If the FIFO ever ran dry mid-frame, the frame is ended with an error code (the receiving NIC drops it) and counted, rather than sending a corrupt frame. |
+
+Changes 4–6 together brought the median ITCH-to-order latency from 40 cycles (256 ns) to
+15 cycles (96 ns). Change 1 is a timing change: it adds no cycles and frees the critical
+path. Register stages on wide compares, the `FILL_K × last` multiply and the resets are not
+listed: the handoff's coding rules ask for them.
+
+Ideas that were checked against the RTL and **not** made, with the reasons, are in
+[master-prompt/LATENCY_CHANGES.md](master-prompt/LATENCY_CHANGES.md).
 
 ## Repository layout
 
