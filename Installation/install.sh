@@ -1,13 +1,16 @@
 #!/bin/bash
 # Install DPDK + NVIDIA/Mellanox mlx5 (inbox drivers, no OFED) and the unprivileged
 # dev workflow (dpdk-run/dpdk-gdb, hugepages, VS Code) exactly like the reference
-# machine. Safe to re-run: every step checks before changing anything.
+# machine, plus what the NASDAQ-on-Kintex system needs: zlib, Verilator 5.054 (built
+# into ~/.local), and builds of itch-replay and the virtual FPGA.
+# Safe to re-run: every step checks before changing anything.
 #
 #   ./install.sh                     # everything, DPDK from distro if it is 25.11, else source
 #   ./install.sh --dry-run           # print what would be done, change nothing
 #   ./install.sh --dpdk source       # force DPDK 25.11 source build (distro|source|auto)
 #   ./install.sh --hugepages-mb 1024 # hugepage pool size (default 4096 = 2048 x 2 MB)
 #   ./install.sh --no-vscode         # skip VS Code extensions/settings
+#   ./install.sh --no-verilator      # skip the Verilator build (FPGA simulation, virtual FPGA)
 #
 # Run as your normal user (not with sudo); it asks for your password when needed.
 set -euo pipefail
@@ -18,6 +21,8 @@ DPDK_VERSION=25.11
 DPDK_MODE=auto
 HUGEPAGES_MB=4096
 VSCODE=1
+VERILATOR=1
+REPO="$(cd "$HERE/.." && pwd)"
 DRY=0
 MLX_PCI=""
 
@@ -39,8 +44,9 @@ parse_args() {
 		--dpdk) DPDK_MODE="$2"; shift ;;
 		--hugepages-mb) HUGEPAGES_MB="$2"; shift ;;
 		--no-vscode) VSCODE=0 ;;
+		--no-verilator) VERILATOR=0 ;;
 		--dry-run) DRY=1 ;;
-		-h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,16p' "$0"; exit 0 ;;
 		*) echo "unknown option: $1" >&2; exit 2 ;;
 		esac
 		shift
@@ -88,6 +94,8 @@ install_packages() {
 		meson ninja-build pkg-config python3-pyelftools libnuma-dev libpcap-dev
 		build-essential gdb git curl xz-utils pciutils ethtool libcap2-bin mstflint clangd
 		shellcheck python3-markdown
+		zlib1g-dev python3
+		autoconf flex bison help2man libfl-dev perl make g++
 	)
 	# Separate sudo commands on purpose: some sudoers rules allow each only on its own (pitfall 23)
 	run sudo apt-get update
@@ -194,6 +202,25 @@ configure_vscode() {
 	python3 -I "$HERE/tools/merge-vscode-settings.py" "${dry_flag[@]}" "$HOME/.config/Code/User/settings.json"
 }
 
+# Build Verilator 5.054 into ~/.local (the distro's 5.032 is too old for the testbenches).
+install_verilator() {
+	[ "$VERILATOR" = 1 ] || return 0
+	step "Verilator 5.054 (~/.local)"
+	run "$HERE/tools/build-verilator.sh"
+}
+
+# Build itch-replay (with its tests) and the virtual FPGA from this repo.
+build_system() {
+	step "Build itch-replay and the virtual FPGA"
+	local p="$REPO/projects/itch-replay"
+	[ -f "$p/build/build.ninja" ] || run meson setup "$p/build" "$p"
+	run ninja -C "$p/build"
+	run meson test -C "$p/build" --print-errorlogs
+	if [ "$VERILATOR" = 1 ]; then
+		run "$REPO/fpga/sim/vfpga/build.sh"
+	fi
+}
+
 # Run verify.sh to confirm the result.
 verify() {
 	step "Verify"
@@ -209,6 +236,8 @@ main() {
 	configure_hugepages
 	install_launchers
 	configure_vscode
+	install_verilator
+	build_system
 	verify
 }
 

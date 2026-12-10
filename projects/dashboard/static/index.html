@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NASDAQ-on-Kintex dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+<header class="top">
+  <h1>NASDAQ-on-Kintex</h1>
+  <span class="pill" id="pill-replay" title="Connection from this page to itch-replay">itch-replay: …</span>
+  <span class="pill" id="pill-fpga" title="Telemetry from the FPGA on SFP 2">FPGA: …</span>
+  <span class="pill" id="pill-state" title="Replay state">…</span>
+  <span class="pill" id="pill-fault" title="FPGA fault (latched until reset)">…</span>
+  <span class="spacer"></span>
+  <span id="demo-flag" class="pill warn" hidden>demo replay: controls off</span>
+  <button id="theme" class="ghost" title="Switch light/dark">◐</button>
+</header>
+
+<main>
+<section class="card" id="card-source">
+  <h2>1 · Data to the FPGA</h2>
+  <div class="row">
+    <select id="file" aria-label="ITCH file"></select>
+    <button id="refresh" class="ghost" title="Reload the file list">↻</button>
+  </div>
+  <div class="row">
+    <label>Ticker <input id="ticker" value="QQQ" size="6" maxlength="8"></label>
+    <button id="btn-load" title="Load the file (plain or .gz), filtered to the ticker">Load</button>
+    <button id="btn-import" class="ghost" title="Raw NASDAQ day file: filter it once to the ticker and save it, then load">Import raw…</button>
+  </div>
+  <div class="progress" id="load-progress" hidden><div></div><span></span></div>
+  <div class="row">
+    <button id="btn-start">▶ Start</button>
+    <button id="btn-pause">❚❚ Pause</button>
+    <button id="btn-resume">▶ Resume</button>
+    <button id="btn-stop">■ Stop</button>
+  </div>
+  <div class="row">
+    <label>Speed <select id="speed">
+      <option value="1">1× real time</option><option value="10">10×</option>
+      <option value="100">100×</option><option value="1000">1000×</option>
+      <option value="0">as fast as possible</option></select></label>
+    <label>Max pkt/s <input id="maxpps" type="number" min="0" step="1000" value="0" size="7"></label>
+  </div>
+  <div class="row">
+    <label title="Inject a Nasdaq opening cross (Q 'O') at this ITCH time. Needed for BX files, which have none: without it the FPGA never trades.">Open at <input id="openat" type="time" step="1" value=""></label>
+    <button id="btn-apply" class="ghost">Apply</button>
+  </div>
+  <p class="note" id="loaded-info">No file loaded.</p>
+</section>
+
+<section class="card" id="card-fpga">
+  <h2>2 · FPGA</h2>
+  <div class="row">
+    <button id="btn-trade-on">Trading ON</button>
+    <button id="btn-trade-off" class="ghost">Trading OFF</button>
+    <button id="btn-reset" class="ghost" title="Reset the tracker (book, queue, decision, fault)">Reset FPGA</button>
+  </div>
+  <dl class="kv" id="fpga-kv"></dl>
+  <p class="note">Telemetry is the FPGA's own view. The heartbeat comes every 2<sup>24</sup> cycles (0.1 s on the board, ~18 s in the virtual FPGA).</p>
+</section>
+
+<section class="card" id="card-stats">
+  <h2>3 · Totals</h2>
+  <div class="tiles" id="tiles"></div>
+  <div class="progress" id="replay-progress"><div></div><span></span></div>
+</section>
+
+<section class="card wide" id="card-charts">
+  <div class="chart-head">
+    <h2>4 · Market and the FPGA's trading</h2>
+    <div class="seg" id="range" role="group" aria-label="Time range">
+      <button data-r="0" class="on">All</button><button data-r="3600">1 h</button>
+      <button data-r="600">10 min</button><button data-r="60">1 min</button>
+    </div>
+  </div>
+  <figure>
+    <figcaption>Best bid and ask (from FPGA telemetry) with the FPGA's orders: ▲ buy, ▼ sell; filled = executed, hollow = entered, × = canceled</figcaption>
+    <div class="legend" id="leg-price"></div>
+    <canvas id="ch-price" height="300"></canvas>
+  </figure>
+  <div class="grid3">
+    <figure>
+      <figcaption>Position (shares)</figcaption>
+      <div class="legend" id="leg-pos"></div>
+      <canvas id="ch-pos" height="200"></canvas>
+    </figure>
+    <figure>
+      <figcaption>Profit and loss ($, marked to the mid price)</figcaption>
+      <canvas id="ch-pnl" height="200"></canvas>
+    </figure>
+    <figure>
+      <figcaption>Queue around our order (shares ahead / behind)</figcaption>
+      <div class="legend" id="leg-queue"></div>
+      <canvas id="ch-queue" height="200"></canvas>
+    </figure>
+  </div>
+</section>
+
+<section class="card" id="card-itch">
+  <h2>5 · ITCH stream to the FPGA <span class="sub">(sample; injected messages always shown)</span></h2>
+  <label class="small"><input type="checkbox" id="hold-itch"> hold</label>
+  <div class="table-wrap"><table id="t-itch"><thead><tr>
+    <th>#</th><th>time</th><th>type</th><th>ref</th><th>side</th><th class="num">shares</th><th class="num">price</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" id="card-ouch">
+  <h2>6 · OUCH between the FPGA and the exchange</h2>
+  <label class="small"><input type="checkbox" id="hold-ouch"> hold</label>
+  <div class="table-wrap"><table id="t-ouch"><thead><tr>
+    <th>dir</th><th>time</th><th>message</th><th class="num">token</th><th>side</th><th class="num">qty</th><th class="num">price</th><th class="num">pos</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" id="card-log">
+  <h2>7 · Messages</h2>
+  <div class="table-wrap short"><table id="t-log"><tbody></tbody></table></div>
+</section>
+</main>
+
+<dialog id="dlg-import">
+  <form method="dialog">
+    <h2>Import a raw NASDAQ ITCH file</h2>
+    <p>Pick a <code>*.NASDAQ_ITCH50.gz</code> day file in a data folder (default <code>~/itch</code>).
+       It is filtered once to the ticker, saved under <code>filtered/</code>, then loaded.
+       A full day takes a few minutes.</p>
+    <select id="imp-file"></select>
+    <label>Ticker <input id="imp-ticker" value="QQQ" size="6" maxlength="8"></label>
+    <menu><button value="cancel" class="ghost">Cancel</button><button value="ok" id="imp-go">Import</button></menu>
+  </form>
+</dialog>
+<div id="tip" class="tip" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

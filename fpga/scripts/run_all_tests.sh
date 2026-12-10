@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+# Prefer the Verilator 5.054 that Installation/tools/build-verilator.sh puts in ~/.local/bin
+if [ -x "$HOME/.local/bin/verilator" ]; then PATH="$HOME/.local/bin:$PATH"; fi
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 CXX="${CXX:-/opt/homebrew/opt/llvm/bin/clang++}"

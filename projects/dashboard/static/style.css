@@ -1,0 +1,160 @@
+/* NASDAQ-on-Kintex dashboard. Colours by role; series slots and status colours from the
+   dataviz reference palette (blue, orange, aqua validated for CVD in both modes). */
+.viz-root {
+  color-scheme: light;
+  --page: #f4f4f2;
+  --surface-1: #ffffff;
+  --surface-2: #f0f0ee;
+  --border: #dddddb;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #ececea;
+  --axis: #b9b9b6;
+  --series-1: #257de0;  /* bid, FPGA position, ahead */
+  --series-2: #f47230;  /* ask, exchange position, behind */
+  --series-3: #00b894;  /* our orders */
+  --good: #0aac23;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+  --accent: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --border: #333333;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #262626;
+    --axis: #4a4a4a;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --accent: #338ced;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #111111;
+  --surface-1: #191919;
+  --surface-2: #222222;
+  --border: #333333;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #262626;
+  --axis: #4a4a4a;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --accent: #338ced;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+.viz-root {
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text-primary);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+header.top {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+}
+header h1 { font-size: 16px; margin: 0 12px 0 0; }
+.spacer { flex: 1; }
+.pill {
+  padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); font-size: 12px; white-space: nowrap;
+}
+.pill::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 6px; background: var(--axis); vertical-align: 0; }
+.pill.good::before { background: var(--good); }
+.pill.warn::before { background: var(--warning); }
+.pill.bad::before { background: var(--critical); }
+.pill.bad { border-color: var(--critical); }
+
+main {
+  display: grid; gap: 12px; padding: 12px 16px;
+  grid-template-columns: repeat(3, minmax(280px, 1fr));
+}
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 14px; min-width: 0;
+}
+.card.wide { grid-column: 1 / -1; }
+.card h2 { font-size: 13px; margin: 0 0 10px; color: var(--text-secondary); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .03em; }
+.card h2 .sub { text-transform: none; font-weight: 400; letter-spacing: 0; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 6px 0 0; }
+.small { font-size: 12px; color: var(--text-secondary); float: right; margin-top: -30px; }
+label { color: var(--text-secondary); font-size: 12px; }
+input, select, button {
+  font: inherit; color: var(--text-primary); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
+}
+select#file { flex: 1; min-width: 0; }
+button { background: var(--accent); color: #fff; border-color: transparent; cursor: pointer; }
+button.ghost { background: var(--surface-2); color: var(--text-primary); border-color: var(--border); }
+button:disabled { opacity: .45; cursor: default; }
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 4px 0 0; font-size: 13px; }
+.kv dt { color: var(--text-secondary); }
+.kv dd { margin: 0; text-align: right; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { background: var(--surface-2); border-radius: 6px; padding: 6px 8px; }
+.tile .v { font-size: 18px; font-weight: 600; }
+.tile .k { font-size: 11px; color: var(--text-secondary); }
+.progress { position: relative; height: 18px; background: var(--surface-2); border-radius: 4px;
+  margin-top: 10px; overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: var(--accent); opacity: .35; }
+.progress > span { position: absolute; inset: 0; font-size: 11px; text-align: center; line-height: 18px; }
+
+.chart-head { display: flex; align-items: center; justify-content: space-between; }
+.seg button { background: var(--surface-2); color: var(--text-primary); border-color: var(--border);
+  border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button.on { background: var(--accent); color: #fff; }
+figure { margin: 8px 0 0; }
+figcaption { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+canvas { width: 100%; display: block; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.legend { display: flex; gap: 14px; font-size: 12px; min-height: 16px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px;
+  vertical-align: middle; }
+
+.table-wrap { max-height: 320px; overflow: auto; }
+.table-wrap.short { max-height: 200px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { position: sticky; top: 0; background: var(--surface-1); text-align: left;
+  color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border); }
+th, td { padding: 2px 6px; white-space: nowrap; }
+td.num, th.num { text-align: right; }
+tr.inj td { background: color-mix(in srgb, var(--series-3) 14%, transparent); }
+tr.err td { color: var(--critical); }
+.dir-rx::before { content: "FPGA → "; color: var(--text-secondary); }
+.dir-tx::before { content: "→ FPGA "; color: var(--text-secondary); }
+
+.tip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18); white-space: nowrap;
+}
+.tip b { font-weight: 600; }
+dialog { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
+  color: var(--text-primary); max-width: 520px; }
+dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+dialog select { width: 100%; margin: 6px 0; }
+
+@media (max-width: 1000px) {
+  main { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: 1fr; }
+}

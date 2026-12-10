@@ -4,6 +4,9 @@
 # Needs Verilator 5.x with --timing (Installation/install.sh installs it) and a C++20 compiler.
 set -euo pipefail
 
+# Prefer the Verilator 5.054 that Installation/tools/build-verilator.sh puts in ~/.local/bin
+if [ -x "$HOME/.local/bin/verilator" ]; then PATH="$HOME/.local/bin:$PATH"; fi
+
 # Print an error and exit.
 die() {
 	echo "build.sh: $*" >&2

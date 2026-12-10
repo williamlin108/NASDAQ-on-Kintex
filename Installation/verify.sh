@@ -1,6 +1,7 @@
 #!/bin/bash
-# Check that this machine matches the reference DPDK/mlx5 setup. Read-only, except
-# --full, which builds a throwaway project in a temp dir and deletes it afterwards.
+# Check that this machine matches the reference DPDK/mlx5 setup and has the
+# NASDAQ-on-Kintex system built. Read-only, except --full, which builds a throwaway
+# project in a temp dir and deletes it afterwards, and runs the itch-replay unit tests.
 #
 #   ./verify.sh          # system checks + probe the mlx5 ports with testpmd
 #   ./verify.sh --full   # also: new-project.sh, ./run, and a headless F5 debug session
@@ -14,6 +15,7 @@ EXPECT_DPDK=25.11
 FULL=0
 FAILS=0
 MLX_PCI=""
+REPO="$(cd "$HERE/.." && pwd)"
 
 # Print a passed check.
 pass() { printf 'PASS  %s\n' "$*"; }
@@ -125,6 +127,24 @@ check_vscode() {
 	fi
 }
 
+# Check the NASDAQ-on-Kintex pieces: zlib, Verilator 5.054, itch-replay, vfpga, dashboard.
+check_system() {
+	local v p="$REPO/projects/itch-replay"
+	pkg-config --exists zlib && pass "zlib (pkg-config)" || fail "zlib1g-dev missing (install.sh installs it)"
+	v="$("$BIN/verilator" --version 2>/dev/null | awk '{print $2}')"
+	if [ "$v" = 5.054 ]; then pass "Verilator 5.054 in $BIN"
+	else warn "Verilator 5.054 not in $BIN (found: ${v:-none}); FPGA tests and the virtual FPGA need it: Installation/tools/build-verilator.sh"
+	fi
+	if [ -x "$p/build/itch-replay" ] && [ -x "$p/build/itch-filter" ]; then pass "itch-replay and itch-filter built"
+	else fail "itch-replay not built: meson setup $p/build $p && ninja -C $p/build"
+	fi
+	if [ "$FULL" = 1 ] && [ -f "$p/build/build.ninja" ]; then
+		meson test -C "$p/build" >/dev/null 2>&1 && pass "itch-replay unit tests (meson test)" || fail "itch-replay unit tests: meson test -C $p/build --print-errorlogs"
+	fi
+	[ -x "$REPO/fpga/sim/vfpga/build/vfpga" ] && pass "virtual FPGA built" || warn "virtual FPGA not built: fpga/sim/vfpga/build.sh"
+	python3 -I "$REPO/projects/dashboard/server.py" --help >/dev/null 2>&1 && pass "dashboard server runs" || fail "dashboard: python3 -I projects/dashboard/server.py --help fails"
+}
+
 # Run a project's ./run and a headless F5 session, and check both reach the ports.
 check_project_runs() {
 	local dir="$1" out f5
@@ -160,6 +180,7 @@ main() {
 	check_launchers
 	probe_ports
 	check_vscode
+	check_system
 	[ "$FULL" = 0 ] || check_full_workflow
 
 	echo

@@ -16,3 +16,4 @@ projects/*/build/
 projects/*/build-debug/
 fpga/sim/vfpga/build/
 fpga/sim/vfpga/build.log
+retry_open_nr.log

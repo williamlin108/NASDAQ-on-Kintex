@@ -1,0 +1,30 @@
+# Agent instructions: NASDAQ on Kintex
+
+An FPGA (AS02MC04, XCKU3P) tracks one NASDAQ stock from ITCH and trades it over OUCH; a DPDK
+host (ConnectX-4 Lx) replays recorded ITCH to it, plays the exchange, and a web dashboard
+shows everything. Start with [README.md](README.md).
+
+**Setting up or testing on the real machine? Follow [docs/BRINGUP.md](docs/BRINGUP.md) step by step.**
+
+## Map
+
+| Path | What | Tests |
+|---|---|---|
+| `fpga/` | SystemVerilog design, Vivado scripts, bitstream | `bash fpga/scripts/run_all_tests.sh` (Verilator 5.054) |
+| `fpga/sim/vfpga/` | Virtual FPGA: the RTL in Verilator, bridged to two TAP interfaces | `scripts/demo-virtual.sh --cli` |
+| `projects/itch-replay/` | DPDK host: ITCH replay, OUCH exchange, control socket | `meson test -C projects/itch-replay/build` |
+| `projects/dashboard/` | Web GUI (Python stdlib + plain JS), talks to itch-replay | `python3 -I projects/dashboard/server.py --demo projects/dashboard/demo/qqq-virtual-20191230.jsonl.gz` |
+| `Installation/` | Machine setup (DPDK, mlx5, hugepages, Verilator) | `Installation/verify.sh --full`; read `Installation/AGENTS.md` first |
+| `docs/protocol.md` | Every byte on the wire and the dashboard API | |
+| `master-prompt/` | Original FPGA design handoff and protocol specs | |
+
+## Rules
+
+- Code style: [docs/coding-standards.md](docs/coding-standards.md) (one-sentence summary per
+  function, shellcheck-clean scripts, C with zero warnings, Python stdlib only run with `python3 -I`).
+- DPDK programs run through `./run` / `~/.local/bin/dpdk-run`, never `sudo`.
+- A change to the wire format changes `docs/protocol.md`, the RTL (`fpga/rtl/sfp2_*.sv`), the
+  host (`projects/itch-replay/src/wire.c`) and their tests together.
+- After any RTL change: run the FPGA tests, rebuild in Vivado, check timing, and replace
+  `fpga/vivado/bitstream/main.bit` + `main.ltx` in the same commit.
+- Record new problems with their fix in the debugging table of `docs/BRINGUP.md`.

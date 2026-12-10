@@ -9,6 +9,11 @@
 *.md   text eol=lf
 *.xdc  text eol=lf
 meson.build text eol=lf
+*.conf text eol=lf
+*.js   text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+scripts/*     text eol=lf
 projects/itch-replay/run      text eol=lf
 Installation/bin/*            text eol=lf
 Installation/template/run     text eol=lf
@@ -16,3 +21,4 @@ Installation/template/run     text eol=lf
 # Vivado outputs are stored byte-for-byte: no line-ending conversion.
 fpga/vivado/ip_cache/** -text
 fpga/vivado/bitstream/** binary
+*.gz binary
