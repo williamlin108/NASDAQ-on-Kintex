@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="850" viewBox="0 0 960 850">
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="850" viewBox="0 0 990 850">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a8a59c"/></marker></defs>
-<rect width="960" height="850" fill="#ffffff"/>
+<rect width="990" height="850" fill="#ffffff"/>
 <polyline points="408,14 408,56" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <text x="398" y="38" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b6a65" text-anchor="end">ITCH in MoldUDP64, UDP 12345, from host port 0</text>
 <rect x="236" y="58" width="344" height="52" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
@@ -54,30 +54,30 @@
 <rect x="596" y="130" width="344" height="530" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="608" y="151" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">SFP 2 link</text>
 <polyline points="768,110 768,158" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<rect x="610" y="160" width="316" height="70" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="610" y="160" width="292" height="70" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="622" y="181" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Receive</text>
-<text x="916" y="181" font-family="Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#6b6a65" text-anchor="end">sfp2_rx</text>
+<text x="892" y="181" font-family="Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#6b6a65" text-anchor="end">sfp2_rx</text>
 <text x="622" y="199" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">eth_rx_mac + sfp2_rx: OUCH replies (UDP 4000)</text>
 <text x="622" y="215" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">and control frames (UDP 4003)</text>
-<rect x="610" y="246" width="316" height="86" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="610" y="246" width="292" height="86" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="622" y="267" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Control</text>
 <text x="622" y="285" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">HELLO: learn the host's MAC/IP (no ARP)</text>
 <text x="622" y="301" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">RESET: all user logic</text>
 <text x="622" y="317" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">TRADE on/off: decision (ORed with the VIO)</text>
-<rect x="610" y="462" width="316" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="610" y="462" width="292" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="622" y="483" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Accepted (ack)</text>
 <text x="622" y="501" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">our exchange order ref → mini array (claim)</text>
-<rect x="610" y="526" width="316" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="610" y="526" width="292" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="622" y="547" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Executed, Canceled</text>
 <text x="622" y="565" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">fills → position; cancel confirmed</text>
-<rect x="610" y="590" width="316" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="610" y="590" width="292" height="54" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="622" y="611" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Telemetry</text>
-<text x="916" y="611" font-family="Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#6b6a65" text-anchor="end">spread_logger</text>
+<text x="892" y="611" font-family="Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#6b6a65" text-anchor="end">spread_logger</text>
 <text x="622" y="629" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">one record per change in spread or queue</text>
-<polyline points="906,230 906,244" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="926,200 934,200 934,543" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
-<polyline points="934,489 928,489" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="934,543 928,543" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="882,230 882,244" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="902,200 922,200 922,543" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
+<polyline points="922,489 904,489" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="922,543 904,543" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <polyline points="610,489 568,489" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <polyline points="610,553 568,553" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <polyline points="120,362 120,688" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
@@ -96,7 +96,7 @@
 <text x="608" y="729" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx: OUCH Enter/Cancel and telemetry</text>
 <text x="608" y="745" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">as Eth/IPv4/UDP frames with FCS</text>
 <text x="608" y="761" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx_cdc: XPM FIFO to SFP 2's TX clock</text>
-<polyline points="940,740 952,740 952,84 942,84" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="940,740 970,740 970,84 942,84" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <text x="20" y="806" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">Shaded boxes are on-chip RAM; every other box is registers. One clock (156.25 MHz) for all user logic except SFP 2's transmit side.</text>
 <text x="20" y="824" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">Not shown: tracker_core wiring, the VIO (reset, trade enable) and ILA on JTAG, the status LEDs, and the single latched fault code (first fault wins).</text>
 </svg>

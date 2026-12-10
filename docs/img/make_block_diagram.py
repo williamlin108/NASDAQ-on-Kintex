@@ -47,12 +47,12 @@ def arrow(points, label="", lx=0, ly=0, anchor="start"):
 
 def main():
     """Lay out every box and arrow and write the SVG to the path given on the command line."""
-    W, H = 960, 850
+    W, H = 990, 850
     L, LW = 20, 200          # left column
     C, CW = 236, 344         # center column
     R, RW = 596, 344         # right column
     CI, CIW = C + 14, CW - 28
-    RI, RIW = R + 14, RW - 28
+    RI, RIW = R + 14, RW - 52       # room on the right for the receive bus
     cx, rx = C + CW // 2, R + RW // 2
 
     # SFP ports and the host links
@@ -99,7 +99,7 @@ def main():
     box(RI, 526, RIW, 54, "Executed, Canceled", ["fills → position; cancel confirmed"])
     box(RI, 590, RIW, 54, "Telemetry", ["one record per change in spread or queue"], tag="spread_logger")
     # receive -> control / ack / exec, along the right edge
-    bus = R + RW - 6
+    bus = R + RW - 18
     arrow([(RI + RIW - 20, 230), (RI + RIW - 20, 244)])
     out.append(f'<polyline points="{RI + RIW},{200} {bus},{200} {bus},{543}" fill="none" stroke="{ARROW}" stroke-width="1.5"/>')
     arrow([(bus, 489), (RI + RIW + 2, 489)])
@@ -117,7 +117,7 @@ def main():
     arrow([(C + CW, 725), (R - 2, 725)])
     box(R, 690, RW, 86, "Transmit", ["sfp2_tx: OUCH Enter/Cancel and telemetry", "as Eth/IPv4/UDP frames with FCS",
                                      "sfp2_tx_cdc: XPM FIFO to SFP 2's TX clock"])
-    arrow([(R + RW, 740), (W - 8, 740), (W - 8, 84), (R + RW + 2, 84)])
+    arrow([(R + RW, 740), (W - 20, 740), (W - 20, 84), (R + RW + 2, 84)])
 
     text(L, 806, "Shaded boxes are on-chip RAM; every other box is registers. One clock (156.25 MHz) for all user logic except SFP 2's transmit side.")
     text(L, 824, "Not shown: tracker_core wiring, the VIO (reset, trade enable) and ILA on JTAG, the status LEDs, and the single latched fault code (first fault wins).")

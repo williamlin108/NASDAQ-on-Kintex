@@ -34,30 +34,7 @@ clock (6.4 ns), except SFP 2's transmit side, which crosses to its own clock in 
 
 ## Datapath
 
-```mermaid
-flowchart LR
-  sfp["SFP 1 / xxv_ethernet_0"] --> mac[eth_rx_mac]
-  mac --> mold[udp_mold_parser]
-  mold --> itch[itch_parser]
-  replay["tb_replay (sim)"] --> itch
-  itch --> hm["order_hashmap (UltraRAM)"]
-  itch --> vol[volume_tracker]
-  hm --> lvl["level_book (BRAM + 32-tick window)"]
-  hm --> qp[queue_position]
-  lvl --> dec[decision]
-  qp --> dec
-  vol --> dec
-  dec --> ouch["tb_ouch_model (sim)"]
-  ouch --> replay
-  lvl --> log[spread_logger]
-  qp --> log
-  dec -- "order_req" --> tx[sfp2_tx]
-  log --> tx
-  tx --> cdc["sfp2_tx_cdc (XPM FIFO)"] --> sfp2["SFP 2 / xxv_ethernet_0"]
-  sfp2 --> mac2[eth_rx_mac] --> rx2[sfp2_rx]
-  rx2 -- "ouch_evt (A/E/C)" --> qp
-  rx2 -- "control: reset, trade" --> dec
-```
+![FPGA block diagram: SFP 1 front end, volume and spread trackers, decision, and the SFP 2 OUCH link](../docs/img/fpga-block-diagram.svg)
 
 In simulation `tb_replay` and `tb_ouch_model` stand in for the network; on the board the
 host's `itch-replay` streams ITCH into SFP 1 and answers the OUCH orders on SFP 2.
