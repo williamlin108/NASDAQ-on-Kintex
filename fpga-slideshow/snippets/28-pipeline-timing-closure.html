@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipeline Register Timing Closure at 156.25 MHz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Proportional static timing comparison showing an unpipelined 36-UltraRAM cascade violating the 6.40ns 156.25MHz clock period versus RD_LAT=3 pipeline registers closing at 6.26ns (+0.139ns WNS)">
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== OPTICALLY CENTERED PROPORTIONAL TIMING GEOMETRY ==================== -->
+    <!-- Left ink starts at ~84px, right edge at x = 796 (exact 84px L/R symmetry!).
+         Origin 0.00 ns = x 208; scale = 70 px / ns:
+           0.00 ns = x 208
+           3.20 ns = x 432
+           6.26 ns = x 646.3
+           6.40 ns = x 656 (448 px budget track!)
+           7.80 ns = x 754 (unpipelined breach inside solid Setup Violation zone 656..796!) -->
+
+    <!-- Solid Setup Violation Zone behind active bars (x = 656..796, y = 120..324, zero ghost gray border bleed!) -->
+    <path id="violZone" d="M 656 120 H 790 A 6 6 0 0 1 796 126 V 318 A 6 6 0 0 1 790 324 H 656 Z" fill="#fef0ef" />
+
+    <!-- Vertical grid ticks at 0.00 ns and 3.20 ns -->
+    <line x1="208" y1="120" x2="208" y2="324" stroke="#cbd5e1" stroke-width="1.6" />
+    <line x1="432" y1="120" x2="432" y2="324" stroke="#f1f3f4" stroke-width="1.5" />
+
+    <!-- ==================== ROW 1: UNPIPELINED 36-URAM CASCADE (Violates 6.40 ns) ==================== -->
+    <text x="188" y="169" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Unpipelined</text>
+    <text id="badSub" x="188" y="188" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">RD_LAT = 1</text>
+    <!-- Budget track stops cleanly at 6.40 ns deadline (width = 448 -> x = 208..656) -->
+    <path d="M 214 150 H 656 V 194 H 214 A 6 6 0 0 1 208 188 V 156 A 6 6 0 0 1 214 150 Z" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+
+    <!-- ==================== ROW 2: PIPELINED RD_LAT = 3 (+0.139 ns WNS) ==================== -->
+    <text x="188" y="269" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Pipelined</text>
+    <text id="goodSub" x="188" y="288" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">RD_LAT = 3</text>
+    <path d="M 214 250 H 656 V 294 H 214 A 6 6 0 0 1 208 288 V 256 A 6 6 0 0 1 214 250 Z" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+
+    <!-- Active Timing Bars -->
+    <rect id="badBar"  x="208" y="150" width="0" height="44" rx="6" fill="#1a73e8" />
+    <text id="badTxt"  x="224" y="177" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff" opacity="0">7.80 ns · WNS −1.40 ns</text>
+
+    <rect id="goodBar" x="208" y="250" width="0" height="44" rx="6" fill="#1a73e8" />
+    <text id="goodTxt" x="224" y="277" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff" opacity="0">6.26 ns · WNS +0.139 ns</text>
+
+    <!-- Crisp Foreground Clock Edge Line at 6.40 ns (x = 656, no jagged white gash!) -->
+    <line id="clkLine" x1="656" y1="108" x2="656" y2="330" stroke="#202124" stroke-width="2" stroke-dasharray="5 4" />
+
+    <!-- Top Clock Period Badge centered on x = 656 -->
+    <rect x="570" y="72" width="172" height="28" rx="6" fill="#ffffff" stroke="#202124" stroke-width="1.4" />
+    <text x="656" y="90" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#202124">156.25 MHz Edge</text>
+
+    <!-- Parallel 2-Decimal Bottom Axis Ticks (y = 356) -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" text-anchor="middle">
+      <text x="208" y="356" fill="#5f6368">0.00 ns</text>
+      <text x="432" y="356" fill="#5f6368">3.20 ns</text>
+      <text x="656" y="356" fill="#202124">6.40 ns</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var badBar = document.getElementById('badBar');
+      var badSub = document.getElementById('badSub');
+      var badTxt = document.getElementById('badTxt');
+      var goodBar = document.getElementById('goodBar');
+      var goodSub = document.getElementById('goodSub');
+      var goodTxt = document.getElementById('goodTxt');
+      var violZone = document.getElementById('violZone');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+      function render(prog) {
+        // Proportional sweep so at p=0.50 (mid.png), Unpipelined (~5.85 ns) visibly outruns Pipelined (~4.70 ns) toward 6.40 ns!
+        var lin = Math.min(1, prog / 0.84);
+        var s = 0.55 * lin + 0.45 * easeOutCubic(lin); // at prog=0.50 (lin=0.595) -> s=0.748 -> bNs=5.83 ns vs gNs=4.68 ns!
+        var done = prog >= 0.84;
+
+        var bNs = s * 7.80;
+        var bW  = bNs * 70;
+        var violated = bNs > 6.40;
+        badBar.setAttribute('width', bW.toFixed(1));
+        badBar.setAttribute('fill', violated ? '#d93025' : '#1a73e8');
+        badSub.setAttribute('fill', violated ? '#c5221f' : '#5f6368');
+
+        if (bNs >= 2.2) {
+          badTxt.setAttribute('opacity', '1');
+          badTxt.textContent = done ? '7.80 ns · WNS −1.40 ns' : (bNs.toFixed(2) + ' ns');
+        } else {
+          badTxt.setAttribute('opacity', '0');
+        }
+
+        var gNs = s * 6.261;
+        var gW  = gNs * 70;
+        goodBar.setAttribute('width', gW.toFixed(1));
+        goodBar.setAttribute('fill', done ? '#1e8e3e' : '#1a73e8');
+        goodSub.setAttribute('fill', done ? '#137333' : '#5f6368');
+
+        if (gNs >= 2.2) {
+          goodTxt.setAttribute('opacity', '1');
+          goodTxt.textContent = done ? '6.26 ns · WNS +0.139 ns' : (gNs.toFixed(2) + ' ns');
+        } else {
+          goodTxt.setAttribute('opacity', '0');
+        }
+
+        violZone.setAttribute('fill', violated ? '#fce8e6' : '#fef0ef');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

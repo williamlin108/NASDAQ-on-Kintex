@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RTL Expression to LUT SRAM &amp; Flip-Flop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Synthesis mapping decision.sv boolean expression trade_en & window & !fault into an 8x1 SRAM LUT truth table and clocked FDRE flip-flop">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-BLOCK SLICE DATAPATH (56px L/R, 65px T/B margins around y=215!) ==================== -->
+
+    <!-- LEFT: 3 RTL Inputs for decision.sv enabled = en & win & !flt (x = 56..256, w = 200, y = 115..315, centered on y = 215!) -->
+    <rect id="rtlBox" x="56" y="115" width="200" height="200" rx="10" fill="#f8f9fa" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="156" y="145" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">RTL Inputs</text>
+    <text x="156" y="165" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">en &amp; win &amp; !flt</text>
+
+    <rect id="in0" x="76" y="180" width="160" height="32" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text x="156" y="200" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">trade_en = 1</text>
+
+    <rect id="in1" x="76" y="222" width="160" height="32" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text x="156" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">window = 1</text>
+
+    <rect id="in2" x="76" y="264" width="160" height="32" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text x="156" y="284" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">fault = 0</text>
+
+    <!-- 3-bit address bus flush into LUT SRAM (x = 256 -> 314.5, y = 215) -->
+    <line id="wAddr" x1="256" y1="215" x2="314.5" y2="215" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- CENTER: 8x1 LUT SRAM Truth Table (Combinational = Consistent Google Blue! x = 316..564, y = 65..365) -->
+    <rect id="lutBox" x="316" y="65" width="248" height="300" rx="12" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="94" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">LUT3 SRAM</text>
+    <text x="440" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">INIT = 8'h40</text>
+
+    <g font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368" text-anchor="middle">
+      <text x="364" y="135">en</text>
+      <text x="412" y="135">win</text>
+      <text x="460" y="135">flt</text>
+      <text x="516" y="135" fill="#1a73e8">out</text>
+    </g>
+
+    <g id="lutRows"></g>
+
+    <!-- Combinational D wire flush into Slice FDRE (x = 564 -> 622.5, y = 215) + explicit D = 0/1 label -->
+    <text id="dWireLbl" x="593" y="203" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">D = 0</text>
+    <line id="wLutOut" x1="564" y1="215" x2="622.5" y2="215" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- RIGHT: Slice Flip-Flop FDRE (Clocked = Google Green on posedge! x = 624..824, y = 135..295) -->
+    <rect id="ffBox" x="624" y="135" width="200" height="160" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="724" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">Slice FDRE</text>
+    <text id="ffClk" x="724" y="190" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">156.25 MHz</text>
+
+    <!-- Registered output Q pill: holds enabled = 0 during mid.png, latches enabled = 1 on posedge! -->
+    <rect id="qPill" x="646" y="208" width="156" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+    <text id="qTxt"  x="724" y="233" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">enabled = 0</text>
+
+    <!-- Crisp IEEE clock wedge on left inner edge aligned with posedge status at y = 270 -->
+    <polygon id="clkWedge" points="624,263 634,270 624,277" fill="none" stroke="#5f6368" stroke-width="1.6" stroke-linejoin="round" />
+    <text id="ffEdge" x="728" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Waiting posedge</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var lutRows = document.getElementById('lutRows');
+      var rowRects = [], rowTexts = [];
+
+      for (var r = 0; r < 8; r++) {
+        var ry = 145 + r * 26;
+        var bEn  = (r >> 2) & 1;
+        var bWin = (r >> 1) & 1;
+        var bFlt = r & 1;
+        var out  = (bEn === 1 && bWin === 1 && bFlt === 0) ? 1 : 0;
+
+        var bg = document.createElementNS(NS, 'rect');
+        bg.setAttribute('x', '334'); bg.setAttribute('y', ry);
+        bg.setAttribute('width', '212'); bg.setAttribute('height', '23'); bg.setAttribute('rx', '4');
+        bg.setAttribute('fill', '#ffffff'); bg.setAttribute('stroke', '#e8eaed'); bg.setAttribute('stroke-width', '1');
+        lutRows.appendChild(bg);
+        rowRects.push(bg);
+
+        var cols = [
+          [364, bEn],
+          [412, bWin],
+          [460, bFlt],
+          [516, out]
+        ];
+        var tGroup = [];
+        for (var c = 0; c < 4; c++) {
+          var t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', cols[c][0]);
+          t.setAttribute('y', ry + 15.5);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-family', "'IBM Plex Mono', monospace");
+          t.setAttribute('font-size', '12');
+          t.setAttribute('font-weight', c === 3 ? '600' : '500');
+          t.setAttribute('fill', '#5f6368');
+          t.textContent = String(cols[c][1]);
+          lutRows.appendChild(t);
+          tGroup.push(t);
+        }
+        rowTexts.push(tGroup);
+      }
+
+      var lutBox = document.getElementById('lutBox');
+      var dWireLbl = document.getElementById('dWireLbl');
+      var wLutOut = document.getElementById('wLutOut');
+      var ffBox = document.getElementById('ffBox');
+      var ffClk = document.getElementById('ffClk');
+      var qPill = document.getElementById('qPill');
+      var qTxt = document.getElementById('qTxt');
+      var clkWedge = document.getElementById('clkWedge');
+      var ffEdge = document.getElementById('ffEdge');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var hitLut = prog >= 0.24;
+        var hitFf  = prog >= 0.68;
+
+        // Combinational LUT stays consistently Google Blue once addressed!
+        lutBox.setAttribute('stroke', hitLut ? '#1a73e8' : '#cbd5e1');
+
+        for (var r = 0; r < 8; r++) {
+          var isTarget = r === 6;
+          if (isTarget && hitLut) {
+            rowRects[r].setAttribute('fill', '#e8f0fe');
+            rowRects[r].setAttribute('stroke', '#1a73e8');
+            rowRects[r].setAttribute('stroke-width', '1.5');
+            for (var c2 = 0; c2 < 4; c2++) rowTexts[r][c2].setAttribute('fill', '#174ea6');
+          } else {
+            rowRects[r].setAttribute('fill', '#ffffff');
+            rowRects[r].setAttribute('stroke', '#e8eaed');
+            rowRects[r].setAttribute('stroke-width', '1');
+            for (var c3 = 0; c3 < 4; c3++) rowTexts[r][c3].setAttribute('fill', c3 === 3 && r === 6 ? '#202124' : '#5f6368');
+          }
+        }
+
+        dWireLbl.textContent = hitLut ? 'D = 1' : 'D = 0';
+        dWireLbl.setAttribute('fill', hitLut ? '#174ea6' : '#5f6368');
+        wLutOut.setAttribute('stroke', hitLut ? '#1a73e8' : '#94a3b8');
+        wLutOut.setAttribute('marker-end', hitLut ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        // Clocked FDRE holds enabled = 0 until posedge clk, then latches green enabled = 1!
+        if (hitFf) {
+          ffBox.setAttribute('fill', '#e6f4ea');
+          ffBox.setAttribute('stroke', '#1e8e3e');
+          ffClk.setAttribute('fill', '#137333');
+          qPill.setAttribute('stroke', '#1e8e3e');
+          qTxt.textContent = 'enabled = 1';
+          qTxt.setAttribute('fill', '#137333');
+          clkWedge.setAttribute('stroke', '#1e8e3e');
+          ffEdge.textContent = 'Latched posedge';
+          ffEdge.setAttribute('fill', '#137333');
+        } else {
+          ffBox.setAttribute('fill', '#f8f9fa');
+          ffBox.setAttribute('stroke', '#cbd5e1');
+          ffClk.setAttribute('fill', '#5f6368');
+          qPill.setAttribute('stroke', '#cbd5e1');
+          qTxt.textContent = 'enabled = 0';
+          qTxt.setAttribute('fill', '#5f6368');
+          clkWedge.setAttribute('stroke', '#5f6368');
+          ffEdge.textContent = 'Waiting posedge';
+          ffEdge.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

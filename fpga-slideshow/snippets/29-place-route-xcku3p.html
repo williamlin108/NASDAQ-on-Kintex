@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XCKU3P Columnar Placement &amp; Manhattan Routing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Physical placement of SoCET-HFT modules onto five XCKU3P silicon resource columns followed by orthogonal Manhattan routing closure">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== XCKU3P OUTER DIE FRAME & 5 SYMMETRIC COLUMNS (44px L/R, 54px T/B margins around y=215!) ==================== -->
+    <rect x="44" y="54" width="792" height="322" rx="14" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+
+    <!-- Column k (k=0..4): x = 56 + k * 160, width = 128, y = 66..364 (centers: 120, 280, 440, 600, 760) -->
+    <g id="dieCols">
+      <rect x="56"  y="66" width="128" height="298" rx="10" fill="#f8f9fa" stroke="#e2e8f0" stroke-width="1.4" />
+      <text x="120" y="91" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">GTY · West</text>
+
+      <rect x="216" y="66" width="128" height="298" rx="10" fill="#f8f9fa" stroke="#e2e8f0" stroke-width="1.4" />
+      <text x="280" y="91" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">CLB · LUT</text>
+
+      <rect x="376" y="66" width="128" height="298" rx="10" fill="#f8f9fa" stroke="#e2e8f0" stroke-width="1.4" />
+      <text x="440" y="91" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">36× URAM</text>
+
+      <rect x="536" y="66" width="128" height="298" rx="10" fill="#f8f9fa" stroke="#e2e8f0" stroke-width="1.4" />
+      <text x="600" y="91" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">BRAM · DSP</text>
+
+      <rect x="696" y="66" width="128" height="298" rx="10" fill="#f8f9fa" stroke="#e2e8f0" stroke-width="1.4" />
+      <text x="760" y="91" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">GTY · East</text>
+    </g>
+
+    <!-- 3 Physical Silicon Site Slots per Column (centers y = 144, 222, 300; w = 104, h = 62) -->
+    <g id="siteGrid" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3 3"></g>
+
+    <!-- ==================== PROGRESSIVE MANHATTAN ROUTES IN THE 32px CHANNELS ==================== -->
+    <!-- Placed module bounds (w = 104, h = 62, ±52, ±31):
+         b0 (SFP 1 RX):  (120, 222) -> x=68..172
+         b1 (Parser):    (280, 144) -> x=228..332
+         b2 (Hashmap):   (440, 222) -> x=388..492
+         b3 (LevelBook): (600, 144) -> x=548..652, y=113..175
+         b4 (Decision):  (600, 300) -> x=548..652, y=269..331
+         b5 (SFP 2 TX):  (760, 222) -> x=708..812 -->
+    <g id="routes" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <path id="rt0" d="M 172 222 H 200 V 144 H 226.5" stroke="#1a73e8" />
+      <path id="rt1" d="M 332 144 H 360 V 222 H 386.5" stroke="#1a73e8" />
+      <path id="rt2" d="M 492 222 H 520 V 144 H 546.5" stroke="#1a73e8" />
+      <path id="rt3" d="M 600 175 V 267.5"             stroke="#1a73e8" />
+      <path id="rt4" d="M 652 300 H 680 V 222 H 706.5" stroke="#1a73e8" />
+    </g>
+
+    <!-- ==================== 6 PLACED HARDWARE BLOCKS ==================== -->
+    <g id="blocks">
+      <g id="blk0" transform="translate(120, 222)">
+        <rect id="br0" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">SFP 1 RX</text>
+        <text id="bs0" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">XGMII MAC</text>
+      </g>
+
+      <g id="blk1" transform="translate(280, 144)">
+        <rect id="br1" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Parser</text>
+        <text id="bs1" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">Mold + ITCH</text>
+      </g>
+
+      <g id="blk2" transform="translate(440, 222)">
+        <rect id="br2" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Hashmap</text>
+        <text id="bs2" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">64K Orders</text>
+      </g>
+
+      <g id="blk3" transform="translate(600, 144)">
+        <rect id="br3" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Level Book</text>
+        <text id="bs3" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">1K BRAM</text>
+      </g>
+
+      <g id="blk4" transform="translate(600, 300)">
+        <rect id="br4" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Decision</text>
+        <text id="bs4" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">2× DSP48</text>
+      </g>
+
+      <g id="blk5" transform="translate(760, 222)">
+        <rect id="br5" x="-52" y="-31" width="104" height="62" rx="7" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+        <text x="0" y="-4" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">SFP 2 TX</text>
+        <text id="bs5" x="0" y="16" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#1a73e8">OUCH 10G</text>
+      </g>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var siteGrid = document.getElementById('siteGrid');
+      var COL_X = [120, 280, 440, 600, 760];
+      var ROW_Y = [144, 222, 300];
+
+      for (var c = 0; c < 5; c++) {
+        for (var r = 0; r < 3; r++) {
+          var sr = document.createElementNS(NS, 'rect');
+          sr.setAttribute('x', COL_X[c] - 52);
+          sr.setAttribute('y', ROW_Y[r] - 31);
+          sr.setAttribute('width', '104');
+          sr.setAttribute('height', '62');
+          sr.setAttribute('rx', '7');
+          siteGrid.appendChild(sr);
+        }
+      }
+
+      var START_POS = [
+        [120, 144], [280, 222], [440, 144], [600, 222], [440, 300], [760, 144]
+      ];
+      var END_POS = [
+        [120, 222], [280, 144], [440, 222], [600, 144], [600, 300], [760, 222]
+      ];
+
+      var routeEls = [], routeLens = [];
+      for (var k = 0; k < 5; k++) {
+        var el = document.getElementById('rt' + k);
+        var len = el.getTotalLength();
+        el.setAttribute('stroke-dasharray', len.toFixed(1));
+        el.setAttribute('stroke-dashoffset', len.toFixed(1));
+        routeEls.push(el);
+        routeLens.push(len);
+      }
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+      function render(prog) {
+        // Phase 1 [0.00 .. 0.30]: Blocks swap/snap cleanly from initial candidate sites into optimal placed sites (zero header overlap!)
+        // Phase 2 [0.30 .. 0.78]: Progressive stroke-dashoffset Manhattan routing:
+        //   r0: [0.30..0.40], r1: [0.38..0.48], r2: [0.45..0.55], r3: [0.54..0.64], r4: [0.64..0.74]
+        //   At p = 0.50 (mid.png): r0 & r1 complete with arrowheads, r2 is exact 50% mid-draw across channel!
+        // Phase 3 [0.78 .. 1.00]: Placed & routed silicon locks green!
+
+        var placeT = easeOutCubic(Math.max(0, Math.min(1, prog / 0.30)));
+        var closed = prog >= 0.78;
+
+        for (var i = 0; i < 6; i++) {
+          var gx = START_POS[i][0] + (END_POS[i][0] - START_POS[i][0]) * placeT;
+          var gy = START_POS[i][1] + (END_POS[i][1] - START_POS[i][1]) * placeT;
+          var blk = document.getElementById('blk' + i);
+          var br  = document.getElementById('br' + i);
+          var bs  = document.getElementById('bs' + i);
+
+          blk.setAttribute('transform', 'translate(' + gx.toFixed(1) + ',' + gy.toFixed(1) + ')');
+          if (closed) {
+            br.setAttribute('fill', '#e6f4ea');
+            br.setAttribute('stroke', '#1e8e3e');
+            bs.setAttribute('fill', '#137333');
+          } else if (placeT >= 0.98) {
+            br.setAttribute('fill', '#e8f0fe');
+            br.setAttribute('stroke', '#1a73e8');
+            bs.setAttribute('fill', '#174ea6');
+          } else {
+            br.setAttribute('fill', '#ffffff');
+            br.setAttribute('stroke', '#94a3b8');
+            bs.setAttribute('fill', '#5f6368');
+          }
+        }
+
+        var R_STARTS = [0.30, 0.38, 0.45, 0.55, 0.64];
+        var R_DURS   = [0.09, 0.09, 0.10, 0.09, 0.10];
+
+        for (var r = 0; r < 5; r++) {
+          var rt = routeEls[r];
+          var len = routeLens[r];
+          var f = Math.max(0, Math.min(1, (prog - R_STARTS[r]) / R_DURS[r]));
+
+          if (f <= 0) {
+            rt.setAttribute('opacity', '0');
+            rt.setAttribute('stroke-dashoffset', len.toFixed(1));
+            rt.removeAttribute('marker-end');
+          } else {
+            rt.setAttribute('opacity', '1');
+            rt.setAttribute('stroke-dashoffset', (len * (1 - f)).toFixed(1));
+            rt.setAttribute('stroke', closed ? '#1e8e3e' : '#1a73e8');
+            if (f >= 0.88) {
+              rt.setAttribute('marker-end', closed ? 'url(#arrGreen)' : 'url(#arrBlue)');
+            } else {
+              rt.removeAttribute('marker-end');
+            }
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
