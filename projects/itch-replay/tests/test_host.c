@@ -427,6 +427,8 @@ struct fake {
 	int events;
 	unsigned int max_kept;	/* most S/R/locate-7 messages seen in one ITCH packet */
 	unsigned int max_count;	/* most messages seen in one ITCH packet */
+	uint64_t last_pkt_at;	/* fake time of the last ITCH packet */
+	uint64_t min_gap;	/* smallest time between two ITCH packets (0 = fewer than two) */
 };
 
 /* Check a MoldUDP64 frame's sequence and note injected A messages. */
@@ -453,6 +455,9 @@ static void fake_port0(struct fake *f, const struct wire_udp *u)
 	}
 	f->max_kept = kept > f->max_kept ? kept : f->max_kept;
 	f->max_count = cnt > f->max_count ? cnt : f->max_count;
+	if (f->last_pkt_at != 0 && (f->min_gap == 0 || f->now - f->last_pkt_at < f->min_gap))
+		f->min_gap = f->now - f->last_pkt_at;
+	f->last_pkt_at = f->now;
 }
 
 /* Fake transmit: inspect frames on both ports. */
@@ -581,6 +586,59 @@ static void test_keep_cap(void)
 	unlink(path);
 }
 
+/* Write 200 other-stock adds after QQQ's R: over 1400 bytes, so packets fill by bytes; returns 0 or -1. */
+static int write_other_burst(char *path)
+{
+	static uint8_t buf[16384];
+	uint8_t m[64];
+	size_t n = 0;
+	int fd, ok, i;
+
+	rec(buf, &n, m, mk_r(m, 7, "QQQ"));
+	for (i = 0; i < 200; i++)
+		rec(buf, &n, m, itch_build_add(m, 3, 100, (uint64_t)i + 1, 'B', 100, (const uint8_t *)"AAPL    ", 1000000));
+	fd = mkstemp(path);
+	ok = fd >= 0 && write(fd, buf, n) == (ssize_t)n;
+	if (fd >= 0)
+		close(fd);
+	return ok ? 0 : -1;
+}
+
+/* Packets that fill by bytes still go out one per --max-pps slot (a whole-market burst once overran the TAP queue). */
+static void test_byte_full_paced(void)
+{
+	char path[] = "/tmp/test_full_XXXXXX";
+	struct replay_io io = { 0 };
+	struct replay_cfg cfg;
+	struct fake f;
+	struct replay r;
+	int i;
+
+	memset(&f, 0, sizeof(f));
+	f.send_order_after = 1 << 30;
+	io.ctx = &f;
+	io.tx = fake_tx;
+	io.rx = fake_rx;
+	io.now_ns = fake_now;
+	replay_default_cfg(&cfg);
+	cfg.speed = 0;
+	cfg.max_msgs = 64;
+	cfg.max_pps = 1000;
+	cfg.whole_market = true;
+	cfg.reset_on_start = false;
+	CHECK(write_other_burst(path) == 0);
+	CHECK(replay_init(&r, &cfg, &io, fake_emit, &f) == 0);
+	CHECK(replay_load(&r, path, "QQQ") == 0 && r.buf.count == 201);
+	CHECK(replay_start(&r) == 0);
+	for (i = 0; i < 1000000 && r.state == RP_RUNNING; i++)
+		replay_poll(&r);
+	CHECK(r.state == RP_DONE && r.c.itch_msgs == 201 && f.seq_errors == 0 && r.c.tx_fail == 0);
+	CHECK(r.c.itch_pkts >= 6);			/* 201 records of ~38 bytes need several packets */
+	CHECK(f.min_gap >= 1000000ULL);		/* never two packets in one 1 ms slot */
+	replay_free(&r);
+	unlink(path);
+}
+
 /* The engine streams in order, injects our A before answering, and obeys commands. */
 static void test_replay(void)
 {
@@ -659,6 +717,7 @@ int main(void)
 	test_book_stress();
 	test_replay();
 	test_keep_cap();
+	test_byte_full_paced();
 	test_json();
 	printf("%s: %d checks, %d failed\n", failures ? "FAIL" : "PASS", checks, failures);
 	return failures ? 1 : 0;

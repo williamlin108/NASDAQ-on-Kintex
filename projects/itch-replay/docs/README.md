@@ -91,9 +91,18 @@ file, even with `--start-at` (the loader keeps every `R`).
 
 ## Status (2026-12-10)
 
-- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 132 checks.
-- `--no-filter` and `--start-at` are unit-tested (loader and control API) but not yet run
-  end to end against the virtual FPGA.
+- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 139 checks.
+- `--no-filter` on the virtual FPGA, with generated whole-market data (the QQQ day plus 9
+  made-up messages for 200 other stocks after each record; 4.5 million records, not in the
+  repo): 112,405 packets filled to ~1,400 bytes, 0 TX failures, no fault, 3,326 orders,
+  911 fills, ending LONG 100. The first try sent the whole file in one burst: a packet that
+  filled by bytes started the next one at once instead of waiting for `--max-pps`, the TAP
+  queue dropped 64,774 packets and the FPGA stopped on `FC_SEQ_GAP`. Fixed in
+  `send_next_packet`, with a test. Not yet run on a real NASDAQ whole-market file.
+- `--start-at 12:00` on the virtual FPGA (QQQ day, packed, `--max-pps 1000`): the open is
+  injected at 12:05, no fault, ~2,270 orders, ~545 fills, LONG 100. The afternoon packs
+  more than the virtual FPGA's ~10,000 messages/s, so it ends behind the host: give
+  `--tail-ms 40000`, or the run stops while it is still catching up.
 - **End to end with the virtual FPGA** (`fpga/sim/vfpga`, through `net_af_packet`): the
   whole bundled QQQ day, packed (the default, 12 per packet) with `--speed 0 --max-pps 1000
   --open-at 11:30 --trade`, ran with no fault: 3111 orders, 773 fills, 2338 cancels, ending

@@ -367,7 +367,8 @@ static unsigned int add_record(struct replay *r, struct mold_pkt *p, const uint8
 	return replies;
 }
 
-/* Send the next packet of due records; ends the packet early when the exchange must answer. */
+/* Send the next packet of due records; ends the packet early when the exchange must answer.
+ * Stops before a record that would not fit, so a full packet waits for the next --max-pps slot. */
 static void send_next_packet(struct replay *r, uint64_t now)
 {
 	struct mold_pkt p;
@@ -380,6 +381,8 @@ static void send_next_packet(struct replay *r, uint64_t now)
 		if (len >= 11 && due_ns(r, ben(m + 5, 6), now) > now)
 			break;
 		if (p.kept >= REPLAY_FPGA_KEEP_MAX && fpga_keeps(r, m, len))
+			break;
+		if (p.count != 0 && (size_t)p.len + 2U + len > MOLD_MAX_PAYLOAD)
 			break;
 		r->off = off;
 		if (add_record(r, &p, m, len) != 0)

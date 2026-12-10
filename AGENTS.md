@@ -39,6 +39,8 @@ Run from `projects/itch-replay` with `./run -- [options]`; the full list is `--h
 - `--speed 0` is as fast as possible. The virtual FPGA handles about 10,000 messages/s:
   `--max-pps 1000` with the default packing (`scripts/demo-virtual.sh` does this), or
   `--max-pps 10000` with `--max-msgs 1`. Faster and it falls behind the host's exchange.
+  Busy stretches (the afternoon after `--start-at`, `--no-filter`) still leave it behind at
+  the end: give `--tail-ms 40000` so the run does not stop while it catches up.
 
 ## Rules
 

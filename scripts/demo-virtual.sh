@@ -83,8 +83,8 @@ run_inside() {
 	CHILD=$!
 	trap stop_child EXIT
 	trap 'exit 130' INT TERM
-	local i
-	for i in $(seq 100); do
+	local _
+	for _ in $(seq 100); do
 		ip link show vfpga1 >/dev/null 2>&1 && break
 		sleep 0.1
 	done

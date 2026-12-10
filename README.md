@@ -94,11 +94,15 @@ reason to add pipeline stages that cost latency.
 
 ### Virtual trading day (QQQ, 2019-12-30, bundled BX file)
 
-`scripts/demo-virtual.sh --cli`: about 450,000 ITCH records in ~50 s, ~2,750 orders, ~940
-fills, ~1,800 cancels, no fault, ending long 100 shares. Trading opens at 11:30 (the BX
-file has no opening cross, so `--open-at` injects one).
+`scripts/demo-virtual.sh --cli`: about 450,000 ITCH records, packed up to 12 per MoldUDP64
+packet (the default) at 1,000 packets/s, in ~45 s: ~3,100 orders, ~770 fills, ~2,300
+cancels, no fault, ending long 100 shares. Trading opens at 11:30 (the BX file has no
+opening cross, so `--open-at` injects one). With one message per packet (`--max-msgs 1
+--max-pps 10000`) the same day gives ~2,790 orders and ~950 fills: the strategy reacts to
+the order the messages arrive in, and packing changes when the exchange's answers land.
 
-**P&L: about −$570 for the day** (≈ −0.6¢ per share traded), and that is under **perfect
+**P&L: about −$510 for the day** (≈ −0.66¢ per share filled; −$575 with one message per
+packet), cash plus the 100 shares held at the last mid price, and that is under **perfect
 conditions**. The simulated exchange has no latency (the replay pauses while each order is
 answered, so it joins the queue at the instant the FPGA decides), cancels take effect at
 once, orders fill whole, our trades do not move the market, and there are no fees or

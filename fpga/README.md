@@ -286,7 +286,7 @@ needs Verilator 5.054 (the testbenches use newer lint codes); re-run `run_all_te
 | tb_tracker_system (directed day + QQQ replay) | 54 checks |
 | tb_udp_mold_parser (line-rate multi-message frames, pre-filter, whole-market stream, our R at every byte offset) | 17445 checks |
 | tb_volume_tracker | 114 checks |
-| shellcheck of the script | not installed in this WSL, so skipped (clean in earlier runs) |
+| shellcheck of the script | clean (ShellCheck 0.11.0, run separately after the suite) |
 
 **QQQ replay** (window opened at 11:30): 450502 records in 4093568 cycles, 226003 spread-log
 rows, 3241 orders accepted, 883 fills (88300 shares), 2358 cancels, **no fault**. It ends

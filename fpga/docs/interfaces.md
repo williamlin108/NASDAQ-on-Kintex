@@ -157,6 +157,10 @@ insert (A, F, U new half) it is computed from the message price when the message
 stored in the entry with it; every later delta of that order (E, C, X, D, U old half) carries
 the stored value, so lookups never convert a price. `OPEN_PRICE` is a build parameter, so a
 stored index cannot go stale. Out-of-table orders are stored with `in_table = 0`.
+The entry's `price` (32 bits, the handoff's layout) is still stored and carried in `d.price`,
+but since the index is stored nothing reads it (`level_book` and `queue_position` mark it
+unused). It is kept on purpose, for future use; removing it would shrink an entry to 125
+bits and the table from 36 to 28 UltraRAMs, with no change in latency.
 `setgen` is a read-modify-write that sets the matching entry's gen (miss = ignored, no
 delta) and has priority over `s_msg`. Back-to-back operations on the same row must see
 each other's writes (forwarding).
