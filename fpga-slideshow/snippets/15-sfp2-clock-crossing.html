@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store-and-Forward Clock-Crossing FIFO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="64x77b asynchronous clock-crossing FIFO buffering all 11 XGMII words of an OUCH frame while SFP 2 emits idles, then bursting the complete frame with zero wire gaps">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC CLOCK DOMAIN BACKDROPS (40px L/R, 85px T/B margins) ==================== -->
+    <!-- Left Domain: wr_clk · RX0 (x = 40..432, y = 85..287) -->
+    <rect id="wrDomainBg" x="40" y="85" width="392" height="202" rx="14" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+    <text id="wrClkLbl" x="60" y="112" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#1a73e8">wr_clk · RX0</text>
+
+    <!-- Right Domain: rd_clk · TX1 (x = 448..840, y = 85..287) -->
+    <rect id="rdDomainBg" x="448" y="85" width="392" height="202" rx="14" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+    <text id="rdClkLbl" x="820" y="112" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">rd_clk · TX1</text>
+
+    <!-- Async CDC badge bridging the 16px domain gap at x = 440 -->
+    <rect x="384" y="92" width="112" height="26" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text x="440" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Async CDC</text>
+
+    <!-- ==================== LEFT BLOCK: sfp2_tx (x = 56..204, y = 155..251) ==================== -->
+    <rect id="wrBox" x="56" y="155" width="148" height="96" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="130" y="197" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">sfp2_tx</text>
+    <text id="wrSub" x="130" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#1a73e8">156.25 MHz</text>
+
+    <!-- Wire wrBox -> FIFO (204 -> 243, 5px clear of 248) -->
+    <line id="wrWire" x1="204" y1="203" x2="243" y2="203" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- ==================== CENTER BLOCK: 64 x 77b XPM ASYNC FIFO (x = 248..632, y = 155..251) ==================== -->
+    <rect id="fifoOuter" x="248" y="155" width="384" height="96" rx="10" fill="#ffffff" stroke="#1a73e8" stroke-width="1.8" />
+
+    <!-- 11 Frame Word Slots inside 268..612 (exact 20px L/R internal padding, 4px inter-slot gaps):
+         FIFO flows LEFT -> RIGHT, so:
+         - fs0 (HEAD: SOF, n=11, w=54) sits on the RIGHT at x=558..612 next to rdWire!
+         - fs1..fs9 (w=25) queue right-to-left behind fs0 at x = 529, 500, 471, 442, 413, 384, 355, 326, 297
+         - fs10 (TAIL: /T/, w=25) sits on the LEFT at x=268..293 next to wrWire! -->
+    <g id="fifoSlots">
+      <rect id="fs10" x="268" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs9"  x="297" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs8"  x="326" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs7"  x="355" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs6"  x="384" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs5"  x="413" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs4"  x="442" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs3"  x="471" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs2"  x="500" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs1"  x="529" y="173" width="25" height="60" rx="5" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <rect id="fs0"  x="558" y="173" width="54" height="60" rx="6" fill="#fef7e0" stroke="#f59e0b" stroke-width="1.5" />
+    </g>
+
+    <!-- Head (SOF / n=11 at x=585) & Tail (/T/ at x=280.5, hidden until 11th word arrives!) -->
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle" font-weight="600">
+      <text id="sofTop" x="585" y="199" font-size="11.5" fill="#b45309">SOF</text>
+      <text id="sofBot" x="585" y="218" font-size="11"   fill="#b45309">n=11</text>
+      <text id="eofTxt" x="280.5" y="208" font-size="10.5" fill="#137333" opacity="0">/T/</text>
+    </g>
+
+    <!-- Wire FIFO -> SFP 2 (632 -> 671, 5px clear of 676) -->
+    <line id="rdWire" x1="632" y1="203" x2="671" y2="203" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <circle id="burstPuck" cx="632" cy="203" r="6" fill="#1e8e3e" stroke="#ffffff" stroke-width="2" opacity="0" />
+
+    <!-- ==================== RIGHT BLOCK: SFP 2 · 10G (x = 676..824, y = 155..251) ==================== -->
+    <rect id="rdBox" x="676" y="155" width="148" height="96" rx="10" fill="#ffffff" stroke="#dadce0" stroke-width="1.8" />
+    <text x="750" y="193" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">SFP 2 · 10G</text>
+    <rect id="wireStatePill" x="695" y="206" width="110" height="28" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.3" />
+    <text id="wireStateTxt" x="750" y="224" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#80868b">IDLE /I/</text>
+
+    <!-- ==================== BOTTOM STORE-AND-FORWARD GATE READOUT (y = 309..345, exact 85px T/B symmetry!) ==================== -->
+    <rect id="countPill" x="342" y="309" width="196" height="36" rx="8" fill="#fef7e0" stroke="#f59e0b" stroke-width="1.5" />
+    <text id="countTxt" x="440" y="332" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#b45309">Words: 1 / 11</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var wrClkLbl = document.getElementById('wrClkLbl');
+      var rdClkLbl = document.getElementById('rdClkLbl');
+      var wrBox = document.getElementById('wrBox');
+      var wrSub = document.getElementById('wrSub');
+      var wrWire = document.getElementById('wrWire');
+      var fifoOuter = document.getElementById('fifoOuter');
+      var sofTop = document.getElementById('sofTop');
+      var sofBot = document.getElementById('sofBot');
+      var eofTxt = document.getElementById('eofTxt');
+      var rdWire = document.getElementById('rdWire');
+      var burstPuck = document.getElementById('burstPuck');
+      var rdBox = document.getElementById('rdBox');
+      var wireStatePill = document.getElementById('wireStatePill');
+      var wireStateTxt = document.getElementById('wireStateTxt');
+      var countPill = document.getElementById('countPill');
+      var countTxt = document.getElementById('countTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Phase 1 [0.00 .. 0.66]: Fill 1 -> 10 words right-to-left behind SOF (at p=0.50 mid.png, exact 8 / 11 buffered while SFP 2 emits IDLE /I/!)
+        // Phase 2 [0.66 .. 1.00]: 11 / 11 (/T/ arrives) -> frame_ready = 1 -> contiguous green burst onto SFP 2 (11w · 0 Gaps)!
+        var count;
+        if (prog < 0.66) {
+          count = Math.min(10, Math.max(1, Math.floor(1 + (prog / 0.66) * 10)));
+        } else {
+          count = 11;
+        }
+
+        var ready = count === 11;
+        var burstT = ready ? Math.min(1, (prog - 0.66) / 0.24) : 0;
+
+        for (var i = 0; i < 11; i++) {
+          var slot = document.getElementById('fs' + i);
+          var filled = i < count;
+          if (!filled) {
+            slot.setAttribute('fill', '#f8f9fa');
+            slot.setAttribute('stroke', '#dadce0');
+          } else if (ready) {
+            slot.setAttribute('fill', '#e6f4ea');
+            slot.setAttribute('stroke', '#1e8e3e');
+          } else if (i === 0) {
+            slot.setAttribute('fill', '#fef7e0');
+            slot.setAttribute('stroke', '#f59e0b');
+          } else {
+            slot.setAttribute('fill', '#e8f0fe');
+            slot.setAttribute('stroke', '#1a73e8');
+          }
+        }
+
+        sofTop.setAttribute('fill', ready ? '#137333' : '#b45309');
+        sofBot.setAttribute('fill', ready ? '#1e8e3e' : '#b45309');
+        eofTxt.setAttribute('opacity', ready ? '1' : '0');
+
+        wrClkLbl.setAttribute('fill', ready ? '#5f6368' : '#1a73e8');
+        wrBox.setAttribute('fill', ready ? '#ffffff' : '#e8f0fe');
+        wrBox.setAttribute('stroke', ready ? '#dadce0' : '#1a73e8');
+        wrSub.setAttribute('fill', ready ? '#5f6368' : '#1a73e8');
+        wrWire.setAttribute('stroke', ready ? '#cbd5e1' : '#1a73e8');
+        wrWire.setAttribute('marker-end', ready ? 'url(#arrGray)' : 'url(#arrBlue)');
+
+        fifoOuter.setAttribute('stroke', ready ? '#1e8e3e' : '#1a73e8');
+
+        countTxt.textContent = ready ? '11 / 11 · Burst' : ('Words: ' + count + ' / 11');
+        countPill.setAttribute('fill', ready ? '#e6f4ea' : '#fef7e0');
+        countPill.setAttribute('stroke', ready ? '#1e8e3e' : '#f59e0b');
+        countTxt.setAttribute('fill', ready ? '#137333' : '#b45309');
+
+        rdClkLbl.setAttribute('fill', ready ? '#1e8e3e' : '#5f6368');
+        rdWire.setAttribute('stroke', ready ? '#1e8e3e' : '#cbd5e1');
+        rdWire.setAttribute('marker-end', ready ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        if (ready && burstT < 0.96) {
+          burstPuck.setAttribute('opacity', '1');
+          burstPuck.setAttribute('cx', (632 + burstT * 39).toFixed(1));
+        } else {
+          burstPuck.setAttribute('opacity', '0');
+        }
+
+        rdBox.setAttribute('fill', ready ? '#e6f4ea' : '#ffffff');
+        rdBox.setAttribute('stroke', ready ? '#1e8e3e' : '#dadce0');
+        wireStatePill.setAttribute('fill', '#ffffff');
+        wireStatePill.setAttribute('stroke', ready ? '#1e8e3e' : '#dadce0');
+        wireStateTxt.textContent = ready ? '11w · 0 Gaps' : 'IDLE /I/';
+        wireStateTxt.setAttribute('fill', ready ? '#137333' : '#80868b');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
