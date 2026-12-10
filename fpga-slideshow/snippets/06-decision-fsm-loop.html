@@ -28,7 +28,7 @@
   </style>
 </head>
 <body>
-  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Six-state FPGA trading state machine traversing both protective cancel recovery paths and full-fill profit paths">
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Six-state FPGA trading state machine traversing both protective cancel recovery paths and order fill paths">
     <defs>
       <marker id="fsmSlate" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
         <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
@@ -91,7 +91,7 @@
     <!-- 1: BUY_WORKING (x=350..530, cx=440) -->
     <rect id="nd1" x="350" y="46"  width="180" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
     <text x="440" y="77"  text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">BUY_WORKING</text>
-    <text x="440" y="98"  text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Bid · 100 sh</text>
+    <text x="440" y="98"  text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Resting buy · 100 sh</text>
 
     <!-- 2: LONG (x=688..828, cx=758) -->
     <rect id="nd2" x="688" y="181" width="140" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
@@ -101,7 +101,7 @@
     <!-- 3: SELL_WORKING (x=350..530, cx=440) -->
     <rect id="nd3" x="350" y="316" width="180" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
     <text x="440" y="347" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">SELL_WORKING</text>
-    <text x="440" y="368" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Ask · 100 sh</text>
+    <text x="440" y="368" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Resting sell · 100 sh</text>
 
     <!-- 4: CANCEL_BUY (x=256..400, cx=328) -->
     <rect id="nd4" x="256" y="185" width="144" height="60" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />

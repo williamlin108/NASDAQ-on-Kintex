@@ -60,7 +60,7 @@
     <!-- Right Receiver Box: Queue (x=696..824, y=76..204) -->
     <rect id="qpBox" x="696" y="76" width="128" height="128" rx="12" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
     <text x="760" y="136" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">Queue</text>
-    <text x="760" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368" id="qpSub">in_flight</text>
+    <text x="760" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368" id="qpSub">Waiting to match</text>
 
     <!-- Racing Packet 1 (SFP 1): Add #902 (100% opaque in every state, stops at x=634 with 18px clearance!) -->
     <g id="pktItch" transform="translate(216, 104)">
@@ -71,7 +71,7 @@
     <!-- Racing Packet 2 (SFP 2): Ack #902 (100% opaque in every state, stops at x=634 with 18px clearance!) -->
     <g id="pktOuch" transform="translate(216, 176)">
       <rect id="ouchRect" x="-44" y="-18" width="88" height="36" rx="6" fill="#1a73e8" stroke="#1a73e8" stroke-width="1.5" />
-      <text id="ouchTxt"  x="0" y="5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Ack #902</text>
+      <text id="ouchTxt"  x="0" y="5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Accepted #902</text>
     </g>
 
     <!-- ==================== ORTHOGONAL FORKED CLAIM & PARTITION BUS ==================== -->
@@ -83,7 +83,7 @@
     <!-- Segment 1: BEFORE (x=172..444) -->
     <rect id="segBefore" x="172" y="268" width="272" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.6" />
     <text x="308" y="297" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="700" fill="#3c4043">Before</text>
-    <text x="308" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">gen &lt; G</text>
+    <text x="308" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">Shares ahead</text>
 
     <!-- Segment 2: OURS (x=454..594, center 524) -->
     <rect id="segOurs" x="454" y="268" width="140" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.8" />
@@ -93,11 +93,12 @@
     <!-- Segment 3: AFTER (x=604..824, center 714) -->
     <rect id="segAfter" x="604" y="268" width="220" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.6" />
     <text id="txtAfter1" x="714" y="297" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="700" fill="#5f6368">After</text>
-    <text id="txtAfter2" x="714" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">gen == G</text>
+    <text id="txtAfter2" x="714" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">Shares behind</text>
 
     <!-- Queue Direction Scale Labels Cleanly BELOW the Bar (y=356 -> 74px bottom margin, zero line collisions!) -->
     <text x="172" y="356" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#5f6368">Front of Queue</text>
     <text x="824" y="356" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#5f6368">Back of Queue</text>
+    <text x="498" y="395" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#5f6368">ACK / claim watchdog: 100,000 cycles · 640 µs</text>
   </svg>
 
   <script>
@@ -202,7 +203,7 @@
         } else {
           qpBox.setAttribute('fill', '#f8f9fa');
           qpBox.setAttribute('stroke', '#cbd5e1');
-          qpSub.textContent = 'in_flight';
+          qpSub.textContent = 'Waiting to match';
           qpSub.setAttribute('fill', '#5f6368');
 
           busOurs.setAttribute('stroke', '#cbd5e1');

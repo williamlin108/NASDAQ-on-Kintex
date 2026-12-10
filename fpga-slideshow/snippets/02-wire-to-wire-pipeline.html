@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wire-to-Wire Packet Pipeline</title>
+  <title>The ITCH to OUCH Pipeline</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
@@ -28,82 +28,51 @@
   </style>
 </head>
 <body>
-  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Animated Ethernet and MoldUDP64 headers peeling off at MAC and Mold64 stages, ITCH payload transforming into OUCH at Decision, and Ethernet/UDP headers wrapping for SFP 2 transmit">
-    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
-
-    <!-- ==================== PIPELINE RAIL & SYMMETRIC STAGE GATES (Centered on x=440, y=186) ==================== -->
-    <line x1="56" y1="186" x2="824" y2="186" stroke="#dadce0" stroke-width="3" stroke-linecap="round" />
-    <!-- Blue RX/Core active segment (56 .. 557) + Green TX active segment (557 .. 824) -->
-    <line id="railBlue"  x1="56"  y1="186" x2="56"  y2="186" stroke="#1a73e8" stroke-width="3" stroke-linecap="round" />
-    <line id="railGreen" x1="557" y1="186" x2="557" y2="186" stroke="#1e8e3e" stroke-width="3" stroke-linecap="round" opacity="0" />
-
-    <!-- Port Endpoints (56px L/R margins, equal 150px entry & exit bays!) -->
-    <circle cx="56"  cy="186" r="6" fill="#5f6368" />
-    <circle cx="824" cy="186" r="6" fill="#9aa0a6" id="sfp2Dot" />
-    <text x="56"  y="228" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">SFP 1</text>
-    <text x="824" y="228" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="sfp2Lbl">SFP 2</text>
-
-    <!-- 5 Symmetric Hardware Stage Gates (GATES_X = [206, 323, 440, 557, 674], exact 117px pitch) -->
-    <g id="stageGates">
-      <line x1="206" y1="142" x2="206" y2="232" stroke="#dadce0" stroke-width="1.6" stroke-dasharray="4 4" />
-      <rect x="166" y="242" width="80" height="30" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.2" id="box0" />
-      <text x="206" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#202124">MAC</text>
-
-      <line x1="323" y1="142" x2="323" y2="232" stroke="#dadce0" stroke-width="1.6" stroke-dasharray="4 4" />
-      <rect x="277" y="242" width="92" height="30" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.2" id="box1" />
-      <text x="323" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#202124">Mold64</text>
-
-      <line x1="440" y1="142" x2="440" y2="232" stroke="#dadce0" stroke-width="1.6" stroke-dasharray="4 4" />
-      <rect x="392" y="242" width="96" height="30" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.2" id="box2" />
-      <text x="440" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#202124">Hashmap</text>
-
-      <line x1="557" y1="142" x2="557" y2="232" stroke="#dadce0" stroke-width="1.6" stroke-dasharray="4 4" />
-      <rect x="509" y="242" width="96" height="30" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.2" id="box3" />
-      <text x="557" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#202124">Decision</text>
-
-      <line x1="674" y1="142" x2="674" y2="232" stroke="#dadce0" stroke-width="1.6" stroke-dasharray="4 4" />
-      <rect x="628" y="242" width="92" height="30" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.2" id="box4" />
-      <text x="674" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" word-spacing="2.5" fill="#202124">OUCH TX</text>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="An ITCH message enters SFP 1, passes through the MAC, stock pre-filter and input FIFO to the tracker, then leaves through the cut-through transmitter.">
+    <rect width="880" height="430" fill="#fff" />
+    <line x1="64" y1="110" x2="802" y2="110" stroke="#dadce0" stroke-width="3" />
+    <rect id="pipeTrail" x="64" y="109" width="0" height="2" fill="#1a73e8" />
+    <circle id="pipePulse" cx="64" cy="110" r="6" fill="#1a73e8" />
+    <g font-family="'Plus Jakarta Sans',sans-serif" font-weight="650" text-anchor="middle">
+      <g transform="translate(64 185)">
+        <rect id="gate0" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">SFP 1</text>
+        <text y="15" font-size="11.5" fill="#5f6368">ITCH in</text>
+      </g>
+      <g transform="translate(187 185)">
+        <rect id="gate1" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">RX MAC</text>
+        <text y="15" font-size="11.5" fill="#5f6368">XGMII</text>
+      </g>
+      <g transform="translate(310 185)">
+        <rect id="gate2" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">MoldUDP64</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Stock pre-filter</text>
+      </g>
+      <g transform="translate(433 185)">
+        <rect id="gate3" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">Input FIFO</text>
+        <text y="15" font-size="11.5" fill="#5f6368">4 KB · bypass</text>
+      </g>
+      <g transform="translate(556 185)">
+        <rect id="gate4" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">Tracker</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Book + decision</text>
+      </g>
+      <g transform="translate(679 185)">
+        <rect id="gate5" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">OUCH TX</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Cut-through CDC</text>
+      </g>
+      <g transform="translate(802 185)">
+        <rect id="gate6" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">SFP 2</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Order out</text>
+      </g>
+      <text x="433" y="276" font-size="17" fill="#174ea6" id="pipeNote"></text>
     </g>
-
-    <!-- ==================== PARKED STRIPPED HEADERS (Projector-crisp 0.78 resting opacity) ==================== -->
-    <g id="chipEthRx" transform="translate(84, 186)">
-      <rect x="-17" y="-19" width="34" height="38" rx="5" fill="#f1f3f4" stroke="#9aa0a6" stroke-width="1.3" />
-      <text x="0" y="4" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Eth</text>
-    </g>
-
-    <g id="chipMoldRx" transform="translate(124, 186)">
-      <rect x="-21" y="-19" width="42" height="38" rx="5" fill="#e8f0fe" stroke="#669df6" stroke-width="1.3" />
-      <text x="0" y="4" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">Mold</text>
-    </g>
-
-    <!-- Symmetric TX Headers ([Eth][UDP]) wrap onto [OUCH] right past OUCH TX (674) -> at cx=785 spans 684..754 (10px clear of gate 674!) -->
-    <g id="chipTxHdrs" opacity="0" transform="translate(674, 108)">
-      <rect x="-36" y="-19" width="32" height="38" rx="5" fill="#e6f4ea" stroke="#34a853" stroke-width="1.2" />
-      <text x="-20" y="4" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#137333">Eth</text>
-      <rect x="-2"  y="-19" width="36" height="38" rx="5" fill="#ceead6" stroke="#34a853" stroke-width="1.2" />
-      <text x="16"  y="4" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#137333">UDP</text>
-    </g>
-
-    <!-- Core Payload Capsule (cx: 174 -> 783; at p=0 [Eth][Mold][ITCH] spans 67..201; at p=1 [Eth][UDP][OUCH] spans 682..810!) -->
-    <g id="coreCapsule" transform="translate(174, 186)">
-      <rect id="coreRect" x="-27" y="-19" width="54" height="38" rx="6" fill="#1a73e8" />
-      <text id="coreText" x="0" y="4.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">ITCH</text>
-    </g>
-
-    <!-- ==================== UNIFIED SYMMETRIC LATENCY SCALE BAR (y=316, centered at x=440) ==================== -->
-    <line x1="56"  y1="316" x2="824" y2="316" stroke="#e8eaed" stroke-width="4" stroke-linecap="round" />
-    <line x1="56"  y1="309" x2="56"  y2="323" stroke="#cbd5e1" stroke-width="1.8" />
-    <line x1="824" y1="309" x2="824" y2="323" stroke="#cbd5e1" stroke-width="1.8" />
-
-    <!-- Core 76.8 ns Span (Mold64 x=323 -> Decision x=557, exact midpoint x=440!) -->
-    <line x1="323" y1="316" x2="557" y2="316" stroke="#1a73e8" stroke-width="4" />
-    <line x1="323" y1="308" x2="323" y2="324" stroke="#1a73e8" stroke-width="2" />
-    <line x1="557" y1="308" x2="557" y2="324" stroke="#1a73e8" stroke-width="2" />
-
-    <text x="56"  y="346" text-anchor="start"  font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">0 ns</text>
-    <text x="440" y="346" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#1a73e8">76.8 ns</text>
-    <text x="824" y="346" text-anchor="end"    font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368" id="endTotalLbl">371 ns</text>
+    <text x="433" y="338" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="14" fill="#5f6368">31 cycles · 198 ns median · XGMII start to start</text>
+    <text x="440" y="379" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#5f6368">One XGMII simulation example · no PCS or optical link</text>
   </svg>
 
   <script>
@@ -112,99 +81,27 @@
       var params = new URLSearchParams(window.location.search);
       if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      var coreCapsule = document.getElementById('coreCapsule');
-      var coreRect = document.getElementById('coreRect');
-      var coreText = document.getElementById('coreText');
-      var chipEthRx = document.getElementById('chipEthRx');
-      var chipMoldRx = document.getElementById('chipMoldRx');
-      var chipTxHdrs = document.getElementById('chipTxHdrs');
-      var railBlue = document.getElementById('railBlue');
-      var railGreen = document.getElementById('railGreen');
-      var sfp2Dot = document.getElementById('sfp2Dot');
-      var sfp2Lbl = document.getElementById('sfp2Lbl');
-      var endTotalLbl = document.getElementById('endTotalLbl');
-
-      var GATES_X = [206, 323, 440, 557, 674];
       var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
       var hold = 0;
       var prev = null;
 
-      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
-      function smooth(t) { return t * t * (3 - 2 * t); }
+      var notes = [
+        'ITCH arrives as a stream', 'The MAC strips Ethernet framing',
+        'The front end drops other stocks', 'Messages pass straight through an empty FIFO',
+        'The tracker updates the book and decides', 'The transmitter starts before the frame is fully buffered',
+        'The first word of the OUCH order leaves on SFP 2'
+      ];
 
-      function render(prog) {
-        var cx = 174 + prog * 609; // 174 .. 783
-        coreCapsule.setAttribute('transform', 'translate(' + cx.toFixed(1) + ', 186)');
-
-        // Active rail: blue up to Decision (557), green from Decision all the way to SFP 2 (824 at cx=783!)
-        railBlue.setAttribute('x2', Math.min(557, cx).toFixed(1));
-        if (cx > 557) {
-          railGreen.setAttribute('opacity', '1');
-          railGreen.setAttribute('x2', Math.min(824, cx + 41).toFixed(1));
-        } else {
-          railGreen.setAttribute('opacity', '0');
-          railGreen.setAttribute('x2', '557');
-        }
-
-        // 1. Eth chip parks cleanly at (206, 108) with 0.78 resting opacity
-        if (cx <= 206) {
-          chipEthRx.setAttribute('transform', 'translate(' + (cx - 90).toFixed(1) + ', 186)');
-          chipEthRx.setAttribute('opacity', '1');
-        } else {
-          var kEth = smooth(clamp01((cx - 206) / 62));
-          var ex = 116 + kEth * (206 - 116);
-          var ey = 186 - kEth * 78;
-          chipEthRx.setAttribute('transform', 'translate(' + ex.toFixed(1) + ',' + ey.toFixed(1) + ')');
-          chipEthRx.setAttribute('opacity', (1 - kEth * 0.22).toFixed(2));
-        }
-
-        // 2. Mold chip parks cleanly at (323, 108) with 0.78 resting opacity
-        if (cx <= 323) {
-          chipMoldRx.setAttribute('transform', 'translate(' + (cx - 50).toFixed(1) + ', 186)');
-          chipMoldRx.setAttribute('opacity', '1');
-        } else {
-          var kMold = smooth(clamp01((cx - 323) / 62));
-          var mx = 273 + kMold * (323 - 273);
-          var my = 186 - kMold * 78;
-          chipMoldRx.setAttribute('transform', 'translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ')');
-          chipMoldRx.setAttribute('opacity', (1 - kMold * 0.22).toFixed(2));
-        }
-
-        // 3. Core payload shift
-        if (cx < 440) {
-          coreRect.setAttribute('fill', '#1a73e8');
-          coreText.textContent = 'ITCH';
-        } else if (cx < 557) {
-          coreRect.setAttribute('fill', '#f9ab00');
-          coreText.textContent = 'DELTA';
-        } else {
-          coreRect.setAttribute('fill', '#1e8e3e');
-          coreText.textContent = 'OUCH';
-        }
-
-        // 4. Symmetric [Eth][UDP] TX headers drop in across cx=654..702, resting at (cx - 65, 186) -> at cx=785 spans 684..754 (10px right of gate 674!)
-        if (cx < 654) {
-          chipTxHdrs.setAttribute('opacity', '0');
-        } else {
-          var kTx = smooth(clamp01((cx - 654) / 48));
-          var txX = cx - 65;
-          var txY = 108 + kTx * 78;
-          chipTxHdrs.setAttribute('transform', 'translate(' + txX.toFixed(1) + ',' + txY.toFixed(1) + ')');
-          chipTxHdrs.setAttribute('opacity', kTx.toFixed(2));
-        }
-
-        for (var i = 0; i < GATES_X.length; i++) {
-          var box = document.getElementById('box' + i);
-          var passed = cx >= GATES_X[i];
-          box.setAttribute('stroke', passed ? (i >= 3 ? '#1e8e3e' : '#1a73e8') : '#dadce0');
-          box.setAttribute('fill', passed ? (i >= 3 ? '#e6f4ea' : '#e8f0fe') : '#f8f9fa');
-        }
-
-        var done = prog >= 0.98;
-        sfp2Dot.setAttribute('fill', done ? '#1e8e3e' : '#9aa0a6');
-        sfp2Lbl.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
-        endTotalLbl.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
+      function render(progress) {
+        var stage = Math.min(notes.length - 1, Math.floor(progress * notes.length));
+        var travel = progress * 738;
+        document.getElementById('pipeTrail').setAttribute('width', travel);
+        document.getElementById('pipePulse').setAttribute('cx', 64 + travel);
+        document.getElementById('pipePulse').setAttribute('fill', stage >= 5 ? '#1e8e3e' : '#1a73e8');
+        notes.forEach(function (_, index) {
+          document.getElementById('gate' + index).setAttribute('fill', index === stage ? '#d2e3fc' : index < stage ? '#e8f0fe' : '#f1f3f4');
+        });
+        document.getElementById('pipeNote').textContent = notes[stage];
       }
 
       function step(ts) {

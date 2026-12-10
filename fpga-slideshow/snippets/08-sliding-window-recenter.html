@@ -28,7 +28,7 @@
   </style>
 </head>
 <body>
-  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Animated 32-tick register window aligned to a 15px tick grid detecting price drift into the 4-tick edge guard and shifting in 1 cycle to recenter">
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Animated 32-tick register window aligned to a 15px tick grid detecting price drift into the 4-tick edge guard and shifting its registers, then refilling the exposed ticks">
     <defs>
       <clipPath id="winClip">
         <rect x="0" y="0" width="480" height="204" rx="10" />
@@ -73,7 +73,7 @@
 
     <!-- Bottom Minimal Status Axis -->
     <text x="64"  y="374" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#5f6368">BRAM · 1,024 ticks</text>
-    <text x="816" y="374" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#5f6368" id="shiftLbl">1-cycle shift</text>
+    <text x="816" y="374" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#5f6368" id="shiftLbl">Shift registers · refill</text>
   </svg>
 
   <script>
@@ -171,6 +171,7 @@
 
         var inGuard = prog >= 0.42 && prog < 0.66;
         var done = prog >= 0.74;
+        shiftLbl.textContent = done ? 'New prices refill from BRAM' : inGuard ? 'FIFO buffers updates during the stall' : 'Shift registers in one cycle';
 
         if (done) {
           winRect.setAttribute('stroke', '#1e8e3e');

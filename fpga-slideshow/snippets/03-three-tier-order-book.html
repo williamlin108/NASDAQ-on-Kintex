@@ -33,7 +33,7 @@
 
     <!-- ==================== TIER 1: ULTRARAM HASHMAP (x=56..268, y=96..348, center y=222) ==================== -->
     <text x="162" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">UltraRAM</text>
-    <text x="162" y="78" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="500" fill="#5f6368">64K Orders</text>
+    <text x="162" y="78" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="500" fill="#5f6368">65,536 order slots</text>
 
     <rect id="uramFrame" x="56" y="96" width="212" height="252" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
 
@@ -128,10 +128,11 @@
       <text x="806" y="307" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#1e8e3e">Bid</text>
     </g>
 
-    <!-- Cohesive Google-Blue Cycle Timeline -->
-    <text x="162" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT1">6 cyc</text>
-    <text x="432" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT2">1 cyc</text>
-    <text x="710" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT3">4 cyc</text>
+    <!-- Each tier’s role in the book. -->
+    <text x="162" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT1">Stored price index</text>
+    <text x="162" y="404" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#5f6368">6 edges to delta</text>
+    <text x="432" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT2">Totals by price</text>
+    <text x="710" y="382" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="lblT3">Best bid and ask</text>
   </svg>
 
   <script>

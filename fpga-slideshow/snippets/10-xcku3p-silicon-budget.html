@@ -28,12 +28,12 @@
   </style>
 </head>
 <body>
-  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="XCKU3P FPGA silicon floorplan showing 36 of 48 UltraRAM blocks used alongside LUT, Flip-Flop, and BRAM utilization bars">
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Published Vivado build: 36 of 48 UltraRAMs, 48,267 LUTs, 25,195 flip-flops, 9 block RAM tiles, and +0.065 ns setup slack.">
     <defs>
-      <clipPath id="rc0"><rect x="496" y="92"  width="244" height="28" rx="5" /></clipPath>
-      <clipPath id="rc1"><rect x="496" y="156" width="244" height="28" rx="5" /></clipPath>
-      <clipPath id="rc2"><rect x="496" y="220" width="244" height="28" rx="5" /></clipPath>
-      <clipPath id="rc3"><rect x="496" y="284" width="244" height="28" rx="5" /></clipPath>
+      <clipPath id="rc0"><rect x="496" y="92"  width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc1"><rect x="496" y="156" width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc2"><rect x="496" y="220" width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc3"><rect x="496" y="284" width="209" height="28" rx="5" /></clipPath>
     </defs>
 
     <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
@@ -55,10 +55,10 @@
     </g>
 
     <g fill="#f1f3f4" stroke="#e2e8f0" stroke-width="1">
-      <rect x="496" y="92"  width="244" height="28" rx="5" />
-      <rect x="496" y="156" width="244" height="28" rx="5" />
-      <rect x="496" y="220" width="244" height="28" rx="5" />
-      <rect x="496" y="284" width="244" height="28" rx="5" />
+      <rect x="496" y="92"  width="209" height="28" rx="5" />
+      <rect x="496" y="156" width="209" height="28" rx="5" />
+      <rect x="496" y="220" width="209" height="28" rx="5" />
+      <rect x="496" y="284" width="209" height="28" rx="5" />
     </g>
 
     <rect id="rBar0" x="496" y="92"  width="0" height="28" fill="#1a73e8" clip-path="url(#rc0)" />
@@ -67,15 +67,15 @@
     <rect id="rBar3" x="496" y="284" width="0" height="28" fill="#f9ab00" clip-path="url(#rc3)" />
 
     <g font-family="'IBM Plex Mono', monospace" font-size="16" font-weight="600" fill="#3c4043" text-anchor="end">
-      <text id="rPct0" x="816" y="112" fill="#1a73e8" font-weight="700">0%</text>
-      <text id="rPct1" x="816" y="176">0%</text>
-      <text id="rPct2" x="816" y="240">0%</text>
-      <text id="rPct3" x="816" y="304">0%</text>
+      <text id="rPct0" x="846" y="112" fill="#1a73e8" font-weight="700">0%</text>
+      <text id="rPct1" x="846" y="176">0%</text>
+      <text id="rPct2" x="846" y="240">0%</text>
+      <text id="rPct3" x="846" y="304">0%</text>
     </g>
 
     <line x1="496" y1="336" x2="816" y2="336" stroke="#dadce0" stroke-width="1.4" />
     <text x="496" y="366" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">156.25 MHz</text>
-    <text x="816" y="366" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="wnsLbl">+0.139 ns WNS</text>
+    <text x="816" y="366" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="wnsLbl">+0.065 ns WNS</text>
   </svg>
 
   <script>
@@ -105,9 +105,9 @@
       var rBar0 = document.getElementById('rBar0');
       var rPct0 = document.getElementById('rPct0');
       var OTHER_METRICS = [
-        { pct: 28, w: 244 * 0.28, bar: document.getElementById('rBar1'), txt: document.getElementById('rPct1') },
-        { pct: 7,  w: 244 * 0.07, bar: document.getElementById('rBar2'), txt: document.getElementById('rPct2') },
-        { pct: 2,  w: Math.max(8, 244 * 0.02), bar: document.getElementById('rBar3'), txt: document.getElementById('rPct3') }
+        { pct: 30, count: "48,267", bar: document.getElementById('rBar1'), txt: document.getElementById('rPct1') },
+        { pct: 7.7, count: "25,195", bar: document.getElementById('rBar2'), txt: document.getElementById('rPct2') },
+        { pct: 2.5, count: "9", bar: document.getElementById('rBar3'), txt: document.getElementById('rPct3') }
       ];
       var wnsLbl = document.getElementById('wnsLbl');
       var dieFrame = document.getElementById('dieFrame');
@@ -128,13 +128,13 @@
         // Exact 1:1 synchronization between lit URAM tiles, die caption, UltraRAM bar, and UltraRAM %!
         var uramFrac = litCount / 48;
         uramCap.textContent = 'XCKU3P · ' + litCount + ' / 48 URAM';
-        rBar0.setAttribute('width', (uramFrac * 244).toFixed(1));
+        rBar0.setAttribute('width', (uramFrac * 209).toFixed(1));
         rPct0.textContent = Math.round(uramFrac * 100) + '%';
 
         for (var m = 0; m < OTHER_METRICS.length; m++) {
           var item = OTHER_METRICS[m];
-          item.bar.setAttribute('width', (ep * item.w).toFixed(1));
-          item.txt.textContent = Math.round(ep * item.pct) + '%';
+          item.bar.setAttribute('width', (209 * ep * item.pct / 100).toFixed(1));
+          item.txt.textContent = prog >= 1 ? item.count + ' · ' + item.pct + '%' : '—';
         }
 
         var done = prog >= 1;

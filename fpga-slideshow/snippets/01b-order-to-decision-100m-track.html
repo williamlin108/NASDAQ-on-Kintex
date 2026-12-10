@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>100m Track vs. Order-to-Decision</title>
+  <title>Market Packet to Order on a 100 m Track</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
@@ -28,7 +28,7 @@
   </style>
 </head>
 <body>
-  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Flashlight shining 23 meters down a standard Track and Field 100-meter straightaway synchronized with a 4-stage FPGA control flow Gantt chart">
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Light travels 28.8 meters during the 96 nanosecond virtual FPGA median from a complete ITCH packet to the first OUCH order word at XGMII.">
     <defs>
       <!-- Warm sunlit amber-gold beam rendered beneath the painted white lane markings -->
       <linearGradient id="trkCone" x1="0" y1="0" x2="1" y2="0">
@@ -41,21 +41,17 @@
         <rect id="trkClipRect" x="98" y="48" width="0" height="68" />
       </clipPath>
 
-      <clipPath id="fc0"><rect x="216"   y="192" width="51.7"  height="28" rx="4" /></clipPath>
-      <clipPath id="fc1"><rect x="267.7" y="238" width="310.0" height="28" rx="4" /></clipPath>
-      <clipPath id="fc2"><rect x="577.7" y="284" width="206.6" height="28" rx="4" /></clipPath>
-      <clipPath id="fc3"><rect x="784.3" y="330" width="51.7"  height="28" rx="4" /></clipPath>
     </defs>
 
     <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
 
     <!-- ==================== TOP: FLASHLIGHT + STANDARD TRACK & FIELD 100M STRAIGHTAWAY ==================== -->
-    <!-- Deep Mondo Track Terracotta Surface (x=98..842 apron, Start=104, Finish=836 -> 732 px = 7.32 px/m; 23.02m = x 272.5) -->
+    <!-- Deep Mondo Track Terracotta Surface (x=98..842 apron, Start=104, Finish=836 -> 732 px = 7.32 px/m; 28.78m = x 314.7) -->
     <rect x="98" y="48" width="744" height="68" rx="4" fill="#c84b2c" stroke="#b03e21" stroke-width="1.2" />
 
     <!-- Layer 1 on Track: Clipped Flashlight Beam Illuminating the Terracotta Surface -->
     <g clip-path="url(#trkClip)">
-      <polygon points="98,70 98,94 272.5,116 272.5,48" fill="url(#trkCone)" />
+      <polygon points="98,70 98,94 314.7,116 314.7,48" fill="url(#trkCone)" />
     </g>
 
     <!-- Layer 2 on Track: Crisp Painted White Running Lane Lines (always legible over beam!) -->
@@ -90,15 +86,15 @@
       <text x="114" y="111.5">4</text>
     </g>
 
-    <!-- Strictly Bounded 23m Track Dashed Line + Matching Bottom Frustum Anchor Ticks -->
-    <line x1="272.5" y1="48"  x2="272.5" y2="116" stroke="#ffffff" stroke-opacity="0.72" stroke-width="1.4" stroke-dasharray="4 3" id="stop23InTrack" />
+    <!-- Strictly Bounded 28.8 m Track Dashed Line + Matching Bottom Frustum Anchor Ticks -->
+    <line x1="314.7" y1="48"  x2="314.7" y2="116" stroke="#ffffff" stroke-opacity="0.72" stroke-width="1.4" stroke-dasharray="4 3" id="distanceMark" />
     <line x1="104"   y1="116" x2="104"   y2="122" stroke="#94a3b8" stroke-width="1.4" />
-    <line x1="272.5" y1="116" x2="272.5" y2="122" stroke="#94a3b8" stroke-width="1.4" />
+    <line x1="314.7" y1="116" x2="314.7" y2="122" stroke="#94a3b8" stroke-width="1.4" />
 
     <!-- Minimal Track Scale Labels -->
     <g font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">
       <text x="104"   y="36" text-anchor="start">0 m</text>
-      <text x="272.5" y="36" text-anchor="middle" id="m23Lbl">23 m</text>
+      <text x="314.7" y="36" text-anchor="middle" id="distanceLabel">28.8 m</text>
       <text x="470.0" y="36" text-anchor="middle">50 m</text>
       <text x="836"   y="36" text-anchor="end">100 m</text>
     </g>
@@ -114,58 +110,28 @@
       <line x1="52" y1="3" x2="52" y2="29" stroke="#fbbc04" stroke-width="2.8" />
     </g>
 
-    <!-- ==================== ZOOM FRUSTUM + LIVE SYNC TETHER ==================== -->
-    <line x1="104"   y1="122" x2="216" y2="182" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
-    <line x1="272.5" y1="122" x2="836" y2="182" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
-    <line id="syncTether" x1="104" y1="122" x2="216" y2="182" stroke="#d97706" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 3" />
-
-    <!-- ==================== BOTTOM: 4-STAGE FPGA CONTROL FLOW GANTT ==================== -->
-    <line x1="216" y1="182" x2="216" y2="370" stroke="#cbd5e1" stroke-width="1.5" />
-    <line x1="836" y1="182" x2="836" y2="370" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
-
-    <!-- Subtle Horizontal Row Tracking Guides -->
-    <g stroke="#e2e8f0" stroke-width="1">
-      <line x1="216" y1="252" x2="267.7" y2="252" />
-      <line x1="216" y1="298" x2="577.7" y2="298" />
-      <line x1="216" y1="344" x2="784.3" y2="344" />
+    <g stroke="#cbd5e1" stroke-dasharray="4 4" fill="none">
+      <path d="M104 122 230 182 M314.7 122 836 182" />
+      <path d="M594 236v28" />
     </g>
-
-    <!-- Row Labels -->
-    <g font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="600" fill="#202124" text-anchor="end">
-      <text x="198" y="212">Parse</text>
-      <text x="198" y="258">Hashmap</text>
-      <text x="198" y="304">Order Book</text>
-      <text x="198" y="350">Decision</text>
+    <g font-family="'Plus Jakarta Sans',sans-serif" font-size="17" font-weight="600" fill="#202124" text-anchor="end">
+      <text x="212" y="227">Receive + decide*</text>
+      <text x="212" y="286">Transmit*</text>
     </g>
-
-    <!-- Ghost Gantt Slots -->
-    <g fill="#f1f3f4" stroke="#dadce0" stroke-width="1">
-      <rect x="216"   y="192" width="51.7"  height="28" rx="4" />
-      <rect x="267.7" y="238" width="310.0" height="28" rx="4" />
-      <rect x="577.7" y="284" width="206.6" height="28" rx="4" />
-      <rect x="784.3" y="330" width="51.7"  height="28" rx="4" />
+    <g fill="#f1f3f4" stroke="#dadce0">
+      <rect x="230" y="206" width="364" height="30" rx="5" />
+      <rect x="594" y="265" width="242" height="30" rx="5" />
     </g>
-
-    <!-- Gantt Finish-to-Start Step Connectors -->
-    <g stroke="#cbd5e1" stroke-width="1.2" fill="none">
-      <line x1="267.7" y1="220" x2="267.7" y2="238" />
-      <line x1="577.7" y1="266" x2="577.7" y2="284" />
-      <line x1="784.3" y1="312" x2="784.3" y2="330" />
+    <rect id="decisionBar" x="230" y="206" width="0" height="30" rx="4" fill="#1a73e8" />
+    <rect id="txBar" x="594" y="265" width="0" height="30" rx="4" fill="#1e8e3e" />
+    <line id="trackPlayhead" x1="230" x2="230" y1="190" y2="318" stroke="#d97706" stroke-width="1.6" />
+    <path d="M230 318H836" stroke="#cbd5e1" />
+    <g font-family="'IBM Plex Mono',monospace" font-size="15" font-weight="600" fill="#5f6368">
+      <text x="230" y="346">ITCH packet received</text>
+      <text x="836" y="346" text-anchor="end">First OUCH word</text>
+      <text x="836" y="383" text-anchor="end" fill="#174ea6">15 cycles · 96 ns median</text>
+      <text x="230" y="383">XGMII · illustrative split</text>
     </g>
-
-    <!-- Active Animated Gantt Bars -->
-    <rect id="fBar0" x="216"   y="192" width="0" height="28" fill="#1a73e8" clip-path="url(#fc0)" />
-    <rect id="fBar1" x="267.7" y="238" width="0" height="28" fill="#1a73e8" clip-path="url(#fc1)" />
-    <rect id="fBar2" x="577.7" y="284" width="0" height="28" fill="#1a73e8" clip-path="url(#fc2)" />
-    <rect id="fBar3" x="784.3" y="330" width="0" height="28" fill="#1a73e8" clip-path="url(#fc3)" />
-
-    <!-- Moving Playhead Line -->
-    <line id="fPlayhead" x1="216" y1="182" x2="216" y2="370" stroke="#d97706" stroke-width="2" />
-
-    <!-- Bottom Time Axis -->
-    <line x1="216" y1="370" x2="836" y2="370" stroke="#cbd5e1" stroke-width="1.5" />
-    <text x="216" y="398" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">0 ns</text>
-    <text x="836" y="398" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368" id="ns76Lbl">76.8 ns</text>
   </svg>
 
   <script>
@@ -174,63 +140,26 @@
       var params = new URLSearchParams(window.location.search);
       if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      var STAGES = [
-        { s: 0 / 12,  e: 1 / 12,  w: 51.7,  el: document.getElementById('fBar0') },
-        { s: 1 / 12,  e: 7 / 12,  w: 310.0, el: document.getElementById('fBar1') },
-        { s: 7 / 12,  e: 11 / 12, w: 206.6, el: document.getElementById('fBar2') },
-        { s: 11 / 12, e: 12 / 12, w: 51.7,  el: document.getElementById('fBar3') }
-      ];
-
-      var trkClipRect = document.getElementById('trkClipRect');
-      var trkWave = document.getElementById('trkWave');
-      var trkWaveGlow = document.getElementById('trkWaveGlow');
-      var stop23InTrack = document.getElementById('stop23InTrack');
-      var syncTether = document.getElementById('syncTether');
-      var fPlayhead = document.getElementById('fPlayhead');
-      var m23Lbl = document.getElementById('m23Lbl');
-      var ns76Lbl = document.getElementById('ns76Lbl');
-
       var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
       var hold = 0;
       var prev = null;
 
-      function render(prog) {
-        var beamW = prog * 168.5; // 23.02m * 7.32 px/m
-        var wx = 104 + beamW;
-        var clipW = prog <= 0.002 ? 0 : (6 + beamW);
-        trkClipRect.setAttribute('width', clipW.toFixed(1));
-        trkWave.setAttribute('x1', wx.toFixed(1));
-        trkWave.setAttribute('x2', wx.toFixed(1));
-        trkWaveGlow.setAttribute('x1', wx.toFixed(1));
-        trkWaveGlow.setAttribute('x2', wx.toFixed(1));
-        var waveVis = prog <= 0.002 ? '0' : '1';
-        trkWave.setAttribute('opacity', waveVis);
-        trkWaveGlow.setAttribute('opacity', waveVis);
-
-        var gx = 216 + prog * 620;
-        fPlayhead.setAttribute('x1', gx.toFixed(1));
-        fPlayhead.setAttribute('x2', gx.toFixed(1));
-
-        syncTether.setAttribute('x1', wx.toFixed(1));
-        syncTether.setAttribute('x2', gx.toFixed(1));
-
-        var done = prog >= 1;
-        for (var i = 0; i < STAGES.length; i++) {
-          var st = STAGES[i];
-          var local = Math.max(0, Math.min(1, (prog - st.s) / (sl_span(st))));
-          st.el.setAttribute('width', (local * st.w).toFixed(1));
-          st.el.setAttribute('fill', done ? '#1e8e3e' : '#1a73e8');
-        }
-
-        m23Lbl.setAttribute('fill', done ? '#d97706' : '#5f6368');
-        stop23InTrack.setAttribute('opacity', done ? '0' : '1');
-        syncTether.setAttribute('opacity', (prog <= 0.002 || done) ? '0' : '1');
-        ns76Lbl.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
-        fPlayhead.setAttribute('stroke', done ? '#1e8e3e' : '#d97706');
+      function render(progress) {
+        var travel = progress * 210.7;
+        document.getElementById('trkClipRect').setAttribute('width', progress ? 6 + travel : 0);
+        ['trkWave', 'trkWaveGlow'].forEach(function (id) {
+          var wave = document.getElementById(id);
+          wave.setAttribute('x1', 104 + travel);
+          wave.setAttribute('x2', 104 + travel);
+          wave.setAttribute('opacity', progress ? 1 : 0);
+        });
+        document.getElementById('decisionBar').setAttribute('width', Math.min(1, progress / 0.6) * 364);
+        document.getElementById('txBar').setAttribute('width', Math.max(0, (progress - 0.6) / 0.4) * 242);
+        var playhead = document.getElementById('trackPlayhead');
+        playhead.setAttribute('x1', 230 + progress * 606);
+        playhead.setAttribute('x2', 230 + progress * 606);
+        document.getElementById('distanceLabel').setAttribute('fill', progress >= 1 ? '#a15c00' : '#5f6368');
       }
-
-      function sl_span(st) { return st.e - st.s; }
 
       function step(ts) {
         if (prev === null) prev = ts;

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="720" viewBox="0 0 780 720" role="img" aria-labelledby="title description">
+  <title id="title">First-iteration FPGA block diagram</title>
+  <desc id="description">Redrawn from the block overview on page 7 of the original handoff. The ITCH parser feeds a volume tracker and a spread tracker. Both feed the decision block, which sends order requests to the OUCH testbench model. Acknowledgments feed back into the spread tracker.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#a8a59c"/>
+    </marker>
+  </defs>
+
+  <rect width="780" height="720" fill="#fff"/>
+  <g fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M282 22v33"/>
+    <path d="M282 120v27"/>
+    <path d="M119 224v37"/>
+    <path d="M379 224v37"/>
+    <path d="M119 400v183"/>
+    <path d="M379 530v53"/>
+    <path d="M674 621V343"/>
+    <path d="M582 438h-38"/>
+  </g>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#1f1e1d" font-size="21">
+    <text x="271" y="36" text-anchor="end" font-size="16" fill="#5f5e59">10 GbE market feed</text>
+
+    <rect x="115" y="56" width="334" height="64" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="282" y="95" text-anchor="middle" font-weight="600">10GBASE-R and RX MAC</text>
+
+    <rect x="24" y="148" width="519" height="76" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="282" y="178" text-anchor="middle" font-weight="600">ITCH input parser</text>
+    <text x="282" y="204" text-anchor="middle" font-size="17" fill="#5f5e59">Filter to one stock and check for sequence gaps</text>
+
+    <rect x="24" y="262" width="190" height="138" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="38" y="295" font-weight="600">Volume tracker</text>
+    <text x="38" y="326" font-size="17" fill="#5f5e59">Accumulate shares</text>
+    <text x="38" y="352" font-size="17" fill="#5f5e59">Measure change</text>
+    <text x="38" y="378" font-size="17" fill="#5f5e59">over time</text>
+
+    <rect x="235" y="262" width="308" height="268" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="251" y="295" font-weight="600">Spread tracker</text>
+    <rect x="251" y="315" width="276" height="56" rx="1" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
+    <text x="267" y="349" font-size="19">Order hashmap</text>
+    <rect x="251" y="385" width="276" height="56" rx="1" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
+    <text x="267" y="419" font-size="19">Price-level table</text>
+    <rect x="251" y="455" width="276" height="58" rx="1" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="267" y="479" font-size="17">32-tick window and queue</text>
+    <text x="267" y="500" font-size="16" fill="#5f5e59">Mini array matches our order</text>
+
+    <rect x="582" y="262" width="173" height="80" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="597" y="293" font-weight="600">OUCH I/O</text>
+    <text x="597" y="319" font-size="17" fill="#5f5e59">Testbench model</text>
+    <text x="600" y="428" font-size="16" fill="#5f5e59">Replies</text>
+    <path d="M644 342v96h-62" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
+    <text x="687" y="590" font-size="16" fill="#5f5e59">Orders</text>
+
+    <rect x="24" y="584" width="519" height="72" rx="1" fill="#fff" stroke="#c9c6bd" stroke-width="1.5"/>
+    <text x="283" y="614" text-anchor="middle" font-weight="600">Decision</text>
+    <text x="283" y="638" text-anchor="middle" font-size="17" fill="#5f5e59">Use the book, queue position, and volume</text>
+    <path d="M543 621h131" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
+  </g>
+</svg>
