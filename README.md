@@ -92,7 +92,8 @@ this file; the project demonstrates the datapath, not a profitable strategy.
 │   └── dashboard/   web GUI (python3 server.py, open http://localhost:8080)
 ├── scripts/         demo-virtual.sh: the whole system on the virtual FPGA
 ├── Installation/    sets up a Linux machine (DPDK, mlx5, Verilator)          → Installation/README.md
-├── docs/            BRINGUP, wire protocol, DPDK user guide, coding standards, proposal
+├── docs/            BRINGUP, wire protocol, DPDK user guide, coding standards, proposal, presentation
+├── EddieXia/        project slides and an independent order book reference check  → EddieXia/README.md
 └── master-prompt/   design spec: the FPGA handoff PDF, ITCH/MoldUDP64/OUCH/SoupBinTCP specs, board XDC
 ```
 
@@ -160,3 +161,5 @@ python3 -I projects/dashboard/server.py --demo projects/dashboard/demo/qqq-virtu
 | [docs/user-guide.md](docs/user-guide.md) | Building, running and debugging the DPDK projects |
 | [docs/how-it-works.md](docs/how-it-works.md) | Why the DPDK setup is built the way it is |
 | [docs/SoCET-Project-Proposal.pdf](docs/SoCET-Project-Proposal.pdf) | Original project proposal |
+| [docs/presentation.html](docs/presentation.html) | Interactive project presentation (open in a browser) |
+| [EddieXia/README.md](EddieXia/README.md) | Slide deck (PowerPoint) and a Python order book reference model with its comparison testbench |
