@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>584-Bit 4-Way UltraRAM Row Lookup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="64-bit ITCH order reference indexing one 584-bit UltraRAM row across 36 blocks and comparing all four 146-bit associative ways in parallel in a single cycle">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC VERTICAL STACK (64px L/R, 44px T/B margins!) ==================== -->
+
+    <!-- TOP: Incoming 64-bit Order Reference Key (centered at x = 440, y = 44..94, split symmetrically at x = 440!) -->
+    <rect id="keyBox" x="264" y="44" width="352" height="50" rx="9" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="352" y="74" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#174ea6">Tag · #9027</text>
+    <line x1="440" y1="52" x2="440" y2="86" stroke="#93c5fd" stroke-width="1.5" />
+    <text x="528" y="74" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#1a73e8">ref[13:0] · 16K</text>
+
+    <!-- Clean unobstructed index arrow (48px span y = 94 -> 137 into rowOuter at y = 142!) -->
+    <line id="idxWire" x1="440" y1="94" x2="440" y2="137" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- ==================== MIDDLE: 584-BIT ULTRARAM ROW (4 x 146b WAYS, x = 64..816, y = 142..252) ==================== -->
+    <rect id="rowOuter" x="64" y="142" width="752" height="110" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text id="rowHdr" x="440" y="164" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Row 0x2B41 · 584b · 36 URAM</text>
+
+    <g id="ways">
+      <!-- Way 0 (y = 174..238, h = 64; optically balanced lines at y = 199 and y = 221!) -->
+      <rect id="way0" x="80"  y="174" width="171" height="64" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" />
+      <text x="165.5" y="199" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Way 0 · 146b</text>
+      <text id="wt0" x="165.5" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#202124">#8104 · 200 sh</text>
+
+      <!-- Way 1 -->
+      <rect id="way1" x="263" y="174" width="171" height="64" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" />
+      <text x="348.5" y="199" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Way 1 · 146b</text>
+      <text id="wt1" x="348.5" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#202124">#4921 · 500 sh</text>
+
+      <!-- Way 2 (Target Hit!) -->
+      <rect id="way2" x="446" y="174" width="171" height="64" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" />
+      <text id="wh2" x="531.5" y="199" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Way 2 · 146b</text>
+      <text id="wt2" x="531.5" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#202124">#9027 · 100 sh</text>
+
+      <!-- Way 3 -->
+      <rect id="way3" x="629" y="174" width="171" height="64" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" />
+      <text x="714.5" y="199" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Way 3 · 146b</text>
+      <text id="wt3" x="714.5" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#80868b">Empty · v=0</text>
+    </g>
+
+    <!-- 4 Parallel Tag Compare Stems (y = 238 -> 277) -->
+    <g stroke-width="2">
+      <line id="cw0" x1="165.5" y1="238" x2="165.5" y2="277" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <line id="cw1" x1="348.5" y1="238" x2="348.5" y2="277" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <line id="cw2" x1="531.5" y1="238" x2="531.5" y2="277" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+      <line id="cw3" x1="714.5" y1="238" x2="714.5" y2="277" stroke="#cbd5e1" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- 4 Parallel Tag Comparator Pills (y = 282..314) -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" text-anchor="middle">
+      <rect id="cp0" x="115.5" y="282" width="100" height="32" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ct0" x="165.5" y="302" fill="#80868b">Miss</text>
+
+      <rect id="cp1" x="298.5" y="282" width="100" height="32" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ct1" x="348.5" y="302" fill="#80868b">Miss</text>
+
+      <rect id="cp2" x="481.5" y="282" width="100" height="32" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ct2" x="531.5" y="302" fill="#80868b">Hit</text>
+
+      <rect id="cp3" x="664.5" y="282" width="100" height="32" rx="6" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ct3" x="714.5" y="302" fill="#80868b">Miss</text>
+    </g>
+
+    <!-- ==================== SYMMETRIC 4-WAY COLLECTOR MUX BUS INTO CENTERED OUTPUT (x = 440, y = 352..386, exact 44px bottom margin!) ==================== -->
+    <path id="muxBase" d="M 165.5 314 V 330 H 714.5 V 314 M 348.5 314 V 330 M 531.5 314 V 330 M 440 330 V 347" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrGray)" />
+    <path id="muxHit"  d="M 531.5 314 V 330 H 440 V 347" fill="none" stroke="#1e8e3e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrGreen)" opacity="0" />
+
+    <rect id="outPill" x="344" y="352" width="192" height="34" rx="7" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+    <text id="outTxt"  x="440" y="373" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#80868b">4:1 Select</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var rowOuter = document.getElementById('rowOuter');
+      var rowHdr = document.getElementById('rowHdr');
+      var wh2 = document.getElementById('wh2');
+      var wt2 = document.getElementById('wt2');
+      var muxHit = document.getElementById('muxHit');
+      var outPill = document.getElementById('outPill');
+      var outTxt = document.getElementById('outTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var stage = prog < 0.34 ? 0 : (prog < 0.68 ? 1 : 2);
+
+        rowOuter.setAttribute('stroke', stage >= 1 ? (stage === 2 ? '#1e8e3e' : '#1a73e8') : '#dadce0');
+        rowHdr.setAttribute('fill', stage >= 1 ? (stage === 2 ? '#137333' : '#174ea6') : '#5f6368');
+
+        for (var i = 0; i < 4; i++) {
+          var wBox = document.getElementById('way' + i);
+          var cw = document.getElementById('cw' + i);
+          var cp = document.getElementById('cp' + i);
+          var ct = document.getElementById('ct' + i);
+
+          if (stage === 0) {
+            wBox.setAttribute('fill', '#ffffff');
+            wBox.setAttribute('stroke', '#dadce0');
+            cw.setAttribute('stroke', '#cbd5e1');
+            cw.setAttribute('marker-end', 'url(#arrGray)');
+            cp.setAttribute('fill', '#f8f9fa');
+            cp.setAttribute('stroke', '#dadce0');
+            ct.textContent = 'Idle';
+            ct.setAttribute('fill', '#80868b');
+          } else if (stage === 1) {
+            wBox.setAttribute('fill', '#e8f0fe');
+            wBox.setAttribute('stroke', '#1a73e8');
+            cw.setAttribute('stroke', '#1a73e8');
+            cw.setAttribute('marker-end', 'url(#arrBlue)');
+            cp.setAttribute('fill', '#e8f0fe');
+            cp.setAttribute('stroke', '#1a73e8');
+            ct.textContent = '== #9027?';
+            ct.setAttribute('fill', '#174ea6');
+          } else {
+            if (i === 2) {
+              wBox.setAttribute('fill', '#e6f4ea');
+              wBox.setAttribute('stroke', '#1e8e3e');
+              cw.setAttribute('stroke', '#1e8e3e');
+              cw.setAttribute('marker-end', 'url(#arrGreen)');
+              cp.setAttribute('fill', '#e6f4ea');
+              cp.setAttribute('stroke', '#1e8e3e');
+              ct.textContent = 'Hit ✓';
+              ct.setAttribute('fill', '#137333');
+            } else {
+              wBox.setAttribute('fill', '#ffffff');
+              wBox.setAttribute('stroke', '#dadce0');
+              cw.setAttribute('stroke', '#cbd5e1');
+              cw.setAttribute('marker-end', 'url(#arrGray)');
+              cp.setAttribute('fill', '#f8f9fa');
+              cp.setAttribute('stroke', '#dadce0');
+              ct.textContent = 'Miss';
+              ct.setAttribute('fill', '#80868b');
+            }
+          }
+        }
+
+        wh2.setAttribute('fill', stage === 2 ? '#137333' : '#5f6368');
+        wt2.setAttribute('fill', stage === 2 ? '#137333' : '#202124');
+
+        if (stage === 2) {
+          muxHit.setAttribute('opacity', '1');
+          outPill.setAttribute('fill', '#e6f4ea');
+          outPill.setAttribute('stroke', '#1e8e3e');
+          outTxt.textContent = 'Hit · 100 sh';
+          outTxt.setAttribute('fill', '#137333');
+        } else {
+          muxHit.setAttribute('opacity', '0');
+          outPill.setAttribute('fill', '#f8f9fa');
+          outPill.setAttribute('stroke', '#dadce0');
+          outTxt.textContent = '4:1 Select';
+          outTxt.setAttribute('fill', '#80868b');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

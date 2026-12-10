@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITCH Order Replace Two-Beat Atomic Split</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="ITCH U Order Replace splitting into Cycle t OP_DEL on old_ref and Cycle t+1 OP_UNEW on new_ref while forwarding the old entry side bit">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-COLUMN SPLIT (56px L/R, 76px T/B margins around y=215!) ==================== -->
+
+    <!-- LEFT: Incoming ITCH 'U' Message (x = 56..244, w = 188, y = 154..276, centered on y = 215) -->
+    <rect id="uBox" x="56" y="154" width="188" height="122" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="150" y="188" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">ITCH 'U' Replace</text>
+    <text x="150" y="212" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">#701 → #702</text>
+    <rect id="holdPill" x="78" y="226" width="144" height="30" rx="6" fill="#ffffff" stroke="#1a73e8" stroke-width="1.3" />
+    <text id="holdTxt"  x="150" y="245" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#1a73e8">No Side Field</text>
+
+    <!-- Non-crossing fork wires into Beat t (top) and Beat t+1 (bottom) -->
+    <path id="wTop" d="M 244 196 H 284 V 124 H 323" fill="none" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+    <path id="wBot" d="M 244 234 H 284 V 306 H 323" fill="none" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- CENTER TOP: Cycle t · OP_DEL (x = 328..568, w = 240, y = 76..172, h = 96) -->
+    <rect id="delBox" x="328" y="76" width="240" height="96" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="448" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Cycle t · OP_DEL</text>
+    <text id="delSub" x="448" y="129" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Row A · Lookup #701</text>
+    <text id="delSide" x="448" y="152" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500" fill="#80868b">Reads old.side = Buy</text>
+
+    <!-- Vertical Side-Forwarding Bridge across 86px gap (y = 172 -> 253) with opaque pill centered at y = 211 (29px clear of arrowhead!) -->
+    <line id="wSide" x1="448" y1="172" x2="448" y2="253" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="sidePill" x="382" y="196" width="132" height="28" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="sideTxt"  x="448" y="214" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Forward: Buy</text>
+
+    <!-- CENTER BOTTOM: Cycle t + 1 · OP_UNEW (x = 328..568, w = 240, y = 258..354, h = 96, exact 76px bottom margin!) -->
+    <rect id="newBox" x="328" y="258" width="240" height="96" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="448" y="288" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Cycle t + 1 · OP_UNEW</text>
+    <text id="newSub" x="448" y="311" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Row B · Insert #702</text>
+    <text id="newSide" x="448" y="334" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500" fill="#80868b">Inherits side = Buy</text>
+
+    <!-- RIGHT OUTPUT DELTAS (x = 636..824, w = 188, exact mirror of Left 188px block!) -->
+    <line id="wOut0" x1="568" y1="124" x2="631" y2="124" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="d0Box" x="636" y="88" width="188" height="72" rx="9" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="730" y="118" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Delta 1</text>
+    <text id="d0Txt" x="730" y="141" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">−200 sh @ Old</text>
+
+    <line id="wOut1" x1="568" y1="306" x2="631" y2="306" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="d1Box" x="636" y="270" width="188" height="72" rx="9" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="730" y="300" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Delta 2</text>
+    <text id="d1Txt" x="730" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">+300 sh @ New</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var holdPill = document.getElementById('holdPill');
+      var holdTxt = document.getElementById('holdTxt');
+      var wTop = document.getElementById('wTop');
+      var wBot = document.getElementById('wBot');
+
+      var delBox = document.getElementById('delBox');
+      var delSub = document.getElementById('delSub');
+      var delSide = document.getElementById('delSide');
+
+      var wSide = document.getElementById('wSide');
+      var sidePill = document.getElementById('sidePill');
+      var sideTxt = document.getElementById('sideTxt');
+
+      var newBox = document.getElementById('newBox');
+      var newSub = document.getElementById('newSub');
+      var newSide = document.getElementById('newSide');
+
+      var wOut0 = document.getElementById('wOut0');
+      var d0Box = document.getElementById('d0Box');
+      var d0Txt = document.getElementById('d0Txt');
+
+      var wOut1 = document.getElementById('wOut1');
+      var d1Box = document.getElementById('d1Box');
+      var d1Txt = document.getElementById('d1Txt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Stage 0 [0.00 .. 0.28]: 'U' arrives -> Beat t (OP_DEL #701) issues
+        // Stage 1 [0.28 .. 0.66]: (includes p=0.50 mid.png!) Beat t deletes #701 -> Delta 1 (-200 sh) emits & old.side = Buy forwards amber down to Beat t+1!
+        // Stage 2 [0.66 .. 1.00]: (includes p=1.00 end.png!) Beat t+1 (OP_UNEW #702) inserts with forwarded side = Buy -> Delta 2 (+300 sh) locks green!
+
+        if (prog < 0.28) {
+          holdPill.setAttribute('fill', '#ffffff'); holdPill.setAttribute('stroke', '#1a73e8');
+          holdTxt.textContent = 'No Side Field'; holdTxt.setAttribute('fill', '#1a73e8');
+
+          wTop.setAttribute('stroke', '#1a73e8'); wTop.setAttribute('marker-end', 'url(#arrBlue)');
+          wBot.setAttribute('stroke', '#cbd5e1'); wBot.setAttribute('marker-end', 'url(#arrGray)');
+
+          delBox.setAttribute('fill', '#e8f0fe'); delBox.setAttribute('stroke', '#1a73e8');
+          delSub.setAttribute('fill', '#174ea6'); delSide.setAttribute('fill', '#1a73e8');
+
+          wSide.setAttribute('stroke', '#cbd5e1'); wSide.setAttribute('marker-end', 'url(#arrGray)');
+          sidePill.setAttribute('fill', '#ffffff'); sidePill.setAttribute('stroke', '#dadce0');
+          sideTxt.setAttribute('fill', '#80868b');
+
+          newBox.setAttribute('fill', '#f8f9fa'); newBox.setAttribute('stroke', '#dadce0');
+          newSub.setAttribute('fill', '#5f6368'); newSide.setAttribute('fill', '#80868b');
+
+          wOut0.setAttribute('stroke', '#cbd5e1'); wOut0.setAttribute('marker-end', 'url(#arrGray)');
+          d0Box.setAttribute('fill', '#f8f9fa'); d0Box.setAttribute('stroke', '#dadce0'); d0Txt.setAttribute('fill', '#80868b');
+
+          wOut1.setAttribute('stroke', '#cbd5e1'); wOut1.setAttribute('marker-end', 'url(#arrGray)');
+          d1Box.setAttribute('fill', '#f8f9fa'); d1Box.setAttribute('stroke', '#dadce0'); d1Txt.setAttribute('fill', '#80868b');
+        } else if (prog < 0.66) {
+          holdPill.setAttribute('fill', '#fef7e0'); holdPill.setAttribute('stroke', '#f59e0b');
+          holdTxt.textContent = 's_ready = 0 · 1 cyc'; holdTxt.setAttribute('fill', '#b45309');
+
+          wTop.setAttribute('stroke', '#1a73e8'); wTop.setAttribute('marker-end', 'url(#arrBlue)');
+          wBot.setAttribute('stroke', '#f59e0b'); wBot.setAttribute('marker-end', 'url(#arrAmber)');
+
+          delBox.setAttribute('fill', '#e8f0fe'); delBox.setAttribute('stroke', '#1a73e8');
+          delSub.setAttribute('fill', '#174ea6'); delSide.setAttribute('fill', '#1a73e8');
+
+          wSide.setAttribute('stroke', '#f59e0b'); wSide.setAttribute('marker-end', 'url(#arrAmber)');
+          sidePill.setAttribute('fill', '#fef7e0'); sidePill.setAttribute('stroke', '#f59e0b');
+          sideTxt.setAttribute('fill', '#b45309');
+
+          newBox.setAttribute('fill', '#fef7e0'); newBox.setAttribute('stroke', '#f59e0b');
+          newSub.setAttribute('fill', '#b45309'); newSide.setAttribute('fill', '#b45309');
+
+          wOut0.setAttribute('stroke', '#1a73e8'); wOut0.setAttribute('marker-end', 'url(#arrBlue)');
+          d0Box.setAttribute('fill', '#e8f0fe'); d0Box.setAttribute('stroke', '#1a73e8'); d0Txt.setAttribute('fill', '#174ea6');
+
+          wOut1.setAttribute('stroke', '#cbd5e1'); wOut1.setAttribute('marker-end', 'url(#arrGray)');
+          d1Box.setAttribute('fill', '#f8f9fa'); d1Box.setAttribute('stroke', '#dadce0'); d1Txt.setAttribute('fill', '#80868b');
+        } else {
+          holdPill.setAttribute('fill', '#ffffff'); holdPill.setAttribute('stroke', '#1a73e8');
+          holdTxt.textContent = 's_ready = 1 · Done'; holdTxt.setAttribute('fill', '#174ea6');
+
+          wTop.setAttribute('stroke', '#1a73e8'); wTop.setAttribute('marker-end', 'url(#arrBlue)');
+          wBot.setAttribute('stroke', '#1e8e3e'); wBot.setAttribute('marker-end', 'url(#arrGreen)');
+
+          delBox.setAttribute('fill', '#e8f0fe'); delBox.setAttribute('stroke', '#1a73e8');
+          delSub.setAttribute('fill', '#174ea6'); delSide.setAttribute('fill', '#1a73e8');
+
+          wSide.setAttribute('stroke', '#1e8e3e'); wSide.setAttribute('marker-end', 'url(#arrGreen)');
+          sidePill.setAttribute('fill', '#e6f4ea'); sidePill.setAttribute('stroke', '#1e8e3e');
+          sideTxt.setAttribute('fill', '#137333');
+
+          newBox.setAttribute('fill', '#e6f4ea'); newBox.setAttribute('stroke', '#1e8e3e');
+          newSub.setAttribute('fill', '#137333'); newSide.setAttribute('fill', '#1e8e3e');
+
+          wOut0.setAttribute('stroke', '#1a73e8'); wOut0.setAttribute('marker-end', 'url(#arrBlue)');
+          d0Box.setAttribute('fill', '#e8f0fe'); d0Box.setAttribute('stroke', '#1a73e8'); d0Txt.setAttribute('fill', '#174ea6');
+
+          wOut1.setAttribute('stroke', '#1e8e3e'); wOut1.setAttribute('marker-end', 'url(#arrGreen)');
+          d1Box.setAttribute('fill', '#e6f4ea'); d1Box.setAttribute('stroke', '#1e8e3e'); d1Txt.setAttribute('fill', '#137333');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
