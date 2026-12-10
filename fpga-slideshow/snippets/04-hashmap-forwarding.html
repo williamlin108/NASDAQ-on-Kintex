@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hashmap 5-Deep Hazard Bypass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Six-stage UltraRAM hashmap pipeline resolving a three-operation same-row burst via S5-to-S4 and history-to-S3 forwarding paths with zero stalls">
+    <defs>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TOP BRACKET: 3-CYCLE ULTRARAM READ (S1..S3) ==================== -->
+    <path d="M 188 126 V 112 H 560 V 126" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+    <text x="374" y="98" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">UltraRAM Read · 3 cyc</text>
+
+    <!-- ==================== 6 PIPELINE STAGE SLOTS (S0..S5, y=140..248, 56px L/R margins) ==================== -->
+    <g stroke="#cbd5e1" stroke-width="2">
+      <line x1="164" y1="194" x2="188" y2="194" />
+      <line x1="296" y1="194" x2="320" y2="194" />
+      <line x1="428" y1="194" x2="452" y2="194" />
+      <line x1="560" y1="194" x2="584" y2="194" />
+      <line x1="692" y1="194" x2="716" y2="194" />
+    </g>
+
+    <g id="stageBoxes">
+      <rect id="st0" x="56"  y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="st1" x="188" y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="st2" x="320" y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="st3" x="452" y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="st4" x="584" y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="st5" x="716" y="140" width="108" height="108" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    </g>
+
+    <!-- Stage Titles -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" text-anchor="middle">
+      <text x="110" y="164">S0</text>
+      <text x="242" y="164">S1</text>
+      <text x="374" y="164">S2</text>
+      <text x="506" y="164">S3</text>
+      <text x="638" y="164">S4</text>
+      <text x="770" y="164">S5</text>
+    </g>
+    <g font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="600" fill="#202124" text-anchor="middle" letter-spacing="0.2">
+      <text x="110" y="234">Issue</text>
+      <text x="242" y="234">RAM 1</text>
+      <text x="374" y="234">RAM 2</text>
+      <text x="506" y="234">Compare</text>
+      <text x="638" y="234">Modify</text>
+      <text x="770" y="234">Write</text>
+    </g>
+
+    <!-- ==================== 3-OP SAME-ROW BURST TOKENS ==================== -->
+    <!-- Token 0: Add #9 -->
+    <g id="tok0" transform="translate(110, 197)" opacity="1">
+      <rect x="-38" y="-17" width="76" height="34" rx="6" fill="#1a73e8" id="tok0Rect" />
+      <text x="0" y="4.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Add #9</text>
+    </g>
+
+    <!-- Token 1: Exec #9 (1 cycle behind Add #9) -->
+    <g id="tok1" transform="translate(110, 197)" opacity="0">
+      <rect x="-38" y="-17" width="76" height="34" rx="6" fill="#5f6368" id="tok1Rect" />
+      <text x="0" y="4.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Exec #9</text>
+    </g>
+
+    <!-- Token 2: Del #9 (2 cycles behind Add #9) -->
+    <g id="tok2" transform="translate(110, 197)" opacity="0">
+      <rect x="-38" y="-17" width="76" height="34" rx="6" fill="#5f6368" id="tok2Rect" />
+      <text x="0" y="4.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Del #9</text>
+    </g>
+
+    <!-- ==================== DUAL BYPASS ARCS (100% opaque masks, identical arrowheads, zero duplicate lines) ==================== -->
+    <!-- Inner Bypass: S5 -> S4 (t - 1) -->
+    <g id="bypass1Ahead">
+      <path id="b1Path" d="M 754 248 V 298 H 638 V 253" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+      <rect id="b1Pill" x="660" y="286" width="72" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="b1Txt"  x="696" y="302" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">t − 1</text>
+    </g>
+
+    <!-- Outer Bypass: S5 + History -> S3 (t - 2 .. t - 5) -->
+    <g id="bypassHistory">
+      <path id="b2Path" d="M 786 248 V 344 H 506 V 253" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+      <rect id="b2Pill" x="586" y="332" width="120" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="b2Txt"  x="646" y="348" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">t − 2 .. t − 5</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var CENTERS = [110, 242, 374, 506, 638, 770];
+      var tok0 = document.getElementById('tok0');
+      var tok1 = document.getElementById('tok1');
+      var tok2 = document.getElementById('tok2');
+      var tok1Rect = document.getElementById('tok1Rect');
+      var tok2Rect = document.getElementById('tok2Rect');
+
+      var b1Path = document.getElementById('b1Path');
+      var b1Pill = document.getElementById('b1Pill');
+      var b1Txt  = document.getElementById('b1Txt');
+      var b2Path = document.getElementById('b2Path');
+      var b2Pill = document.getElementById('b2Pill');
+      var b2Txt  = document.getElementById('b2Txt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function stageX(idx) {
+        var clamped = Math.max(0, Math.min(5, idx));
+        var i = Math.min(4, Math.floor(clamped));
+        var f = clamped - i;
+        var e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        return CENTERS[i] + (CENTERS[i + 1] - CENTERS[i]) * e;
+      }
+
+      function styleArc(active, pathEl, pillEl, txtEl) {
+        pathEl.setAttribute('stroke', active ? '#d97706' : '#cbd5e1');
+        pathEl.setAttribute('stroke-width', active ? '2.4' : '2');
+        pathEl.setAttribute('marker-end', active ? 'url(#arrAmber)' : 'url(#arrGray)');
+        pillEl.setAttribute('fill', active ? '#fef7e0' : '#ffffff');
+        pillEl.setAttribute('stroke', active ? '#f59e0b' : '#cbd5e1');
+        pillEl.setAttribute('stroke-width', active ? '1.4' : '1.3');
+        txtEl.setAttribute('fill', active ? '#b45309' : '#5f6368');
+      }
+
+      function render(prog) {
+        // Piecewise timeline t in [0 .. 5.0]:
+        // [0..0.44]: t goes 0 -> 3.0
+        // [0.44..0.56]: hold t = 3.0 (at p=0.50 mid.png, Add#9, Exec#9, Del#9 fill S3, S2, S1!)
+        // [0.56..0.86]: t goes 3.0 -> 5.0
+        // [0.86..1.00]: hold t = 5.0 (Add#9 in S5, Exec#9 in S4, Del#9 in S3 with BOTH bypasses active!)
+        var t;
+        if (prog < 0.44) {
+          t = (prog / 0.44) * 3.0;
+        } else if (prog < 0.56) {
+          t = 3.0;
+        } else if (prog < 0.86) {
+          t = 3.0 + ((prog - 0.56) / 0.30) * 2.0;
+        } else {
+          t = 5.0;
+        }
+
+        // Token 0: Add #9 at t
+        tok0.setAttribute('transform', 'translate(' + stageX(t).toFixed(1) + ', 197)');
+        tok0.setAttribute('opacity', '1');
+
+        // Token 1: Exec #9 at t - 1
+        var t1 = t - 1.0;
+        var op1 = t1 < -0.15 ? 0 : Math.min(1, (t1 + 0.15) / 0.25);
+        tok1.setAttribute('transform', 'translate(' + stageX(t1).toFixed(1) + ', 197)');
+        tok1.setAttribute('opacity', op1.toFixed(2));
+
+        // Token 2: Del #9 at t - 2
+        var t2 = t - 2.0;
+        var op2 = t2 < -0.15 ? 0 : Math.min(1, (t2 + 0.15) / 0.25);
+        tok2.setAttribute('transform', 'translate(' + stageX(t2).toFixed(1) + ', 197)');
+        tok2.setAttribute('opacity', op2.toFixed(2));
+
+        // When Add #9 reaches S5 (t >= 4.75), BOTH t-1 (into Exec #9 at S4) and t-2..t-5 (into Del #9 at S3) fire!
+        var bypassOn = t >= 4.75;
+        styleArc(bypassOn, b1Path, b1Pill, b1Txt);
+        styleArc(bypassOn, b2Path, b2Pill, b2Txt);
+
+        tok1Rect.setAttribute('fill', prog >= 0.92 ? '#1e8e3e' : (bypassOn ? '#d97706' : '#5f6368'));
+        tok2Rect.setAttribute('fill', prog >= 0.92 ? '#1e8e3e' : (bypassOn ? '#d97706' : '#5f6368'));
+
+        for (var s = 0; s < 6; s++) {
+          var box = document.getElementById('st' + s);
+          var occupied = (Math.abs(t - s) < 0.42) ||
+                         (op1 > 0.3 && Math.abs(t1 - s) < 0.42) ||
+                         (op2 > 0.3 && Math.abs(t2 - s) < 0.42);
+          if (bypassOn && (s === 3 || s === 4 || s === 5)) {
+            box.setAttribute('stroke', prog >= 0.92 && s < 5 ? '#1e8e3e' : '#d97706');
+            box.setAttribute('fill', prog >= 0.92 && s < 5 ? '#e6f4ea' : '#fef7e0');
+          } else if (occupied) {
+            box.setAttribute('stroke', '#1a73e8');
+            box.setAttribute('fill', '#e8f0fe');
+          } else {
+            box.setAttribute('stroke', '#dadce0');
+            box.setAttribute('fill', '#f8f9fa');
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ack Race &amp; Queue Position</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Dual 10G race between public ITCH Add on SFP 1 and private OUCH Ack on SFP 2, resolving via an orthogonal claim bus into Before, Ours, and After queue partitions">
+    <defs>
+      <marker id="arSlate" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+      <marker id="arAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="railTip" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TOP: DUAL 10G STREAM RACE (SFP 1 vs SFP 2, 76px top margin) ==================== -->
+    <text x="154" y="110" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="700" fill="#202124">SFP 1 · ITCH</text>
+    <text x="154" y="182" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="700" fill="#202124">SFP 2 · OUCH</text>
+
+    <!-- Two parallel network rails terminating cleanly 4px before Queue box (x=172..690) -->
+    <line x1="172" y1="104" x2="690" y2="104" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" marker-end="url(#railTip)" />
+    <line x1="172" y1="176" x2="690" y2="176" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" marker-end="url(#railTip)" />
+
+    <!-- Right Receiver Box: Queue (x=696..824, y=76..204) -->
+    <rect id="qpBox" x="696" y="76" width="128" height="128" rx="12" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="760" y="136" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="700" fill="#202124">Queue</text>
+    <text x="760" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368" id="qpSub">in_flight</text>
+
+    <!-- Racing Packet 1 (SFP 1): Add #902 (100% opaque in every state, stops at x=634 with 18px clearance!) -->
+    <g id="pktItch" transform="translate(216, 104)">
+      <rect id="itchRect" x="-44" y="-18" width="88" height="36" rx="6" fill="#1e8e3e" stroke="#1e8e3e" stroke-width="1.5" />
+      <text id="itchTxt"  x="0" y="5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Add #902</text>
+    </g>
+
+    <!-- Racing Packet 2 (SFP 2): Ack #902 (100% opaque in every state, stops at x=634 with 18px clearance!) -->
+    <g id="pktOuch" transform="translate(216, 176)">
+      <rect id="ouchRect" x="-44" y="-18" width="88" height="36" rx="6" fill="#1a73e8" stroke="#1a73e8" stroke-width="1.5" />
+      <text id="ouchTxt"  x="0" y="5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#ffffff">Ack #902</text>
+    </g>
+
+    <!-- ==================== ORTHOGONAL FORKED CLAIM & PARTITION BUS ==================== -->
+    <!-- Connects Queue (760, 204) cleanly into BOTH Ours (524, 268) and After (714, 268) with zero text in the lane! -->
+    <path id="busOurs"  d="M 760 204 V 236 H 524 V 263" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arSlate)" />
+    <path id="busAfter" d="M 714 236 V 263"             fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arSlate)" />
+
+    <!-- ==================== BOTTOM: PARTITIONED PRICE-LEVEL QUEUE (y=268..332) ==================== -->
+    <!-- Segment 1: BEFORE (x=172..444) -->
+    <rect id="segBefore" x="172" y="268" width="272" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.6" />
+    <text x="308" y="297" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="700" fill="#3c4043">Before</text>
+    <text x="308" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">gen &lt; G</text>
+
+    <!-- Segment 2: OURS (x=454..594, center 524) -->
+    <rect id="segOurs" x="454" y="268" width="140" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.8" />
+    <text id="txtOurs1" x="524" y="297" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="700" fill="#5f6368">Ours</text>
+    <text id="txtOurs2" x="524" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">#902</text>
+
+    <!-- Segment 3: AFTER (x=604..824, center 714) -->
+    <rect id="segAfter" x="604" y="268" width="220" height="64" rx="8" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.6" />
+    <text id="txtAfter1" x="714" y="297" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="700" fill="#5f6368">After</text>
+    <text id="txtAfter2" x="714" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">gen == G</text>
+
+    <!-- Queue Direction Scale Labels Cleanly BELOW the Bar (y=356 -> 74px bottom margin, zero line collisions!) -->
+    <text x="172" y="356" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#5f6368">Front of Queue</text>
+    <text x="824" y="356" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#5f6368">Back of Queue</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var pktItch = document.getElementById('pktItch');
+      var itchRect = document.getElementById('itchRect');
+      var itchTxt = document.getElementById('itchTxt');
+
+      var pktOuch = document.getElementById('pktOuch');
+      var ouchRect = document.getElementById('ouchRect');
+      var ouchTxt = document.getElementById('ouchTxt');
+
+      var qpBox = document.getElementById('qpBox');
+      var qpSub = document.getElementById('qpSub');
+      var busOurs = document.getElementById('busOurs');
+      var busAfter = document.getElementById('busAfter');
+
+      var segBefore = document.getElementById('segBefore');
+      var segOurs = document.getElementById('segOurs');
+      var segAfter = document.getElementById('segAfter');
+      var txtOurs1 = document.getElementById('txtOurs1');
+      var txtOurs2 = document.getElementById('txtOurs2');
+      var txtAfter1 = document.getElementById('txtAfter1');
+      var txtAfter2 = document.getElementById('txtAfter2');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+      function render(prog) {
+        // ITCH Add #902 arrives early at prog = 0.44 (x: 216 -> 634, stopping 18px clear of qpBox at 696!)
+        var pItch = clamp01(prog / 0.44);
+        var xItch = 216 + pItch * 418;
+        pktItch.setAttribute('transform', 'translate(' + xItch.toFixed(1) + ', 104)');
+
+        var itchArrived = prog >= 0.44;
+        itchRect.setAttribute('fill', itchArrived ? '#e6f4ea' : '#1e8e3e');
+        itchRect.setAttribute('stroke', '#1e8e3e');
+        itchTxt.setAttribute('fill', itchArrived ? '#137333' : '#ffffff');
+
+        // OUCH Ack #902 trails behind (prog: 0.10 -> 0.80, x: 216 -> 634)
+        var pOuch = clamp01((prog - 0.10) / 0.70);
+        var xOuch = 216 + pOuch * 418;
+        pktOuch.setAttribute('transform', 'translate(' + xOuch.toFixed(1) + ', 176)');
+
+        var claimed = prog >= 0.80;
+        ouchRect.setAttribute('fill', claimed ? '#e8f0fe' : '#1a73e8');
+        ouchRect.setAttribute('stroke', '#1a73e8');
+        ouchTxt.setAttribute('fill', claimed ? '#174ea6' : '#ffffff');
+
+        if (claimed) {
+          qpBox.setAttribute('fill', '#e6f4ea');
+          qpBox.setAttribute('stroke', '#1e8e3e');
+          qpSub.textContent = 'claimed';
+          qpSub.setAttribute('fill', '#1e8e3e');
+
+          busOurs.setAttribute('stroke', '#1a73e8');
+          busOurs.setAttribute('marker-end', 'url(#arBlue)');
+          busAfter.setAttribute('stroke', '#1e8e3e');
+          busAfter.setAttribute('marker-end', 'url(#arGreen)');
+
+          segBefore.setAttribute('fill', '#e8eaed');
+          segBefore.setAttribute('stroke', '#94a3b8');
+
+          segOurs.setAttribute('fill', '#1a73e8');
+          segOurs.setAttribute('stroke', '#1a73e8');
+          txtOurs1.setAttribute('fill', '#ffffff');
+          txtOurs2.setAttribute('fill', '#d2e3fc');
+
+          segAfter.setAttribute('fill', '#e6f4ea');
+          segAfter.setAttribute('stroke', '#1e8e3e');
+          txtAfter1.setAttribute('fill', '#137333');
+          txtAfter2.setAttribute('fill', '#1e8e3e');
+        } else if (itchArrived) {
+          qpBox.setAttribute('fill', '#fef7e0');
+          qpBox.setAttribute('stroke', '#f9ab00');
+          qpSub.textContent = 'buffered';
+          qpSub.setAttribute('fill', '#b45309');
+
+          busOurs.setAttribute('stroke', '#d97706');
+          busOurs.setAttribute('marker-end', 'url(#arAmber)');
+          busAfter.setAttribute('stroke', '#cbd5e1');
+          busAfter.setAttribute('marker-end', 'url(#arSlate)');
+
+          segBefore.setAttribute('fill', '#f1f3f4');
+          segBefore.setAttribute('stroke', '#dadce0');
+          segOurs.setAttribute('fill', '#fef7e0');
+          segOurs.setAttribute('stroke', '#f9ab00');
+          txtOurs1.setAttribute('fill', '#b45309');
+          txtOurs2.setAttribute('fill', '#b45309');
+          segAfter.setAttribute('fill', '#f1f3f4');
+          segAfter.setAttribute('stroke', '#dadce0');
+          txtAfter1.setAttribute('fill', '#5f6368');
+          txtAfter2.setAttribute('fill', '#5f6368');
+        } else {
+          qpBox.setAttribute('fill', '#f8f9fa');
+          qpBox.setAttribute('stroke', '#cbd5e1');
+          qpSub.textContent = 'in_flight';
+          qpSub.setAttribute('fill', '#5f6368');
+
+          busOurs.setAttribute('stroke', '#cbd5e1');
+          busOurs.setAttribute('marker-end', 'url(#arSlate)');
+          busAfter.setAttribute('stroke', '#cbd5e1');
+          busAfter.setAttribute('marker-end', 'url(#arSlate)');
+
+          segBefore.setAttribute('fill', '#f1f3f4');
+          segBefore.setAttribute('stroke', '#dadce0');
+          segOurs.setAttribute('fill', '#f1f3f4');
+          segOurs.setAttribute('stroke', '#dadce0');
+          txtOurs1.setAttribute('fill', '#5f6368');
+          txtOurs2.setAttribute('fill', '#5f6368');
+          segAfter.setAttribute('fill', '#f1f3f4');
+          segAfter.setAttribute('stroke', '#dadce0');
+          txtAfter1.setAttribute('fill', '#5f6368');
+          txtAfter2.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3800);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
