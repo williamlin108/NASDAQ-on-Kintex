@@ -61,7 +61,7 @@ lists all options; the important ones:
 | `--trade` | off | Send TRADE on after starting |
 | `--ctl PATH` | | Service mode: the dashboard drives it over this socket |
 | `--save-filtered PATH` | | Also write the filtered records (load them next time in a moment) |
-| `--max-msgs N` | `1` | ITCH messages per packet (up to 64). Whatever N is, a packet never holds more than 12 messages the FPGA keeps (S, R, our stock's; `REPLAY_FPGA_KEEP_MAX`), the most it takes without overrunning; other stocks' messages are dropped by the FPGA first and do not count |
+| `--max-msgs N` | `64` | Most ITCH messages per packet. A packet carries the records already due when it leaves: one when the feed is quiet, many in a burst, as on the real feed (and always full at `--speed 0`). `1` sends one per packet. Whatever N is, a packet never holds more than 12 messages the FPGA keeps (S, R, our stock's; `REPLAY_FPGA_KEEP_MAX`), the most it takes without overrunning; other stocks' messages are dropped by the FPGA first and do not count |
 | `--drain-us N` | `20` | Gap between an injected message and its OUCH answer |
 | `--port-itch N` / `--port-ouch N` | `0` / `1` | Which DPDK port is cabled to SFP 1 / SFP 2 |
 | `--host-ip`, `--fpga-ip`, `--fpga-mac` | `192.168.10.1`, `.2`, `02:00:00:4b:55:33` | Addresses |
@@ -91,13 +91,15 @@ file, even with `--start-at` (the loader keeps every `R`).
 
 ## Status (2026-12-10)
 
-- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 125 checks.
+- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 132 checks.
 - `--no-filter` and `--start-at` are unit-tested (loader and control API) but not yet run
   end to end against the virtual FPGA.
 - **End to end with the virtual FPGA** (`fpga/sim/vfpga`, through `net_af_packet`): the
-  whole bundled QQQ day, `--speed 0 --max-pps 10000 --open-at 11:30 --trade`, ran with no
-  fault: 2727 orders, 937 fills, 1790 cancels, 223751 telemetry frames, ending LONG 100 like
-  the FPGA's own system testbench.
+  whole bundled QQQ day, packed (the default, 12 per packet) with `--speed 0 --max-pps 1000
+  --open-at 11:30 --trade`, ran with no fault: 3111 orders, 773 fills, 2338 cancels, ending
+  LONG 100 like the FPGA's own system testbench. With `--max-msgs 1 --max-pps 10000`: 2788
+  orders, 947 fills, no fault. The virtual FPGA handles about 10,000 messages/s; faster and
+  it falls behind the host's exchange (see `docs/protocol.md`).
 - **Not yet run on the ConnectX-4 Lx and the board.** See [BRINGUP.md](../../../docs/BRINGUP.md).
 - The latency printed ("last ITCH packet -> OUCH") is measured from the last ITCH packet
   sent, not from the message that triggered the order; with the virtual FPGA it is

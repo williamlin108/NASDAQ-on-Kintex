@@ -42,8 +42,10 @@ MAC and IP above. FPGA defaults are parameters of `fpga/rtl/main.sv` (`FPGA_MAC`
 
 Standard MoldUDP64 (`master-prompt/moldudp64.pdf`): 20-byte header (Session 10, Sequence
 Number 8, Message Count 2), then for each message a 2-byte length and the ITCH 5.0 message.
-The FPGA checks that sequence numbers are contiguous. `itch-replay` sends one message per
-packet by default (`--max-msgs N` packs more).
+The FPGA checks that sequence numbers are contiguous. Like the real feed, `itch-replay` packs
+into each packet the messages already due when it leaves: one when the stock is quiet, many in
+a burst, up to `--max-msgs` (default 64) and about 1,400 bytes. `--max-msgs 1` sends one
+message per packet.
 
 The FPGA tracks one stock, set at build time (`SYMBOL`, `OPEN_PRICE` in `main.sv`). By
 default the host filters the day's file to that stock and also sends every `S` (system event)
@@ -157,13 +159,19 @@ module's ack timeout (`FC_ACK_TIMEOUT`).
   `--drain-us` (default 20 µs) after the injected message.
 - **Wait after RESET.** The FPGA clears its order table for 16,384 cycles (105 µs). ITCH that
   arrives meanwhile overruns (`FC_OVERRUN`). itch-replay waits 50 ms.
-- **No input FIFO on SFP 1.** Dense multi-message MoldUDP64 packets of our stock at line
-  rate can overrun: the FPGA's limit is 12 kept messages (S, R and our stock's) per packet,
-  even back to back; other stocks' messages are dropped first and do not count. itch-replay
-  enforces it: whatever `--max-msgs` says (1 by default, up to 64), it starts a new packet
-  before a 13th kept message (`REPLAY_FPGA_KEEP_MAX` in `replay.h`). `--max-pps` caps the
-  packet rate (the virtual FPGA needs 10,000 or less). An overrun latches `FC_OVERRUN`:
-  trading stops and the book freezes until RESET.
+- **At most 12 kept messages per packet.** The FPGA's input FIFO (`msg_fifo`, 4 KB) absorbs
+  the tracker's stalls, but `udp_mold_parser` re-aligns every message to an 8-byte word,
+  which leaves a few bytes of backlog per short message in its 128-byte queue. 12 messages
+  the FPGA keeps (S, R and our stock's) per packet never overrun, even back to back at line
+  rate; other stocks' messages are dropped first and do not count. itch-replay enforces it:
+  whatever `--max-msgs` says (64 by default), it starts a new packet before a 13th kept
+  message (`REPLAY_FPGA_KEEP_MAX` in `replay.h`). An overrun latches `FC_OVERRUN`: trading
+  stops and the book freezes until RESET.
+- **The virtual FPGA is slow.** It simulates about 0.75 M cycles/s, roughly 10,000 ITCH
+  messages per second. Cap the packet rate to match: `--max-pps 1000` with packing (up to 12
+  of ours per packet), `--max-pps 10000` with `--max-msgs 1`. The host does not wait for
+  the FPGA, so if it runs ahead its exchange answers orders against a market that has moved
+  on, which can cross the book (`FC_CROSSED`). The board runs at line rate and needs no cap.
 - **Opening cross.** The trading window opens only on an ITCH `Q` with cross type `O` for the
   stock. Nasdaq TotalView files have it; BX files (like the bundled QQQ file) do not, so
   itch-replay can inject one with `--open-at HH:MM`.

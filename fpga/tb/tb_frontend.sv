@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 /*
- * tb_frontend: XGMII frames through eth_rx_mac -> udp_mold_parser -> tracker_core.
+ * tb_frontend: XGMII frames through eth_rx_mac -> udp_mold_parser -> msg_fifo -> tracker_core.
  *
  * The testbench builds Ethernet / IPv4 (0x45, protocol 17) / UDP (dst port 12345) /
  * MoldUDP64 frames carrying ITCH messages, appends the IEEE 802.3 FCS (CRC-32 computed by a
@@ -34,6 +34,7 @@ module tb_frontend;
   localparam logic [15:0] LOC        = 16'd13;
   localparam logic [15:0] OTHER_LOC  = 16'd7;
   localparam int          MIN_IDLES  = 64;
+  int                     idle_syms  = MIN_IDLES;  // idle bytes before each frame
   localparam int          B0         = 505;  // best bid level index
   localparam longint      MAX_CYCLES = 64'd200_000;
 
@@ -49,6 +50,9 @@ module tb_frontend;
   logic [7:0]  mac_tkeep, mold_tkeep;
   logic        mac_tlast, mac_tvalid, mac_tready;
   logic        mold_tlast, mold_tvalid, mold_tready;
+  logic [63:0] fifo_tdata;
+  logic [7:0]  fifo_tkeep;
+  logic        fifo_tlast, fifo_tvalid, fifo_tready;
   logic        mac_fault_req, mold_fault_req, ext_fault_req;
   fault_code_e mac_fault_code, mold_fault_code, ext_fault_code;
 
@@ -85,13 +89,21 @@ module tb_frontend;
       .m_tready(mold_tready), .fault_req(mold_fault_req), .fault_code(mold_fault_code)
   );
 
+  msg_fifo u_fifo (
+      .clk, .rst,
+      .s_tdata(mold_tdata), .s_tkeep(mold_tkeep), .s_tlast(mold_tlast), .s_tvalid(mold_tvalid),
+      .s_tready(mold_tready),
+      .m_tdata(fifo_tdata), .m_tkeep(fifo_tkeep), .m_tlast(fifo_tlast), .m_tvalid(fifo_tvalid),
+      .m_tready(fifo_tready)
+  );
+
   tracker_core #(
       .SYMBOL    (SYMBOL),
       .OPEN_PRICE(OPEN_PRICE)
   ) u_core (
       .clk, .rst,
-      .s_tdata(mold_tdata), .s_tkeep(mold_tkeep), .s_tlast(mold_tlast), .s_tvalid(mold_tvalid),
-      .s_tready(mold_tready),
+      .s_tdata(fifo_tdata), .s_tkeep(fifo_tkeep), .s_tlast(fifo_tlast), .s_tvalid(fifo_tvalid),
+      .s_tready(fifo_tready),
       .ext_fault_req, .ext_fault_code, .trade_enable(1'b0),
       .req, .req_valid, .evt, .evt_valid(1'b0), .log_rec, .log_valid, .fault, .fault_code,
       .dbg_bid_valid, .dbg_bid_price, .dbg_ask_valid, .dbg_ask_price, .dbg_shares_before,
@@ -106,6 +118,9 @@ module tb_frontend;
   int     n_msgs = 0;      // messages accepted by tracker_core's itch_parser (tlast beats)
   int     n_logs = 0;
   int     n_req = 0;
+  int     fifo_peak = 0;   // most beats msg_fifo held (RAM + output queue)
+  int     n_recentres = 0; // rising edges of the tracker's hold
+  bit     hold_q;
   longint cycles = 0;
   logic [47:0] ts_now = 48'd34_000_000_000_000;
   byte unsigned sym_d[$];
@@ -129,7 +144,11 @@ module tb_frontend;
   always @(posedge clk) begin
     cycles++;
     if (cycles > MAX_CYCLES) $fatal(1, "FAIL tb_frontend: timeout after %0d cycles", cycles);
-    if (!rst && mold_tvalid && mold_tready && mold_tlast) n_msgs++;
+    if (!rst && fifo_tvalid && fifo_tready && fifo_tlast) n_msgs++;
+    if (!rst && u_core.hm_hold && !hold_q) n_recentres++;
+    hold_q <= u_core.hm_hold;
+    if (!rst && 32'(u_fifo.ram_n) + 32'(u_fifo.oq_n) > fifo_peak)
+      fifo_peak = 32'(u_fifo.ram_n) + 32'(u_fifo.oq_n);
     if (!rst && log_valid) n_logs++;
     if (!rst && req_valid) n_req++;
   end
@@ -246,7 +265,7 @@ module tb_frontend;
   task automatic push_frame(input bytes_t f, input int lane);
     logic [31:0] fcs;
     fcs = fcs32(f);
-    repeat (MIN_IDLES) push_sym(8'h07, 1'b1);
+    repeat (idle_syms) push_sym(8'h07, 1'b1);
     while ((sym_d.size() & 7) != lane) push_sym(8'h07, 1'b1);
     push_sym(8'hFB, 1'b1);
     repeat (6) push_sym(8'h55, 1'b0);
@@ -274,6 +293,44 @@ module tb_frontend;
     xgmii_rxd = {8{8'h07}};
     xgmii_rxc = 8'hFF;
     repeat (200) @(negedge clk);
+  endtask
+
+  // Sends n frames of 12 messages from sequence number seq0 back to back at the minimum gap.
+  task automatic stress_packed(input logic [63:0] seq0, input int n);
+    bytes_t m[$];
+    idle_syms = 12;
+    for (int f = 0; f < n; f++) begin
+      m = {};
+      for (int k = 0; k < 6; k++) begin
+        bit buy = (k % 2 == 0);
+        // the touch jumps far every 4th frame (a window re-centre), otherwise stays put
+        int base = 100 + ((f / 4) * 173) % 700;
+        int lvl = buy ? base + k / 2 : base + 10 + k / 2;
+        int r = 5000 + f * 6 + k;
+        m.push_back(m_a(LOC, 64'(r), buy, 32'd100, px(lvl)));
+      end
+      if (f == 0) begin
+        // empty the book left by steps 1-6, so each frame's adds set the touch
+        m.push_back(m_x(64'd101, 32'd60));
+        m.push_back(m_x(64'd102, 32'd200));
+        m.push_back(m_x(64'd103, 32'd70));
+        m.push_back(m_x(64'd104, 32'd30));
+        m.push_back(m_x(64'd201, 32'd300));
+        m.push_back(m_x(64'd202, 32'd50));
+      end else begin
+        for (int k = 0; k < 6; k++) begin
+          int r = 5000 + (f - 1) * 6 + k;
+          m.push_back(m_x(64'(r), 32'd100));
+        end
+      end
+      push_frame(make_frame(seq0 + 64'(f * 12), m), 0);
+      ts_now = ts_now + 48'd10;
+    end
+    drive_all();
+    // the FIFO may still hold a backlog: let it drain before the checks
+    while (fifo_tvalid) @(negedge clk);
+    repeat (200) @(negedge clk);
+    idle_syms = MIN_IDLES;
   endtask
 
   // Sends one frame of messages starting in the given lane and lets it settle.
@@ -349,6 +406,17 @@ module tb_frontend;
     check(!fault, $sformatf("no fault before the gap (%s)", fault_code.name()));
     check(n_logs > 0, "spread log records produced");
     check_eq(n_req, 0, "no orders with trading disabled");
+
+    // 6b. Packed frames back to back at the minimum gap (as itch-replay sends them): 12 of
+    //     our messages each, adds and cancels of the previous frame's adds. Every 4th frame
+    //     the touch jumps far, so the level window re-centres (the tracker holds ~70 cycles
+    //     while a frame takes ~55). msg_fifo absorbs the stalls: no FC_OVERRUN, every
+    //     message delivered. (Without the FIFO this overruns.)
+    stress_packed(64'd12, 40);
+    check(!fault, $sformatf("no fault after packed frames (%s)", fault_code.name()));
+    check_eq(n_msgs, 10 + 40 * 12, "packed frames: every message delivered");
+    check(fifo_peak > 2, $sformatf("tracker stalls reached the FIFO's RAM (peak %0d)", fifo_peak));
+    check(n_recentres >= 8, $sformatf("the window re-centred (%0d holds)", n_recentres));
 
     // 7. Sequence gap: FC_SEQ_GAP reaches the tracker's fault latch.
     m = {};

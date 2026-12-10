@@ -302,11 +302,15 @@ module main
   assign trade_enable = vio_trade_enable || ctrl_trade_enable;
 
   // ===========================================================================
-  // Datapath: XGMII -> eth_rx_mac -> udp_mold_parser -> tracker_core
+  // Datapath: XGMII -> eth_rx_mac -> udp_mold_parser -> msg_fifo -> tracker_core
   // ===========================================================================
   logic [63:0] frm_tdata;
   logic [7:0]  frm_tkeep;
   logic        frm_tlast, frm_tvalid, frm_tready;
+
+  logic [63:0] mold_tdata;
+  logic [7:0]  mold_tkeep;
+  logic        mold_tlast, mold_tvalid, mold_tready;
 
   logic [63:0] msg_tdata;
   logic [7:0]  msg_tkeep;
@@ -342,13 +346,30 @@ module main
     .s_tlast    (frm_tlast),
     .s_tvalid   (frm_tvalid),
     .s_tready   (frm_tready),
-    .m_tdata    (msg_tdata),
-    .m_tkeep    (msg_tkeep),
-    .m_tlast    (msg_tlast),
-    .m_tvalid   (msg_tvalid),
-    .m_tready   (msg_tready),
+    .m_tdata    (mold_tdata),
+    .m_tkeep    (mold_tkeep),
+    .m_tlast    (mold_tlast),
+    .m_tvalid   (mold_tvalid),
+    .m_tready   (mold_tready),
     .fault_req  (mold_fault_req),
     .fault_code (mold_fault_code)
+  );
+
+  // Input FIFO: absorbs tracker stalls so packed MoldUDP64 packets do not overrun the
+  // parser's byte queue; passes beats straight through (no latency) when empty.
+  msg_fifo u_fifo (
+    .clk      (clk),
+    .rst      (rst),
+    .s_tdata  (mold_tdata),
+    .s_tkeep  (mold_tkeep),
+    .s_tlast  (mold_tlast),
+    .s_tvalid (mold_tvalid),
+    .s_tready (mold_tready),
+    .m_tdata  (msg_tdata),
+    .m_tkeep  (msg_tkeep),
+    .m_tlast  (msg_tlast),
+    .m_tvalid (msg_tvalid),
+    .m_tready (msg_tready)
   );
 
   // Our choice: if both front-end modules fault in the same cycle, the MAC's code wins

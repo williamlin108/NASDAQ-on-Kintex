@@ -159,7 +159,8 @@ market needs its uncompressed size in RAM, so replay a window.
 | Port `link down` | Cable/module, FPGA programmed? `SFP_x_LED` | Reseat; 10G modules only; the board needs its SFP reference clock |
 | Telemetry 0 frames | Is port 1 cabled to SFP 2? `--events` shows `ctrl` sent? | Swap cables or `--port-itch 1 --port-ouch 0`; check `--fpga-mac`/`--fpga-ip` |
 | Fault `SEQ_GAP` | MoldUDP64 sequence skipped | Packets dropped on SFP 1: lower `--max-pps`, check TX failures in the summary |
-| Fault `OVERRUN` | ITCH arrived during the hashmap reset sweep or too fast | Keep the 50 ms after RESET (do not use `--no-reset` mid-run); `--max-msgs 1` |
+| Fault `OVERRUN` | ITCH arrived during the hashmap reset sweep or too fast | Keep the 50 ms after RESET (do not use `--no-reset` mid-run). Packing cannot cause it (itch-replay caps a packet at 12 kept messages and `msg_fifo` absorbs tracker stalls); if it happens anyway, try `--max-msgs 1` and record it here |
+| Packed replay on the virtual FPGA: few orders, or `FC_CROSSED` mid-day | The virtual FPGA (~10,000 messages/s) fell behind the host, whose exchange then answers against a later market | `--max-pps 1000` with packing (`scripts/demo-virtual.sh` default), or `--max-msgs 1 --max-pps 10000` |
 | Fault `ACK_TIMEOUT` / `CLAIM_TIMEOUT` | Host answered later than 640 µs | Host too slow or exchange off (`--no-exchange`); keep one core free, use `--speed` lower |
 | Fault `HASH_FULL` | Too many live orders | Only replay one ticker's filtered file |
 | Faults `CROSSED` / `EMPTY_SIDE` / `NEGATIVE` | Book inconsistent with the stream | Wrong ticker (locate) or a file not filtered from the start of day |

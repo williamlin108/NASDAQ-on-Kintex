@@ -18,8 +18,9 @@ SOCK="/tmp/itch-replay-virtual.sock"
 FILE="$REPO/fpga/tb/data/20191230_QQQ.itch"
 PORT=8080
 MODE=gui
-# vfpga simulates ~0.9 M cycles/s, so cap the packet rate; BX has no opening cross
-APP_ARGS=(--ticker QQQ --speed 0 --max-pps 10000 --open-at 11:30)
+# vfpga simulates ~0.75 M cycles/s, about 10,000 ITCH messages/s: packets carry up to 12 of
+# ours, so cap them at 1,000/s (with --max-msgs 1 use 10000); BX has no opening cross
+APP_ARGS=(--ticker QQQ --speed 0 --max-pps 1000 --open-at 11:30)
 CHILD=""   # background processes to stop on exit (global: the EXIT trap runs after functions return)
 
 # Print an error and exit.

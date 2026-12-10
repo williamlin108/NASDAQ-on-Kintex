@@ -35,15 +35,15 @@ details the handoff leaves open (port names, widths, cycle timing).
 ## Datapath
 
 ```
-XGMII -> eth_rx_mac -> udp_mold_parser -> itch_parser -> order_hashmap -> deltas -> level_book
-                                                 |              (contains        -> queue_position
-                                                 |               delay_align)
-                                                 +-> volume_tracker  (snoops msg fire)
-                                                 +-> decision        (snoops msg fire: Q, H, S, ts)
+XGMII -> eth_rx_mac -> udp_mold_parser -> msg_fifo -> itch_parser -> order_hashmap -> deltas -> level_book
+                                                             |              (contains        -> queue_position
+                                                             |               delay_align)
+                                                             +-> volume_tracker  (snoops msg fire)
+                                                             +-> decision        (snoops msg fire: Q, H, S, ts)
 ```
 
-`eth_rx_mac` and `udp_mold_parser` form the front end used in hardware. `tracker_core`
-starts at `itch_parser`, so the testbench replay can feed messages straight in.
+`eth_rx_mac`, `udp_mold_parser` and `msg_fifo` form the front end used in hardware.
+`tracker_core` starts at `itch_parser`, so the testbench replay can feed messages straight in.
 
 ## Stalls (`hold`)
 
@@ -100,6 +100,21 @@ if it is dropped, and the output side waits (at most one cycle) before starting 
 undecided record. Dropped messages cost only their input beats, so a whole-market feed does
 not back up the queue. A record length below 12 turns the filter off for the rest of the
 packet. Bytes after the last record (Ethernet padding) are not queued.
+
+### msg_fifo
+```
+parameter int DEPTH = 512                                       // beats of block RAM (4 KB)
+input  s_tdata, s_tkeep, s_tlast, s_tvalid, output s_tready     // from udp_mold_parser
+output m_tdata, m_tkeep, m_tlast, m_tvalid, input m_tready      // to tracker_core
+```
+First-word fall-through FIFO with a bypass: when empty, a beat passes from `s_*` to `m_*`
+in the same cycle (no added latency). Beats that cannot go out wait in a two-entry output
+queue, then in block RAM, and drain at one beat per cycle. `s_tready` is `!full` from a
+register, independent of `m_tready`, so the tracker's ready path no longer reaches
+`udp_mold_parser`'s byte queue. `tkeep` is stored as a 3-bit count (the parser's beats keep
+bytes 0..n-1), so a beat is 68 bits and 512 beats fit one RAMB36. It absorbs the tracker's
+stalls (a level-window re-centre holds about 70 cycles), so packed MoldUDP64 packets do not
+overrun the front end.
 
 ### itch_parser
 ```

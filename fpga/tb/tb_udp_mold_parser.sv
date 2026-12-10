@@ -433,6 +433,33 @@ module tb_udp_mold_parser;
     drain();
   endtask
 
+  // Our R at every byte offset of a packed frame (after a reset each time, so the locate is
+  // learnt again), our messages straight after it: they must all come out.
+  task automatic r_alignment();
+    bytes_t msgs[$];
+    for (int odd = 0; odd < 2; odd++) begin
+      for (int n = 0; n < 8; n++) begin
+        drain();
+        rst = 1'b1;
+        repeat (3) @(negedge clk);
+        rst = 1'b0;
+        m_locked = 1'b0;
+        @(negedge clk);
+        msgs.delete();
+        if (odd == 1) msgs.push_back(make_other("D", 19));   // 21 bytes: odd offsets
+        for (int j = 0; j < n; j++) msgs.push_back(make_msg("S", 12));
+        msgs.push_back(make_r(SYMBOL, OUR_LOC));
+        msgs.push_back(make_msg("A", 36));
+        msgs.push_back(make_msg("D", 19));
+        msgs.push_back(make_other("D", 19));
+        msgs.push_back(make_msg("E", 31));
+        send_good(msgs, 0);
+        drain();
+        check(m_locked, "model did not lock");
+      end
+    end
+  endtask
+
   // Whole-market line rate: full frames of 64 short messages, 1 in 8 ours, no overrun.
   task automatic whole_market();
     bytes_t msgs[$];
@@ -473,6 +500,7 @@ module tb_udp_mold_parser;
     line_rate_test();
     mixed();
     whole_market();
+    r_alignment();
     check(fault_count == 0, "fault during in-sequence traffic");
     gap();
     if (fails == 0) begin

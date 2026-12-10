@@ -69,7 +69,8 @@ void replay_default_cfg(struct replay_cfg *cfg)
 	cfg->host_ouch.ip = 0xC0A80A01U;
 	snprintf(cfg->ticker, sizeof(cfg->ticker), "QQQ");
 	memcpy(cfg->session, "KINTEX0001", MOLD_SESSION_LEN);
-	cfg->max_msgs = 1;
+	/* pack whatever is due when a packet leaves, like the real feed (capped by REPLAY_FPGA_KEEP_MAX) */
+	cfg->max_msgs = 64;
 	cfg->speed = 1.0;
 	cfg->drain_ns = 20000;
 	cfg->exchange_on = true;

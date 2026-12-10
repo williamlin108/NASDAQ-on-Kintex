@@ -84,26 +84,28 @@ def main():
     box(R, 48, RW, 48, "SFP 2: 10GBASE-R PCS/PMA", ["xxv_ethernet_0 ch 1, to host port 1"], center=True)
     arrow([(cx, 96), (cx, 114)], "`xgmii_rxd/rxc`", cx + 8, 110)
 
-    # front end: three stages side by side inside one box
+    # front end: four stages side by side inside one box (widths fit their text)
     fy = 116
     fe = [
-        ("eth_rx_mac", ["XGMII → frames, no frame buffer:", "holds 1 word to strip the FCS",
-                        "CRC-32 residue check", "`→ FC_BAD_CRC"]),
-        ("udp_mold_parser", ["fixed-offset header (8 words)", "`pre-filter: S, R, our locate",
-                             "(locate ← R(SYMBOL)), others", "dropped before the queue",
-                             "byte queue: 128 B shift-", "register FIFO, 1 msg per tlast",
-                             "`seq ≠ expected → FC_SEQ_GAP"]),
-        ("itch_parser", ["decodes fields into itch_msg_t", "`our_locate ← R(SYMBOL)",
-                         "other stocks dropped", "(second check)", "`→ s_msg (itch_msg_t)"]),
+        ("eth_rx_mac", 140, "logic", ["XGMII → frames, no", "frame buffer: holds", "1 word to strip FCS",
+                                      "CRC-32 residue check", "`→ FC_BAD_CRC"]),
+        ("udp_mold_parser", 178, "logic", ["8-word fixed header", "`pre-filter: S, R, ours",
+                                            "(locate ← R(SYMBOL));", "other stocks dropped",
+                                            "byte queue: 128 B shift-", "register, 1 msg per tlast",
+                                            "`seq≠expected→FC_SEQ_GAP"]),
+        ("msg_fifo", 100, "ram", ["FIFO, 4 KB", "block RAM", "bypass when", "empty: 0 cycles",
+                                  "absorbs tracker", "stalls"]),
+        ("itch_parser", 148, "logic", ["decodes fields into", "itch_msg_t", "`our_locate←R(SYMBOL)",
+                                       "other stocks dropped", "(second check)", "`→ s_msg"]),
     ]
-    fw = (C + CW - L - 20 - 2 * 8) / 3
-    fh = max(box_h(lines) for _, lines in fe)
+    fh = max(box_h(lines) for _, _, _, lines in fe)
     box(L, fy, C + CW - L, fh + 40, "Front end (SFP 1)")
-    for i, (name, lines) in enumerate(fe):
-        x = L + 10 + i * (fw + 8)
-        box(x, fy + 30, fw, fh, name, lines)
+    x = L + 10
+    for i, (name, w, kind, lines) in enumerate(fe):
+        box(x, fy + 30, w, fh, name, lines, kind=kind)
         if i:
             arrow([(x - 8, fy + 30 + fh / 2), (x - 1, fy + 30 + fh / 2)])
+        x += w + 8
     fe_bot = fy + fh + 40
     arrow([(L + LW / 2, fe_bot), (L + LW / 2, fe_bot + 26)])
     arrow([(cx, fe_bot), (cx, fe_bot + 26)], "`s_msg (itch_msg_t), valid/ready", cx + 8, fe_bot + 18)

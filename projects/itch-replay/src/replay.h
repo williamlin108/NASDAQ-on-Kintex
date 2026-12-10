@@ -19,10 +19,11 @@
 #define REPLAY_PORT_OUCH	1
 #define REPLAY_MAX_REPLIES	16U
 /*
- * At most this many messages the FPGA keeps (S, R, our stock) go in one packet. Each kept
- * message can leave a few bytes of backlog in udp_mold_parser's 128-byte queue; 12 is the
- * most that never overruns, even for back-to-back packets of H messages at line rate
- * (tb_udp_mold_parser line_rate_test; 14 overrun). Other stocks' messages do not count.
+ * At most this many messages the FPGA keeps (S, R, our stock) go in one packet. Re-aligning
+ * each kept message can leave a few bytes of backlog in udp_mold_parser's 128-byte queue;
+ * 12 is the most that never overruns, even for back-to-back packets of H messages at line
+ * rate (tb_udp_mold_parser line_rate_test; 14 overrun). msg_fifo behind the parser absorbs
+ * the tracker's stalls, so this is the only per-packet limit. Other stocks do not count.
  */
 #define REPLAY_FPGA_KEEP_MAX	12U
 #define REPLAY_PATH_LEN		512U

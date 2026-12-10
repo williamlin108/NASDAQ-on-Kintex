@@ -32,9 +32,13 @@ Run from `projects/itch-replay` with `./run -- [options]`; the full list is `--h
   orders are ignored. Trading opens 5 minutes later unless `--open-at` is given.
 - `--open-at HH:MM`: inject an opening cross; BX files (the bundled QQQ file) have none, and
   the FPGA never trades without one.
-- `--max-msgs N` packs up to N messages per packet, but never more than 12 the FPGA keeps
-  (S, R, ours): more can overrun it (`FC_OVERRUN`, trading stops until RESET).
-- `--speed 0` is as fast as possible; the virtual FPGA needs `--max-pps 10000`.
+- Packets carry the messages already due when they leave (one when quiet, many in a burst),
+  up to `--max-msgs N` (default 64; `1` = one per packet) but never more than 12 the FPGA
+  keeps (S, R, ours): more can overrun it (`FC_OVERRUN`, trading stops until RESET). The
+  FPGA's input FIFO (`msg_fifo`) absorbs tracker stalls; the 12 comes from the parser.
+- `--speed 0` is as fast as possible. The virtual FPGA handles about 10,000 messages/s:
+  `--max-pps 1000` with the default packing (`scripts/demo-virtual.sh` does this), or
+  `--max-pps 10000` with `--max-msgs 1`. Faster and it falls behind the host's exchange.
 
 ## Rules
 
