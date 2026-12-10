@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoldUDP64 64-Bit Sequence Gap Verifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="udp_mold_parser 64-bit contiguous MoldUDP64 sequence verifier handling seed, normal packets, 0-message heartbeats, and raising FC_SEQ_GAP on missing sequence numbers">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrRed" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d93025" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== MIRROR-SYMMETRIC MOLDUDP64 SEQUENCE GUARD ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact mirror around x = 440)
+         Outer T/B: y = 66..364 (66px T/B margins, exact mirror around y = 215) -->
+
+    <!-- Inter-packet stream arrows on Row 1 midline (y = 131) -->
+    <g stroke-width="2">
+      <line id="pw0" x1="214.9" y1="131" x2="252.25" y2="131" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="pw1" x1="420.9" y1="131" x2="458.25" y2="131" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="pw2" x1="626.9" y1="131" x2="664.25" y2="131" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Packet 0: First Packet Seeds expected (center x = 131) -->
+    <rect id="pk0" x="48" y="66" width="166" height="130" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="131" y="95" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">1. Seed Packet</text>
+    <text id="ps0" x="131" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq = 1,000 · cnt = 3</text>
+    <rect id="pp0" x="64" y="132" width="134" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="pv0a" x="131" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">First After Reset</text>
+    <text id="pv0b" x="131" y="166" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">exp = 1,003</text>
+
+    <!-- Packet 1: Contiguous Packet (center x = 337) -->
+    <rect id="pk1" x="254" y="66" width="166" height="130" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="337" y="95" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">2. Contiguous</text>
+    <text id="ps1" x="337" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq = 1,003 · cnt = 1</text>
+    <rect id="pp1" x="270" y="132" width="134" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="pv1a" x="337" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">1,003 == 1,003</text>
+    <text id="pv1b" x="337" y="166" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">exp = 1,004</text>
+
+    <!-- Packet 2: Heartbeat Packet cnt = 0 (center x = 543) -->
+    <rect id="pk2" x="460" y="66" width="166" height="130" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="543" y="95" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">3. Heartbeat</text>
+    <text id="ps2" x="543" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq = 1,004 · cnt = 0</text>
+    <rect id="pp2" x="476" y="132" width="134" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="pv2a" x="543" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">1,004 == 1,004</text>
+    <text id="pv2b" x="543" y="166" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">exp = 1,004</text>
+
+    <!-- Packet 3: Dropped Packet Gap! (center x = 749) -->
+    <rect id="pk3" x="666" y="66" width="166" height="130" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="749" y="95" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">4. Gap Detected</text>
+    <text id="ps3" x="749" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq = 1,006 · cnt = 2</text>
+    <rect id="pp3" x="682" y="132" width="134" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="pv3a" x="749" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">1,006 != 1,004</text>
+    <text id="pv3b" x="749" y="166" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">2 Missing Msgs</text>
+
+    <!-- Symmetric Collector Bus + Dynamic End-to-End Active Tap Path -->
+    <g fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M 131 196.9 L 131 215 L 749 215 L 749 196.9" />
+      <line x1="337" y1="196.9" x2="337" y2="215" />
+      <line x1="543" y1="196.9" x2="543" y2="215" />
+    </g>
+    <path id="activeTap" d="M 131 196.9 L 131 215 L 440 215 L 440 236.25" fill="none" stroke="#1a73e8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrBlue)" />
+
+    <!-- ROW 2: Registered 64-bit Hardware Checker (y = 238..364, h = 126, midline y = 301) -->
+    <line id="rw0" x1="288.9" y1="301" x2="326.25" y2="301" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="rw1" x1="552.9" y1="301" x2="590.25" y2="301" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Bottom Left: expected[63:0] Register (x = 48..288, w = 240, center 168) -->
+    <rect id="expBox" x="48" y="238" width="240" height="126" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="168" y="268" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">expected[63:0]</text>
+    <text id="expSub" x="168" y="289" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq + count</text>
+    <rect id="expPill" x="72" y="308" width="192" height="36" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="expVal" x="168" y="330" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#3c4043">Unseeded</text>
+
+    <!-- Bottom Center: 64b Equality Comparator (x = 328..552, w = 224, center 440) -->
+    <rect id="cmpBox" x="328" y="238" width="224" height="126" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="440" y="268" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">64b Seq Check</text>
+    <text id="cmpSub" x="440" y="289" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">seq_r == expected</text>
+    <rect id="cmpPill" x="348" y="308" width="184" height="36" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="cmpVal" x="440" y="330" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#3c4043">Waiting...</text>
+
+    <!-- Bottom Right: Registered Fault Output (x = 592..832, w = 240, center 712) -->
+    <rect id="fltBox" x="592" y="238" width="240" height="126" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="712" y="268" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Fault Output</text>
+    <text id="fltSub" x="712" y="289" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1-Cycle Registered</text>
+    <rect id="fltPill" x="616" y="308" width="192" height="36" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fltVal" x="712" y="330" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#3c4043">FC_NONE (0)</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var expBox  = document.getElementById('expBox'), expSub = document.getElementById('expSub');
+      var expPill = document.getElementById('expPill'), expVal = document.getElementById('expVal');
+      var cmpBox  = document.getElementById('cmpBox'), cmpSub = document.getElementById('cmpSub');
+      var cmpPill = document.getElementById('cmpPill'), cmpVal = document.getElementById('cmpVal');
+      var fltBox  = document.getElementById('fltBox'), fltSub = document.getElementById('fltSub');
+      var fltPill = document.getElementById('fltPill'), fltVal = document.getElementById('fltVal');
+
+      var activeTap = document.getElementById('activeTap');
+      var rw0       = document.getElementById('rw0');
+      var rw1       = document.getElementById('rw1');
+      var tapXs     = [131, 337, 543, 749];
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var idx = prog < 0.20 ? 0 : (prog < 0.42 ? 1 : (prog < 0.68 ? 2 : 3));
+
+        for (var i = 0; i < 4; i++) {
+          var pk  = document.getElementById('pk' + i);
+          var ps  = document.getElementById('ps' + i);
+          var pp  = document.getElementById('pp' + i);
+          var pva = document.getElementById('pv' + i + 'a');
+          var pvb = document.getElementById('pv' + i + 'b');
+
+          var isGap   = i === 3;
+          var isSeed  = i === 0;
+          var mainCol = isGap ? '#d93025' : (isSeed ? '#1a73e8' : '#1e8e3e');
+          var txtCol  = isGap ? '#c5221f' : (isSeed ? '#174ea6' : '#137333');
+          var softBg  = isGap ? '#fce8e6' : (isSeed ? '#e8f0fe' : '#e6f4ea');
+
+          if (i > idx) {
+            pk.setAttribute('fill', '#f8f9fa');
+            pk.setAttribute('stroke', '#94a3b8');
+            ps.setAttribute('fill', '#5f6368');
+            pp.setAttribute('fill', '#ffffff');
+            pp.setAttribute('stroke', '#94a3b8');
+            pva.setAttribute('fill', '#3c4043');
+            pvb.setAttribute('fill', '#5f6368');
+          } else {
+            pk.setAttribute('fill', softBg);
+            pk.setAttribute('stroke', mainCol);
+            ps.setAttribute('fill', txtCol);
+            pp.setAttribute('fill', '#ffffff');
+            pp.setAttribute('stroke', mainCol);
+            pva.setAttribute('fill', txtCol);
+            pvb.setAttribute('fill', txtCol);
+          }
+
+          if (i < 3) {
+            var pw = document.getElementById('pw' + i);
+            if (idx <= i) {
+              pw.setAttribute('stroke', '#64748b');
+              pw.setAttribute('marker-end', 'url(#arrGray)');
+            } else if (i === 2) {
+              pw.setAttribute('stroke', '#d93025');
+              pw.setAttribute('marker-end', 'url(#arrRed)');
+            } else {
+              pw.setAttribute('stroke', '#1e8e3e');
+              pw.setAttribute('marker-end', 'url(#arrGreen)');
+            }
+          }
+        }
+
+        // End-to-end active tap path from active packet to 64b comparator
+        var tx = tapXs[idx];
+        activeTap.setAttribute('d', 'M ' + tx + ' 196.9 L ' + tx + ' 215 L 440 215 L 440 236.25');
+
+        if (idx === 0) {
+          activeTap.setAttribute('stroke', '#1a73e8'); activeTap.setAttribute('marker-end', 'url(#arrBlue)');
+          expBox.setAttribute('fill', '#e8f0fe'); expBox.setAttribute('stroke', '#1a73e8');
+          expSub.setAttribute('fill', '#174ea6'); expPill.setAttribute('stroke', '#1a73e8');
+          expVal.textContent = 'Seeded: 1,003'; expVal.setAttribute('fill', '#174ea6');
+
+          rw0.setAttribute('stroke', '#1a73e8'); rw0.setAttribute('marker-end', 'url(#arrBlue)');
+          rw1.setAttribute('stroke', '#1e8e3e'); rw1.setAttribute('marker-end', 'url(#arrGreen)');
+
+          cmpBox.setAttribute('fill', '#e8f0fe'); cmpBox.setAttribute('stroke', '#1a73e8');
+          cmpSub.setAttribute('fill', '#174ea6'); cmpPill.setAttribute('stroke', '#1a73e8');
+          cmpVal.textContent = 'have_expected <= 1'; cmpVal.setAttribute('fill', '#174ea6');
+
+          fltBox.setAttribute('fill', '#e6f4ea'); fltBox.setAttribute('stroke', '#1e8e3e');
+          fltSub.setAttribute('fill', '#137333'); fltPill.setAttribute('stroke', '#1e8e3e');
+          fltVal.textContent = 'FC_NONE (0)'; fltVal.setAttribute('fill', '#137333');
+        } else if (idx === 1 || idx === 2) {
+          activeTap.setAttribute('stroke', '#1e8e3e'); activeTap.setAttribute('marker-end', 'url(#arrGreen)');
+          expBox.setAttribute('fill', '#e8f0fe'); expBox.setAttribute('stroke', '#1a73e8');
+          expSub.setAttribute('fill', '#174ea6'); expPill.setAttribute('stroke', '#1a73e8');
+          expVal.textContent = 'expected = 1,004'; expVal.setAttribute('fill', '#174ea6');
+
+          rw0.setAttribute('stroke', '#1a73e8'); rw0.setAttribute('marker-end', 'url(#arrBlue)');
+          rw1.setAttribute('stroke', '#1e8e3e'); rw1.setAttribute('marker-end', 'url(#arrGreen)');
+
+          cmpBox.setAttribute('fill', '#e6f4ea'); cmpBox.setAttribute('stroke', '#1e8e3e');
+          cmpSub.setAttribute('fill', '#137333'); cmpPill.setAttribute('stroke', '#1e8e3e');
+          cmpVal.textContent = idx === 1 ? 'Match · +1 Msg' : 'Match · +0 HB';
+          cmpVal.setAttribute('fill', '#137333');
+
+          fltBox.setAttribute('fill', '#e6f4ea'); fltBox.setAttribute('stroke', '#1e8e3e');
+          fltSub.setAttribute('fill', '#137333'); fltPill.setAttribute('stroke', '#1e8e3e');
+          fltVal.textContent = 'FC_NONE (0)'; fltVal.setAttribute('fill', '#137333');
+        } else {
+          activeTap.setAttribute('stroke', '#d93025'); activeTap.setAttribute('marker-end', 'url(#arrRed)');
+          expBox.setAttribute('fill', '#e8f0fe'); expBox.setAttribute('stroke', '#1a73e8');
+          expSub.setAttribute('fill', '#174ea6'); expPill.setAttribute('stroke', '#1a73e8');
+          expVal.textContent = 'expected = 1,004'; expVal.setAttribute('fill', '#174ea6');
+
+          rw0.setAttribute('stroke', '#1a73e8'); rw0.setAttribute('marker-end', 'url(#arrBlue)');
+          rw1.setAttribute('stroke', '#d93025'); rw1.setAttribute('marker-end', 'url(#arrRed)');
+
+          cmpBox.setAttribute('fill', '#fce8e6'); cmpBox.setAttribute('stroke', '#d93025');
+          cmpSub.setAttribute('fill', '#c5221f'); cmpPill.setAttribute('stroke', '#d93025');
+          cmpVal.textContent = '1,006 != 1,004'; cmpVal.setAttribute('fill', '#c5221f');
+
+          fltBox.setAttribute('fill', '#fce8e6'); fltBox.setAttribute('stroke', '#d93025');
+          fltSub.setAttribute('fill', '#c5221f'); fltPill.setAttribute('stroke', '#d93025');
+          fltVal.textContent = 'FC_SEQ_GAP (Code 1)'; fltVal.setAttribute('fill', '#c5221f');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

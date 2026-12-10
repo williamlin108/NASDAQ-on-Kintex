@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>232-Bit Packed 5-Probe ILA Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Packing 11 internal tracker signals (232 bits total) into 5 concatenated u_ila probes to satisfy Vivado's 5-probe ChipScope 16-620 synthesis limit">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 5-PROBE ILA PACKING DIAGRAM ====================
+         Outer L/R: x = 48..832 (48px L/R margins)
+         Outer T/B: y = 55..375 (55px T/B margins around center y = 215) -->
+
+    <!-- Row-by-row wires Left -> Mid (336.8 -> 374.25) -->
+    <g stroke-width="2.2">
+      <line id="lw0" x1="336.8" y1="81"  x2="374.25" y2="81"  stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="lw1" x1="336.8" y1="148" x2="374.25" y2="148" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="lw2" x1="336.8" y1="215" x2="374.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="lw3" x1="336.8" y1="282" x2="374.25" y2="282" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="lw4" x1="336.8" y1="349" x2="374.25" y2="349" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Non-overlapping 5-to-1 collector bus Mid -> Right -->
+    <g fill="none" stroke-width="2.2" stroke-linecap="round">
+      <line id="tap0" x1="592.8" y1="81"  x2="612" y2="81"  stroke="#64748b" />
+      <line id="tap1" x1="592.8" y1="148" x2="612" y2="148" stroke="#64748b" />
+      <line id="tap2" x1="592.8" y1="215" x2="612" y2="215" stroke="#64748b" />
+      <line id="tap3" x1="592.8" y1="282" x2="612" y2="282" stroke="#64748b" />
+      <line id="tap4" x1="592.8" y1="349" x2="612" y2="349" stroke="#64748b" />
+
+      <line id="sp0" x1="612" y1="81"  x2="612" y2="148" stroke="#64748b" />
+      <line id="sp1" x1="612" y1="148" x2="612" y2="215" stroke="#64748b" />
+      <line id="sp2" x1="612" y1="215" x2="612" y2="282" stroke="#64748b" />
+      <line id="sp3" x1="612" y1="282" x2="612" y2="349" stroke="#64748b" />
+
+      <line id="trunkOut" x1="612" y1="215" x2="630.1" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- LEFT COLUMN: 11 Tracker Signals Grouped into 5 Packed Vectors -->
+    <rect id="sBox0" x="48" y="55" width="288" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sTxt0" x="192" y="85" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#202124">{bid_v, bid_px, ask_v, ask_px}</text>
+
+    <rect id="sBox1" x="48" y="122" width="288" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sTxt1" x="192" y="152" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#202124">{shares_before, shares_after}</text>
+
+    <rect id="sBox2" x="48" y="189" width="288" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sTxt2" x="192" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#202124">{dec_state[2:0], position}</text>
+
+    <rect id="sBox3" x="48" y="256" width="288" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sTxt3" x="192" y="286" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#202124">{last_vol[31:0], deriv[32:0]}</text>
+
+    <rect id="sBox4" x="48" y="323" width="288" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sTxt4" x="192" y="353" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#202124">{req_valid, fault}</text>
+
+    <!-- MIDDLE COLUMN: 5 Packed ILA Probe Slots -->
+    <rect id="pBox0" x="376" y="55" width="216" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pTop0" x="484" y="77" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#202124">probe0 · 66 Bits</text>
+    <text id="pBot0" x="484" y="95" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">4 Book Signals</text>
+
+    <rect id="pBox1" x="376" y="122" width="216" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pTop1" x="484" y="144" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#202124">probe1 · 64 Bits</text>
+    <text id="pBot1" x="484" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">2 Queue Signals</text>
+
+    <rect id="pBox2" x="376" y="189" width="216" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pTop2" x="484" y="211" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#202124">probe2 · 35 Bits</text>
+    <text id="pBot2" x="484" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">2 FSM Signals</text>
+
+    <rect id="pBox3" x="376" y="256" width="216" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pTop3" x="484" y="278" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#202124">probe3 · 65 Bits</text>
+    <text id="pBot3" x="484" y="296" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">2 Volume Signals</text>
+
+    <rect id="pBox4" x="376" y="323" width="216" height="52" rx="8" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pTop4" x="484" y="345" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#202124">probe4 · 2 Bits</text>
+    <text id="pBot4" x="484" y="363" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">2 Trigger Signals</text>
+
+    <!-- RIGHT COLUMN: u_ila Core (x = 632..832, y = 105..325, h = 220, identical 48px inner pills) -->
+    <rect id="ilaCard" x="632" y="105" width="200" height="220" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="732" y="140" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">u_ila · ChipScope</text>
+    <text id="ilaSub" x="732" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">5 / 5 Probe Limit</text>
+
+    <rect id="ilaPill1" x="652" y="182" width="160" height="48" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="ilaV1a" x="732" y="202" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">232 Bits Total</text>
+    <text id="ilaV1b" x="732" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">11 Live Signals</text>
+
+    <rect id="ilaPill2" x="652" y="244" width="160" height="48" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="ilaV2a" x="732" y="264" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">main.ltx Unpacks</text>
+    <text id="ilaV2b" x="732" y="281" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">156.25 MHz Capture</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var ilaCard  = document.getElementById('ilaCard');
+      var ilaSub   = document.getElementById('ilaSub');
+      var ilaPill1 = document.getElementById('ilaPill1');
+      var ilaV1a   = document.getElementById('ilaV1a');
+      var ilaV1b   = document.getElementById('ilaV1b');
+      var ilaPill2 = document.getElementById('ilaPill2');
+      var ilaV2a   = document.getElementById('ilaV2a');
+      var ilaV2b   = document.getElementById('ilaV2b');
+
+      var sp0      = document.getElementById('sp0');
+      var sp1      = document.getElementById('sp1');
+      var sp2      = document.getElementById('sp2');
+      var sp3      = document.getElementById('sp3');
+      var trunkOut = document.getElementById('trunkOut');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var s = Math.min(1, prog / 0.72) * 5.0;
+        var done = prog >= 0.76;
+
+        for (var i = 0; i < 5; i++) {
+          var sBox = document.getElementById('sBox' + i);
+          var sTxt = document.getElementById('sTxt' + i);
+          var lw   = document.getElementById('lw' + i);
+          var pBox = document.getElementById('pBox' + i);
+          var pTop = document.getElementById('pTop' + i);
+          var pBot = document.getElementById('pBot' + i);
+          var tap  = document.getElementById('tap' + i);
+
+          var active = s >= i + 0.3;
+          if (done) {
+            sBox.setAttribute('fill', '#e8f0fe'); sBox.setAttribute('stroke', '#1a73e8');
+            sTxt.setAttribute('fill', '#174ea6');
+            lw.setAttribute('stroke', '#1a73e8'); lw.setAttribute('marker-end', 'url(#arrBlue)');
+
+            pBox.setAttribute('fill', '#e6f4ea'); pBox.setAttribute('stroke', '#1e8e3e');
+            pTop.setAttribute('fill', '#137333'); pBot.setAttribute('fill', '#137333');
+            tap.setAttribute('stroke', '#1e8e3e');
+          } else if (active) {
+            sBox.setAttribute('fill', '#e8f0fe'); sBox.setAttribute('stroke', '#1a73e8');
+            sTxt.setAttribute('fill', '#174ea6');
+            lw.setAttribute('stroke', '#1a73e8'); lw.setAttribute('marker-end', 'url(#arrBlue)');
+
+            pBox.setAttribute('fill', '#e8f0fe'); pBox.setAttribute('stroke', '#1a73e8');
+            pTop.setAttribute('fill', '#174ea6'); pBot.setAttribute('fill', '#174ea6');
+            tap.setAttribute('stroke', '#1a73e8');
+          } else {
+            sBox.setAttribute('fill', '#f8f9fa'); sBox.setAttribute('stroke', '#94a3b8');
+            sTxt.setAttribute('fill', '#202124');
+            lw.setAttribute('stroke', '#64748b'); lw.setAttribute('marker-end', 'url(#arrGray)');
+
+            pBox.setAttribute('fill', '#f8f9fa'); pBox.setAttribute('stroke', '#94a3b8');
+            pTop.setAttribute('fill', '#202124'); pBot.setAttribute('fill', '#5f6368');
+            tap.setAttribute('stroke', '#64748b');
+          }
+        }
+
+        // Non-overlapping spine segments
+        sp0.setAttribute('stroke', done ? '#1e8e3e' : (s >= 0.3 ? '#1a73e8' : '#64748b'));
+        sp1.setAttribute('stroke', done ? '#1e8e3e' : (s >= 0.3 ? '#1a73e8' : '#64748b'));
+        sp2.setAttribute('stroke', done ? '#1e8e3e' : (s >= 3.3 ? '#1a73e8' : '#64748b'));
+        sp3.setAttribute('stroke', done ? '#1e8e3e' : (s >= 4.3 ? '#1a73e8' : '#64748b'));
+
+        if (done) {
+          trunkOut.setAttribute('stroke', '#1e8e3e');
+          trunkOut.setAttribute('marker-end', 'url(#arrGreen)');
+          ilaCard.setAttribute('fill', '#e6f4ea');
+          ilaCard.setAttribute('stroke', '#1e8e3e');
+          ilaSub.setAttribute('fill', '#137333');
+          ilaPill1.setAttribute('stroke', '#1e8e3e');
+          ilaV1a.setAttribute('fill', '#137333'); ilaV1b.setAttribute('fill', '#137333');
+          ilaPill2.setAttribute('stroke', '#1e8e3e');
+          ilaV2a.setAttribute('fill', '#137333'); ilaV2b.setAttribute('fill', '#137333');
+        } else if (s >= 0.3) {
+          trunkOut.setAttribute('stroke', '#1a73e8');
+          trunkOut.setAttribute('marker-end', 'url(#arrBlue)');
+          ilaCard.setAttribute('fill', '#e8f0fe');
+          ilaCard.setAttribute('stroke', '#1a73e8');
+          ilaSub.setAttribute('fill', '#174ea6');
+          ilaPill1.setAttribute('stroke', '#1a73e8');
+          ilaV1a.setAttribute('fill', '#174ea6'); ilaV1b.setAttribute('fill', '#174ea6');
+          ilaPill2.setAttribute('stroke', '#1a73e8');
+          ilaV2a.setAttribute('fill', '#174ea6'); ilaV2b.setAttribute('fill', '#174ea6');
+        } else {
+          trunkOut.setAttribute('stroke', '#64748b');
+          trunkOut.setAttribute('marker-end', 'url(#arrGray)');
+          ilaCard.setAttribute('fill', '#f8f9fa');
+          ilaCard.setAttribute('stroke', '#94a3b8');
+          ilaSub.setAttribute('fill', '#5f6368');
+          ilaPill1.setAttribute('stroke', '#94a3b8');
+          ilaV1a.setAttribute('fill', '#3c4043'); ilaV1b.setAttribute('fill', '#5f6368');
+          ilaPill2.setAttribute('stroke', '#94a3b8');
+          ilaV2a.setAttribute('fill', '#3c4043'); ilaV2b.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

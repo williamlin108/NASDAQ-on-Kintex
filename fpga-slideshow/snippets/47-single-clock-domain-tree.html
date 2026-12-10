@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified 156.25 MHz Clock Tree &amp; Single CDC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="AS02MC04 clocking tree: 156.25 MHz GTY tx_mii_clk_0 drives all tracker flip-flops and both SFP RX cores, isolating the sole clock crossing to sfp2_tx_cdc">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-COLUMN CLOCK TREE ====================
+         Outer L/R: x = 48..832 (48px L/R margins)
+         Outer T/B: y = 65..365 (65px T/B margins around center y = 215)
+         Unified Top Axis: y = 145 (y = 65..225, h = 160 across Cols 0, 2, 3 + ipP0 centered at 145!)
+         Bottom Row Axis:  y = 310 (y = 255..365, h = 110 across Cols 0, 2, 3 + ipP1 centered at 310!) -->
+
+    <!-- Col 0 -> Col 1 wires -->
+    <line id="wRef" x1="208.8" y1="145" x2="246.25" y2="145" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <polyline id="wDclk" points="208.8,310 228,310 228,228 246.25,228" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round" marker-end="url(#arrGray)" />
+
+    <!-- Col 1 -> Col 2 wires -->
+    <line id="wClk0" x1="424.9" y1="145" x2="462.25" y2="145" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wClk1" x1="424.9" y1="310" x2="462.25" y2="310" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Vertical write-clock feed from Unified clk into sfp2_tx_cdc -->
+    <line id="wCdcIn" x1="548" y1="225.9" x2="548" y2="253.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Col 2 -> Col 3 wires -->
+    <line id="wCore" x1="632.9" y1="145" x2="670.25" y2="145" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wTx1"  x1="632.9" y1="310" x2="670.25" y2="310" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- COL 0 TOP: 156.25 MHz MGT RefClk (y = 65..225, h = 160) -->
+    <rect id="mgtBox" x="48" y="65" width="160" height="160" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="128" y="94" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">sfp_mgt_clk</text>
+    <text id="mgtSub" x="128" y="114" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">GTY Quad 227</text>
+    <rect id="mgtPill" x="64" y="129" width="128" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="mgtVal" x="128" y="149" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">156.25 MHz</text>
+    <text id="mgtFoot" x="128" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Diff MGT RefClk</text>
+
+    <!-- COL 0 BOT: 100 MHz Board Osc (y = 255..365, h = 110) -->
+    <rect x="48" y="255" width="160" height="110" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="128" y="284" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">diff_100mhz</text>
+    <text x="128" y="304" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Board Oscillator</text>
+    <rect x="64" y="319" width="128" height="30" rx="6" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.2" />
+    <text x="128" y="338" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">100 MHz · dclk</text>
+
+    <!-- COL 1: xxv_ethernet_0 Dual-10G IP (y = 65..365, h = 300) -->
+    <rect id="ipBox" x="248" y="65" width="176" height="300" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="336" y="91" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">xxv_ethernet_0</text>
+    <text x="336" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">2x 10GBASE-R GTY</text>
+
+    <rect id="ipP0" x="264" y="123" width="144" height="44" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="ipP0T" x="336" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">tx_mii_clk_0</text>
+    <text id="ipP0B" x="336" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Master clk</text>
+
+    <rect x="264" y="206" width="144" height="44" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.2" />
+    <text x="336" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">dclk Stop</text>
+    <text x="336" y="241" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">IP DRP Only</text>
+
+    <rect id="ipP1" x="264" y="288" width="144" height="44" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="ipP1T" x="336" y="307" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">tx_mii_clk_1</text>
+    <text id="ipP1B" x="336" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Other Phase</text>
+
+    <!-- COL 2 TOP: Unified clk = 156.25 MHz (y = 65..225, h = 160) -->
+    <rect id="clk0Box" x="464" y="65" width="168" height="160" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="548" y="94" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Unified clk</text>
+    <text id="clk0Sub" x="548" y="114" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">rx_core_clk_0/1</text>
+    <rect id="clk0Pill" x="480" y="129" width="136" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="clk0Val" x="548" y="149" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">0 RX Crossing</text>
+    <text id="clk0Foot" x="548" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">6.40 ns Period</text>
+
+    <!-- COL 2 BOT: sfp2_tx_cdc (y = 255..365, h = 110) -->
+    <rect id="cdcBox" x="464" y="255" width="168" height="110" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="548" y="284" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">sfp2_tx_cdc</text>
+    <text id="cdcSub" x="548" y="304" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">XPM Async FIFO</text>
+    <rect id="cdcPill" x="480" y="319" width="136" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="cdcVal" x="548" y="338" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Sole CDC</text>
+
+    <!-- COL 3 TOP: Entire Tracker & MACs (y = 65..225, h = 160) -->
+    <rect id="rtlBox" x="672" y="65" width="160" height="160" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="752" y="94" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">All User RTL</text>
+    <text id="rtlSub" x="752" y="114" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">SFP 1/2 + Core</text>
+    <rect id="rtlPill" x="688" y="129" width="128" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="rtlVal" x="752" y="149" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">1 Clock Domain</text>
+    <text id="rtlFoot" x="752" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Deterministic</text>
+
+    <!-- COL 3 BOT: SFP 2 TX MII (y = 255..365, h = 110) -->
+    <rect id="tx1Box" x="672" y="255" width="160" height="110" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="752" y="284" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">SFP 2 TX MII</text>
+    <text id="tx1Sub" x="752" y="304" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">tx_mii_d_1[63:0]</text>
+    <rect id="tx1Pill" x="688" y="319" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="tx1Val" x="752" y="338" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Gapless Burst</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var wRef = document.getElementById('wRef');
+      var wClk0 = document.getElementById('wClk0');
+      var wClk1 = document.getElementById('wClk1');
+      var wCdcIn = document.getElementById('wCdcIn');
+      var wCore = document.getElementById('wCore');
+      var wTx1 = document.getElementById('wTx1');
+
+      var mgtBox = document.getElementById('mgtBox'), mgtSub = document.getElementById('mgtSub');
+      var mgtPill = document.getElementById('mgtPill'), mgtVal = document.getElementById('mgtVal'), mgtFoot = document.getElementById('mgtFoot');
+
+      var ipBox = document.getElementById('ipBox');
+      var ipP0 = document.getElementById('ipP0'), ipP0T = document.getElementById('ipP0T'), ipP0B = document.getElementById('ipP0B');
+      var ipP1 = document.getElementById('ipP1'), ipP1T = document.getElementById('ipP1T'), ipP1B = document.getElementById('ipP1B');
+
+      var clk0Box = document.getElementById('clk0Box'), clk0Sub = document.getElementById('clk0Sub');
+      var clk0Pill = document.getElementById('clk0Pill'), clk0Val = document.getElementById('clk0Val'), clk0Foot = document.getElementById('clk0Foot');
+
+      var cdcBox = document.getElementById('cdcBox'), cdcSub = document.getElementById('cdcSub');
+      var cdcPill = document.getElementById('cdcPill'), cdcVal = document.getElementById('cdcVal');
+
+      var rtlBox = document.getElementById('rtlBox'), rtlSub = document.getElementById('rtlSub');
+      var rtlPill = document.getElementById('rtlPill'), rtlVal = document.getElementById('rtlVal'), rtlFoot = document.getElementById('rtlFoot');
+
+      var tx1Box = document.getElementById('tx1Box'), tx1Sub = document.getElementById('tx1Sub');
+      var tx1Pill = document.getElementById('tx1Pill'), tx1Val = document.getElementById('tx1Val');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var s0 = prog >= 0.08;
+        var s1 = prog >= 0.34;
+        var s2 = prog >= 0.68;
+
+        // Col 0 + Col 1 lock onto 156.25 MHz
+        mgtBox.setAttribute('fill', s0 ? '#e8f0fe' : '#f8f9fa');
+        mgtBox.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        mgtSub.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+        mgtPill.setAttribute('fill', '#ffffff');
+        mgtPill.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        mgtVal.setAttribute('fill', s0 ? '#174ea6' : '#3c4043');
+        mgtFoot.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+
+        wRef.setAttribute('stroke', s0 ? '#1a73e8' : '#64748b');
+        wRef.setAttribute('marker-end', s0 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        ipBox.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        ipP0.setAttribute('fill', s0 ? '#e8f0fe' : '#ffffff');
+        ipP0.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        ipP0T.setAttribute('fill', s0 ? '#174ea6' : '#3c4043');
+        ipP0B.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+
+        ipP1.setAttribute('fill', s1 ? '#fef7e0' : '#ffffff');
+        ipP1.setAttribute('stroke', s1 ? '#d97706' : '#94a3b8');
+        ipP1T.setAttribute('fill', s1 ? '#92400e' : '#3c4043');
+        ipP1B.setAttribute('fill', s1 ? '#92400e' : '#5f6368');
+
+        // Col 2: Unified clk (Blue) + vertical feed into Sole CDC (Amber)
+        wClk0.setAttribute('stroke', s1 ? '#1a73e8' : '#64748b');
+        wClk0.setAttribute('marker-end', s1 ? 'url(#arrBlue)' : 'url(#arrGray)');
+        wCdcIn.setAttribute('stroke', s1 ? '#1a73e8' : '#64748b');
+        wCdcIn.setAttribute('marker-end', s1 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        clk0Box.setAttribute('fill', s1 ? '#e8f0fe' : '#f8f9fa');
+        clk0Box.setAttribute('stroke', s1 ? '#1a73e8' : '#94a3b8');
+        clk0Sub.setAttribute('fill', s1 ? '#174ea6' : '#5f6368');
+        clk0Pill.setAttribute('fill', '#ffffff');
+        clk0Pill.setAttribute('stroke', s1 ? '#1a73e8' : '#94a3b8');
+        clk0Val.setAttribute('fill', s1 ? '#174ea6' : '#3c4043');
+        clk0Foot.setAttribute('fill', s1 ? '#174ea6' : '#5f6368');
+
+        wClk1.setAttribute('stroke', s1 ? '#d97706' : '#64748b');
+        wClk1.setAttribute('marker-end', s1 ? 'url(#arrAmber)' : 'url(#arrGray)');
+        cdcBox.setAttribute('fill', s1 ? '#fef7e0' : '#f8f9fa');
+        cdcBox.setAttribute('stroke', s1 ? '#d97706' : '#94a3b8');
+        cdcSub.setAttribute('fill', s1 ? '#92400e' : '#5f6368');
+        cdcPill.setAttribute('fill', '#ffffff');
+        cdcPill.setAttribute('stroke', s1 ? '#d97706' : '#94a3b8');
+        cdcVal.setAttribute('fill', s1 ? '#92400e' : '#3c4043');
+
+        // Col 3: Green locked endpoints
+        wCore.setAttribute('stroke', s2 ? '#1e8e3e' : '#64748b');
+        wCore.setAttribute('marker-end', s2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        rtlBox.setAttribute('fill', s2 ? '#e6f4ea' : '#f8f9fa');
+        rtlBox.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        rtlSub.setAttribute('fill', s2 ? '#137333' : '#5f6368');
+        rtlPill.setAttribute('fill', '#ffffff');
+        rtlPill.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        rtlVal.setAttribute('fill', s2 ? '#137333' : '#3c4043');
+        rtlFoot.setAttribute('fill', s2 ? '#137333' : '#5f6368');
+
+        wTx1.setAttribute('stroke', s2 ? '#1e8e3e' : '#64748b');
+        wTx1.setAttribute('marker-end', s2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        tx1Box.setAttribute('fill', s2 ? '#e6f4ea' : '#f8f9fa');
+        tx1Box.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        tx1Sub.setAttribute('fill', s2 ? '#137333' : '#5f6368');
+        tx1Pill.setAttribute('fill', '#ffffff');
+        tx1Pill.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        tx1Val.setAttribute('fill', s2 ? '#137333' : '#3c4043');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
