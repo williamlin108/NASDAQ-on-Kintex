@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>order_hashmap S0 4-Tier Issue Priority Arbiter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="order_hashmap S0 strict 4-tier issue priority arbiter ordering sweeping reset, U second-half OP_UNEW, setgen_valid walk, and normal s_msg book traffic into S0..S5">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-TIER S0 PRIORITY ARBITER ====================
+         Outer L/R: x = 48..832 (48px L/R margins)
+         Outer T/B: y = 61..369 (61px T/B margins around center y = 215)
+         Left: 4 Priority Request Lanes (x = 48..336, w = 288, 4 * 62 + 3 * 20 = 248 + 60 = 308px -> 61..369!)
+               Row centers: y = [92, 174, 256, 338] (exact midpoint = (92+338)/2 = 215!)
+         Mid:  S0 Priority Mux (x = 392..576, w = 184, y = 115..315, h = 200, center y = 215)
+         Right: UltraRAM S1..S5 Pipeline (x = 632..832, w = 200, y = 115..315, h = 200, center y = 215) -->
+
+    <!-- Planar non-overlapping input wires Left -> Mid (uniform 42px port intervals at y = 152, 194, 236, 278) -->
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <path id="iw0" d="M 336.8 92  L 364 92  L 364 152 L 390.1 152" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="iw1" d="M 336.8 174 L 364 174 L 364 194 L 390.1 194" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="iw2" d="M 336.8 256 L 364 256 L 364 236 L 390.1 236" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="iw3" d="M 336.8 338 L 364 338 L 364 278 L 390.1 278" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Mid -> Right wire on y = 215 -->
+    <line id="wPipe" x1="576.9" y1="215" x2="630.1" y2="215" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Priority 1: sweeping Reset Sweep (y = 61..123) -->
+    <rect id="pr0" x="48" y="61" width="288" height="62" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pt0" x="192" y="88"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">P1 · sweeping = 1</text>
+    <text id="pb0" x="192" y="108" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Zero 16K Rows · All Ready = 0</text>
+
+    <!-- Priority 2: u_pending Second Half of 'U' (y = 143..205) -->
+    <rect id="pr1" x="48" y="143" width="288" height="62" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pt1" x="192" y="170" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">P2 · u_pending = 1</text>
+    <text id="pb1" x="192" y="190" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">OP_UNEW · Atomic 2nd Beat</text>
+
+    <!-- Priority 3: setgen_valid Claim Walk (y = 225..287) -->
+    <rect id="pr2" x="48" y="225" width="288" height="62" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pt2" x="192" y="252" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">P3 · setgen_valid = 1</text>
+    <text id="pb2" x="192" y="272" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">OP_SETGEN · Preempts ITCH</text>
+
+    <!-- Priority 4: !hold && s_valid Book Stream (y = 307..369) -->
+    <rect id="pr3" x="48" y="307" width="288" height="62" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="pt3" x="192" y="334" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">P4 · !hold &amp;&amp; s_valid</text>
+    <text id="pb3" x="192" y="354" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">A F E C X D U · 1 Op / Cyc</text>
+
+    <!-- MIDDLE: S0 Priority Encoder & Issue Register (y = 125..305, h = 180, centered at y = 215) -->
+    <rect id="muxCard" x="392" y="125" width="184" height="180" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="484" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">S0 Arbiter</text>
+    <text id="muxSub" x="484" y="179" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Strict Priority</text>
+    <rect id="muxPill" x="410" y="197" width="148" height="36" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="muxVal" x="484" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">s0_op Selected</text>
+    <text id="muxFoot" x="484" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">0 Collisions</text>
+
+    <!-- RIGHT: Single-Port UltraRAM Pipeline S1..S5 (y = 125..305, h = 180, centered at y = 215) -->
+    <rect id="ramCard" x="632" y="125" width="200" height="180" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="732" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">URAM S1..S5</text>
+    <text id="ramSub" x="732" y="179" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1 Read + 1 Write</text>
+    <rect id="ramPill" x="650" y="197" width="164" height="36" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="ramVal" x="732" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">16K × 4-Way</text>
+    <text id="ramFoot" x="732" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">RD_LAT = 3</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var muxCard = document.getElementById('muxCard'), muxSub = document.getElementById('muxSub');
+      var muxPill = document.getElementById('muxPill'), muxVal = document.getElementById('muxVal'), muxFoot = document.getElementById('muxFoot');
+      var ramCard = document.getElementById('ramCard'), ramSub = document.getElementById('ramSub');
+      var ramPill = document.getElementById('ramPill'), ramVal = document.getElementById('ramVal'), ramFoot = document.getElementById('ramFoot');
+      var wPipe   = document.getElementById('wPipe');
+
+      var labels = ['Sweep Row', 'OP_UNEW', 'OP_SETGEN', 'Book Op'];
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Cycle cleanly through P1 -> P2 -> P3 (mid.png p=0.5!) -> P4 steady book flow (end.png p=1.0!)
+        var idx = prog < 0.20 ? 0 : (prog < 0.42 ? 1 : (prog < 0.68 ? 2 : 3));
+
+        for (var i = 0; i < 4; i++) {
+          var pr = document.getElementById('pr' + i);
+          var pt = document.getElementById('pt' + i);
+          var pb = document.getElementById('pb' + i);
+          var iw = document.getElementById('iw' + i);
+
+          var isGreen = i === 3;
+          var isAmber = i === 1 || i === 2;
+          var col = isGreen ? '#1e8e3e' : (isAmber ? '#d97706' : '#1a73e8');
+          var txt = isGreen ? '#137333' : (isAmber ? '#92400e' : '#174ea6');
+          var bg  = isGreen ? '#e6f4ea' : (isAmber ? '#fef7e0' : '#e8f0fe');
+          var arr = isGreen ? 'url(#arrGreen)' : (isAmber ? 'url(#arrAmber)' : 'url(#arrBlue)');
+
+          if (i === idx) {
+            pr.setAttribute('fill', bg); pr.setAttribute('stroke', col);
+            pt.setAttribute('fill', txt); pb.setAttribute('fill', txt);
+            iw.setAttribute('stroke', col); iw.setAttribute('marker-end', arr);
+
+            muxCard.setAttribute('fill', bg); muxCard.setAttribute('stroke', col);
+            muxSub.setAttribute('fill', txt);
+            muxPill.setAttribute('stroke', col);
+            muxVal.textContent = labels[i]; muxVal.setAttribute('fill', txt);
+            muxFoot.setAttribute('fill', txt);
+
+            wPipe.setAttribute('stroke', col); wPipe.setAttribute('marker-end', arr);
+            ramCard.setAttribute('fill', bg); ramCard.setAttribute('stroke', col);
+            ramSub.setAttribute('fill', txt);
+            ramPill.setAttribute('stroke', col);
+            ramVal.setAttribute('fill', txt);
+            ramFoot.setAttribute('fill', txt);
+          } else {
+            pr.setAttribute('fill', '#f8f9fa'); pr.setAttribute('stroke', '#94a3b8');
+            pt.setAttribute('fill', '#202124'); pb.setAttribute('fill', '#5f6368');
+            iw.setAttribute('stroke', '#64748b'); iw.setAttribute('marker-end', 'url(#arrGray)');
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

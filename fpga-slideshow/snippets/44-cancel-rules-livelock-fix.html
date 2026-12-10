@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asymmetric Buy vs Sell Cancel Rules (Livelock Prevention)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Asymmetric cancel logic in decision.sv: BUY_WORKING cancels on 3 conditions while SELL_WORKING omits queue_too_long and deriv_dropped to prevent LONG re-post livelock">
+    <defs>
+      <marker id="arrRed" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d93025" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC ASYMMETRIC-CANCEL COMPARISON ====================
+         Outer L/R: x = 56..824 (56px L/R margins)
+         Outer T/B: y = 58..372 (58px T/B margins around center y = 215)
+         Top Half (BUY_WORKING,  y = 58..198,  center y = 128): 3 Condition Pills -> OR Gate -> Cancel 'X'
+         Bot Half (SELL_WORKING, y = 232..372, center y = 302): 2 Ignored + 1 Active -> Pass Gate -> Hold Queue -->
+
+    <!-- ==================== TOP LANE: BUY_WORKING (Strict 3-Trigger Cancel) ==================== -->
+    <rect id="buyLane" x="56" y="58" width="768" height="140" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <line x1="228" y1="72" x2="228" y2="184" stroke="#cbd5e1" stroke-width="1.25" />
+
+    <!-- Left Identity (center x = 142) -->
+    <text x="142" y="102" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">BUY_WORKING</text>
+    <text x="142" y="123" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Entry Optional</text>
+    <rect x="78" y="139" width="128" height="30" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.25" />
+    <text x="142" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">3 Cancel Rules</text>
+
+    <!-- 3 Buy Trigger Pills (x = 252..456, w = 204, heights 34px, gap 8px -> 74..108, 111..145, 148..182 -> center 128!) -->
+    <rect id="bc0" x="252" y="74" width="204" height="34" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+    <text id="bt0" x="354" y="95" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">before &gt; 4x last</text>
+
+    <rect id="bc1" x="252" y="111" width="204" height="34" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+    <text id="bt1" x="354" y="132" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">deriv &lt; -1,000</text>
+
+    <rect id="bc2" x="252" y="148" width="204" height="34" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+    <text id="bt2" x="354" y="169" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">bid &gt; ord_price</text>
+
+    <!-- Join wires into buy_rule OR gate (x = 496..596, y = 96..160) -->
+    <g fill="none" stroke-width="1.8">
+      <path id="bw0" d="M 456.7 91  L 476 91  L 476 116 L 494.25 116" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="bw1" x1="456.7" y1="128" x2="494.25" y2="128" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="bw2" d="M 456.7 165 L 476 165 L 476 140 L 494.25 140" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <rect id="buyGate" x="496" y="96" width="100" height="64" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="546" y="124" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">OR Gate</text>
+    <text id="buyGateSub" x="546" y="144" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">buy_rule</text>
+
+    <line id="bwOut" x1="596.8" y1="128" x2="634.25" y2="128" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Buy Action Card (x = 636..804, w = 168, y = 90..166) -->
+    <rect id="buyAct" x="636" y="90" width="168" height="76" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="buyActTop" x="720" y="122" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">CANCEL_BUY</text>
+    <text id="buyActBot" x="720" y="144" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Send OUCH 'X'</text>
+
+    <!-- ==================== BOTTOM LANE: SELL_WORKING (1-Trigger Exit, No Livelock) ==================== -->
+    <rect id="sellLane" x="56" y="232" width="768" height="140" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <line x1="228" y1="246" x2="228" y2="358" stroke="#cbd5e1" stroke-width="1.25" />
+
+    <!-- Left Identity (center x = 142) -->
+    <text x="142" y="276" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">SELL_WORKING</text>
+    <text x="142" y="297" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Must Exit Long</text>
+    <rect x="78" y="313" width="128" height="30" rx="6" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.25" />
+    <text x="142" y="332" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#137333">1 Cancel Rule</text>
+
+    <!-- 2 Omitted Rules (dashed muted) + 1 Active Price Rule (248..282, 285..319, 322..356 -> center 302!) -->
+    <rect x="252" y="248" width="204" height="34" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3" />
+    <text x="354" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">before &gt; 4x · Omitted</text>
+
+    <rect x="252" y="285" width="204" height="34" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3" />
+    <text x="354" y="306" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">deriv Drop · Omitted</text>
+
+    <rect id="sc2" x="252" y="322" width="204" height="34" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+    <text id="st2" x="354" y="343" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">ask &lt; ord_price</text>
+
+    <!-- Single wire from sc2 into sell_rule gate (x = 496..596, y = 270..334) -->
+    <path id="sw2" d="M 456.7 339 L 476 339 L 476 302 L 494.25 302" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrGray)" />
+
+    <rect id="sellGate" x="496" y="270" width="100" height="64" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="546" y="298" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Price Only</text>
+    <text id="sellGateSub" x="546" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">sell_rule</text>
+
+    <line id="swOut" x1="596.8" y1="302" x2="634.25" y2="302" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Sell Action Card (x = 636..804, w = 168, y = 264..340) -->
+    <rect id="sellAct" x="636" y="264" width="168" height="76" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="sellActTop" x="720" y="296" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Hold Queue</text>
+    <text id="sellActBot" x="720" y="318" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">0 Re-Post Livelock</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var buyLane    = document.getElementById('buyLane');
+      var bc0        = document.getElementById('bc0');
+      var bt0        = document.getElementById('bt0');
+      var bw0        = document.getElementById('bw0');
+      var buyGate    = document.getElementById('buyGate');
+      var buyGateSub = document.getElementById('buyGateSub');
+      var bwOut      = document.getElementById('bwOut');
+      var buyAct     = document.getElementById('buyAct');
+      var buyActTop  = document.getElementById('buyActTop');
+      var buyActBot  = document.getElementById('buyActBot');
+
+      var sellLane    = document.getElementById('sellLane');
+      var sc2         = document.getElementById('sc2');
+      var st2         = document.getElementById('st2');
+      var sw2         = document.getElementById('sw2');
+      var sellGate    = document.getElementById('sellGate');
+      var sellGateSub = document.getElementById('sellGateSub');
+      var swOut       = document.getElementById('swOut');
+      var sellAct     = document.getElementById('sellAct');
+      var sellActTop  = document.getElementById('sellActTop');
+      var sellActBot  = document.getElementById('sellActBot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Scenario simulated on BOTH lanes simultaneously: Queue surges (before > 4x last) while price is unchanged!
+        // Phase 1 (>= 0.14): BUY_WORKING triggers before > 4x last -> buy_rule = 1 -> CANCEL_BUY (Red)!
+        // Phase 2 (>= 0.44, visible in mid.png p=0.5): SELL_WORKING ignores queue surge; ask == ord_price -> sell_rule = 0!
+        // Phase 3 (>= 0.72, visible in end.png p=1.0): SELL_WORKING holds queue position & fills cleanly (Green)!
+        var buyTrig  = prog >= 0.14;
+        var buyDone  = prog >= 0.34;
+        var sellEval = prog >= 0.44;
+        var sellHold = prog >= 0.68;
+
+        // BUY_WORKING lane: before > 4x last fires red cancel
+        buyLane.setAttribute('stroke', buyDone ? '#d93025' : '#94a3b8');
+        bc0.setAttribute('fill', buyTrig ? '#fce8e6' : '#ffffff');
+        bc0.setAttribute('stroke', buyTrig ? '#d93025' : '#94a3b8');
+        bt0.setAttribute('fill', buyTrig ? '#c5221f' : '#3c4043');
+
+        bw0.setAttribute('stroke', buyTrig ? '#d93025' : '#64748b');
+        bw0.setAttribute('marker-end', buyTrig ? 'url(#arrRed)' : 'url(#arrGray)');
+
+        buyGate.setAttribute('fill', buyDone ? '#fce8e6' : '#ffffff');
+        buyGate.setAttribute('stroke', buyDone ? '#d93025' : '#94a3b8');
+        buyGateSub.textContent = buyDone ? 'buy_rule = 1' : 'buy_rule';
+        buyGateSub.setAttribute('fill', buyDone ? '#c5221f' : '#5f6368');
+
+        bwOut.setAttribute('stroke', buyDone ? '#d93025' : '#64748b');
+        bwOut.setAttribute('marker-end', buyDone ? 'url(#arrRed)' : 'url(#arrGray)');
+
+        buyAct.setAttribute('fill', buyDone ? '#fce8e6' : '#ffffff');
+        buyAct.setAttribute('stroke', buyDone ? '#d93025' : '#94a3b8');
+        buyActTop.setAttribute('fill', buyDone ? '#c5221f' : '#202124');
+        buyActBot.setAttribute('fill', buyDone ? '#c5221f' : '#5f6368');
+
+        // SELL_WORKING lane: queue surge ignored; ask == ord_price stays false -> holds queue without livelocking!
+        sellLane.setAttribute('stroke', sellHold ? '#1e8e3e' : (sellEval ? '#1a73e8' : '#94a3b8'));
+        sc2.setAttribute('fill', sellEval ? '#e8f0fe' : '#ffffff');
+        sc2.setAttribute('stroke', sellEval ? '#1a73e8' : '#94a3b8');
+        st2.setAttribute('fill', sellEval ? '#174ea6' : '#3c4043');
+
+        sw2.setAttribute('stroke', sellEval ? '#1a73e8' : '#64748b');
+        sw2.setAttribute('marker-end', sellEval ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        sellGate.setAttribute('fill', sellHold ? '#e6f4ea' : (sellEval ? '#e8f0fe' : '#ffffff'));
+        sellGate.setAttribute('stroke', sellHold ? '#1e8e3e' : (sellEval ? '#1a73e8' : '#94a3b8'));
+        sellGateSub.textContent = sellEval ? 'sell_rule = 0' : 'sell_rule';
+        sellGateSub.setAttribute('fill', sellHold ? '#137333' : (sellEval ? '#174ea6' : '#5f6368'));
+
+        swOut.setAttribute('stroke', sellHold ? '#1e8e3e' : '#64748b');
+        swOut.setAttribute('marker-end', sellHold ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        sellAct.setAttribute('fill', sellHold ? '#e6f4ea' : '#ffffff');
+        sellAct.setAttribute('stroke', sellHold ? '#1e8e3e' : '#94a3b8');
+        sellActTop.setAttribute('fill', sellHold ? '#137333' : '#202124');
+        sellActBot.setAttribute('fill', sellHold ? '#137333' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

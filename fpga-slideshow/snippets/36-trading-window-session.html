@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NASDAQ Trading Window Session State Machine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Four-state NASDAQ market session gate in decision.sv: Pre-Market opening on Q O cross, pausing on H halt and resuming on Q H cross, and closing permanently at 15:50 Close Guard">
+    <defs>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrRed" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d93025" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC MARKET SESSION GATE (44px L/R, 76px T/B margins, generous 126px horizontal gaps!) ==================== -->
+    <!-- 3 columns: width = 180, gap = 126 -> 3*180 + 2*126 = 540 + 252 = 792px -> x = 44..836!
+         st0 (Pre-Market):  x = 44..224  (center 134), y = 76..172
+         st1 (Window Open): x = 350..530 (center 440!), y = 76..172
+         st2 (Halt Paused): x = 350..530 (center 440!), y = 258..354
+         st3 (Close Guard): x = 656..836 (center 746), y = 76..172 -->
+
+    <!-- Horizontal Transitions along y = 124 (126px span gives >21px breathing room on both sides of 15:50 · S 'M'!) -->
+    <line id="eOpen" x1="224" y1="124" x2="348.5" y2="124" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="lblOpen" x="287" y="112" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Q · 'O'</text>
+
+    <line id="eClose" x1="530" y1="124" x2="654.5" y2="124" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="lblClose" x="593" y="112" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">15:50 · S 'M'</text>
+
+    <!-- Vertical Halt <-> Resume Pair across y = 172..258 -->
+    <line id="eHalt"   x1="406" y1="172" x2="406" y2="256.5" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="lblHalt" x="392" y="219" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">H ≠ 'T'</text>
+
+    <line id="eResume"   x1="474" y1="258" x2="474" y2="173.5" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="lblResume" x="488" y="219" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Q · 'H'</text>
+
+    <!-- 4 Session State Nodes -->
+    <rect id="st0" x="44" y="76" width="180" height="96" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="134" y="110" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Pre-Market</text>
+    <rect id="sp0" x="66" y="124" width="136" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="sv0" x="134" y="143" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">window = 0</text>
+
+    <rect id="st1" x="350" y="76" width="180" height="96" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="110" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Window Open</text>
+    <rect id="sp1" x="372" y="124" width="136" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="sv1" x="440" y="143" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">window = 1</text>
+
+    <rect id="st2" x="350" y="258" width="180" height="96" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="292" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Halt Paused</text>
+    <rect id="sp2" x="372" y="306" width="136" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="sv2" x="440" y="325" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Cancel Active</text>
+
+    <rect id="st3" x="656" y="76" width="180" height="96" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="746" y="110" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Close Guard</text>
+    <rect id="sp3" x="678" y="124" width="136" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="sv3" x="746" y="143" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Sticky Closed</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var eOpen = document.getElementById('eOpen'), lblOpen = document.getElementById('lblOpen');
+      var eClose = document.getElementById('eClose'), lblClose = document.getElementById('lblClose');
+      var eHalt = document.getElementById('eHalt'), lblHalt = document.getElementById('lblHalt');
+      var eResume = document.getElementById('eResume'), lblResume = document.getElementById('lblResume');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setNode(idx, mode) {
+        var box  = document.getElementById('st' + idx);
+        var pill = document.getElementById('sp' + idx);
+        var val  = document.getElementById('sv' + idx);
+        if (mode === 'green') {
+          box.setAttribute('fill', '#e6f4ea'); box.setAttribute('stroke', '#1e8e3e');
+          pill.setAttribute('stroke', '#1e8e3e'); val.setAttribute('fill', '#137333');
+        } else if (mode === 'amber') {
+          box.setAttribute('fill', '#fef7e0'); box.setAttribute('stroke', '#f59e0b');
+          pill.setAttribute('stroke', '#f59e0b'); val.setAttribute('fill', '#b45309');
+        } else if (mode === 'blue') {
+          box.setAttribute('fill', '#e8f0fe'); box.setAttribute('stroke', '#1a73e8');
+          pill.setAttribute('stroke', '#1a73e8'); val.setAttribute('fill', '#174ea6');
+        } else if (mode === 'red') {
+          box.setAttribute('fill', '#fce8e6'); box.setAttribute('stroke', '#d93025');
+          pill.setAttribute('stroke', '#d93025'); val.setAttribute('fill', '#c5221f');
+        } else {
+          box.setAttribute('fill', '#f8f9fa'); box.setAttribute('stroke', '#cbd5e1');
+          pill.setAttribute('stroke', '#cbd5e1'); val.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function render(prog) {
+        var st = prog < 0.18 ? 0 : (prog < 0.38 ? 1 : (prog < 0.58 ? 2 : (prog < 0.78 ? 3 : 4)));
+
+        setNode(0, st === 0 ? 'blue'  : 'idle');
+        setNode(1, (st === 1 || st === 3) ? 'green' : 'idle');
+        setNode(2, st === 2 ? 'amber' : 'idle');
+        setNode(3, st === 4 ? 'red'   : 'idle');
+
+        // Highlight ONLY the active incoming transition that entered the current state!
+        eOpen.setAttribute('stroke', st === 1 ? '#1e8e3e' : '#94a3b8');
+        eOpen.setAttribute('marker-end', st === 1 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        lblOpen.setAttribute('fill', st === 1 ? '#137333' : '#5f6368');
+
+        eHalt.setAttribute('stroke', st === 2 ? '#f59e0b' : '#94a3b8');
+        eHalt.setAttribute('marker-end', st === 2 ? 'url(#arrAmber)' : 'url(#arrGray)');
+        lblHalt.setAttribute('fill', st === 2 ? '#b45309' : '#5f6368');
+
+        eResume.setAttribute('stroke', st === 3 ? '#1e8e3e' : '#94a3b8');
+        eResume.setAttribute('marker-end', st === 3 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        lblResume.setAttribute('fill', st === 3 ? '#137333' : '#5f6368');
+
+        eClose.setAttribute('stroke', st === 4 ? '#d93025' : '#94a3b8');
+        eClose.setAttribute('marker-end', st === 4 ? 'url(#arrRed)' : 'url(#arrGray)');
+        lblClose.setAttribute('fill', st === 4 ? '#c5221f' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4600);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

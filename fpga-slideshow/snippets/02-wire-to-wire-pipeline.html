@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The ITCH to OUCH Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="An ITCH message enters SFP 1, passes through the MAC, stock pre-filter and input FIFO to the tracker, then leaves through the cut-through transmitter.">
+    <rect width="880" height="430" fill="#fff" />
+    <line x1="64" y1="110" x2="802" y2="110" stroke="#dadce0" stroke-width="3" />
+    <rect id="pipeTrail" x="64" y="109" width="0" height="2" fill="#1a73e8" />
+    <circle id="pipePulse" cx="64" cy="110" r="6" fill="#1a73e8" />
+    <g font-family="'Plus Jakarta Sans',sans-serif" font-weight="650" text-anchor="middle">
+      <g transform="translate(64 185)">
+        <rect id="gate0" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">SFP 1</text>
+        <text y="15" font-size="11.5" fill="#5f6368">ITCH in</text>
+      </g>
+      <g transform="translate(187 185)">
+        <rect id="gate1" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">RX MAC</text>
+        <text y="15" font-size="11.5" fill="#5f6368">XGMII</text>
+      </g>
+      <g transform="translate(310 185)">
+        <rect id="gate2" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">MoldUDP64</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Stock pre-filter</text>
+      </g>
+      <g transform="translate(433 185)">
+        <rect id="gate3" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">Input FIFO</text>
+        <text y="15" font-size="11.5" fill="#5f6368">4 KB · bypass</text>
+      </g>
+      <g transform="translate(556 185)">
+        <rect id="gate4" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">Tracker</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Book + decision</text>
+      </g>
+      <g transform="translate(679 185)">
+        <rect id="gate5" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">OUCH TX</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Cut-through CDC</text>
+      </g>
+      <g transform="translate(802 185)">
+        <rect id="gate6" x="-52" y="-35" width="104" height="70" rx="8" fill="#f1f3f4" />
+        <text y="-5" font-size="14" fill="#202124">SFP 2</text>
+        <text y="15" font-size="11.5" fill="#5f6368">Order out</text>
+      </g>
+      <text x="433" y="276" font-size="17" fill="#174ea6" id="pipeNote"></text>
+    </g>
+    <text x="433" y="338" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="14" fill="#5f6368">31 cycles · 198 ns median · XGMII start to start</text>
+    <text x="440" y="379" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#5f6368">One XGMII simulation example · no PCS or optical link</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      var notes = [
+        'ITCH arrives as a stream', 'The MAC strips Ethernet framing',
+        'The front end drops other stocks', 'Messages pass straight through an empty FIFO',
+        'The tracker updates the book and decides', 'The transmitter starts before the frame is fully buffered',
+        'The first word of the OUCH order leaves on SFP 2'
+      ];
+
+      function render(progress) {
+        var stage = Math.min(notes.length - 1, Math.floor(progress * notes.length));
+        var travel = progress * 738;
+        document.getElementById('pipeTrail').setAttribute('width', travel);
+        document.getElementById('pipePulse').setAttribute('cx', 64 + travel);
+        document.getElementById('pipePulse').setAttribute('fill', stage >= 5 ? '#1e8e3e' : '#1a73e8');
+        notes.forEach(function (_, index) {
+          document.getElementById('gate' + index).setAttribute('fill', index === stage ? '#d2e3fc' : index < stage ? '#e8f0fe' : '#f1f3f4');
+        });
+        document.getElementById('pipeNote').textContent = notes[stage];
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4000);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16,384-Cycle S_CLEAR Hardware Reset Sweep</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Hardware S_CLEAR reset sweep zeroing 2,048 Block RAM rows in 13.1 microseconds and 16,384 UltraRAM rows in 104.9 microseconds while holding s_tready low">
+    <defs>
+      <clipPath id="uramBarClip">
+        <rect x="336" y="136" width="464" height="44" rx="8" />
+      </clipPath>
+      <clipPath id="bramBarClip">
+        <rect x="336" y="298" width="464" height="44" rx="8" />
+      </clipPath>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC RESET SWEEP ARCHITECTURE ====================
+         Outer L/R: x = 56..824 (56px L/R margins)
+         Outer T/B: y = 66..364 (66px T/B margins around center y = 215)
+         Left Control Card: x = 56..272 (w = 216, y = 66..364, inner 16px gaps: 144..188, 204..272, 288..336)
+         Right RAM Cards:   Top URAM (x = 312..824, y = 66..202, bar y = 136..180)
+                            Bot BRAM (x = 312..824, y = 228..364, bar y = 298..342 — exact +162px translation!) -->
+
+    <!-- LEFT CARD: Reset FSM & Backpressure Gate -->
+    <rect id="ctrlCard" x="56" y="66" width="216" height="298" rx="12" fill="#f8f9fa" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="164" y="100" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">Reset Sweep</text>
+    <text x="164" y="121" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">1 Row / Cycle</text>
+
+    <!-- FSM State Pill (y = 144..188) -->
+    <rect id="stPill" x="78" y="144" width="172" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text id="stTxt" x="164" y="171" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="700" fill="#174ea6">S_CLEAR</text>
+
+    <!-- Cycle / Time Counter Box (y = 204..272, exact 16px gap) -->
+    <rect x="78" y="204" width="172" height="68" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="cycTxt" x="164" y="232" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#202124">0 / 16,384 cyc</text>
+    <text id="usTxt"  x="164" y="255" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">0.0 / 104.9 µs</text>
+
+    <!-- ITCH Backpressure Gate Pill (y = 288..336, exact 16px gap) -->
+    <rect id="rdyPill" x="78" y="288" width="172" height="48" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="1.4" />
+    <text id="rdyTop" x="164" y="309" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#c5221f">s_tready = 0</text>
+    <text id="rdyBot" x="164" y="326" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#c5221f">ITCH Blocked</text>
+
+    <!-- Split forking connector so shared stem matches ctrlCard color cleanly -->
+    <g id="forkGrp" fill="none" stroke-width="2.2" stroke-linejoin="round">
+      <path id="fkBot" d="M 291 215 L 291 296 L 310.25 296" stroke="#1a73e8" marker-end="url(#arrBlue)" />
+      <path id="fkTop" d="M 291 215 L 291 134 L 310.25 134" stroke="#1a73e8" marker-end="url(#arrBlue)" />
+      <line id="fkStem" x1="272.9" y1="215" x2="292.1" y2="215" stroke="#1a73e8" />
+    </g>
+
+    <!-- TOP RIGHT CARD: order_hashmap UltraRAM (16,384 rows -> full 464px scale) -->
+    <rect id="uramCard" x="312" y="66" width="512" height="136" rx="12" fill="#f8f9fa" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="336" y="96" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">order_hashmap · UltraRAM</text>
+    <text id="uramStat" x="800" y="96" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">0 / 16,384 Rows</text>
+    <text x="336" y="117" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">16,384 × 584b · 104.9 µs</text>
+
+    <!-- URAM sweep bar (x = 336..800, y = 136..180) -->
+    <rect x="336" y="136" width="464" height="44" rx="8" fill="#f1f3f4" />
+    <g clip-path="url(#uramBarClip)">
+      <g stroke="#cbd5e1" stroke-width="1">
+        <line x1="394" y1="136" x2="394" y2="180" /><line x1="452" y1="136" x2="452" y2="180" />
+        <line x1="510" y1="136" x2="510" y2="180" /><line x1="568" y1="136" x2="568" y2="180" />
+        <line x1="626" y1="136" x2="626" y2="180" /><line x1="684" y1="136" x2="684" y2="180" />
+        <line x1="742" y1="136" x2="742" y2="180" />
+      </g>
+      <rect id="uramFill" x="336" y="136" width="0" height="44" fill="#e8f0fe" />
+      <line id="uramHead" x1="336" y1="136" x2="336" y2="180" stroke="#1a73e8" stroke-width="3" />
+    </g>
+    <rect id="uramBorder" x="336" y="136" width="464" height="44" rx="8" fill="none" stroke="#1a73e8" stroke-width="1.5" />
+    <!-- Crisp white backdrop pill shields label from moving cursor & ticks -->
+    <rect id="uramLblPill" x="448" y="146" width="240" height="24" rx="12" fill="#ffffff" stroke="#1a73e8" stroke-width="1.1" />
+    <text id="uramBarLbl" x="568" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">Writing 584'd0...</text>
+
+    <!-- BOTTOM RIGHT CARD: level_book Block RAM (exact +162px translation of uramCard) -->
+    <rect id="bramCard" x="312" y="228" width="512" height="136" rx="12" fill="#f8f9fa" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="336" y="258" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">level_book · Block RAM</text>
+    <text id="bramStat" x="800" y="258" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">0 / 2,048 Rows</text>
+    <text x="336" y="279" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">2 × 1,024 × 24b · 13.1 µs (8x Faster)</text>
+
+    <!-- BRAM sweep bar (x = 336..800, y = 298..342) -->
+    <rect x="336" y="298" width="464" height="44" rx="8" fill="#f1f3f4" />
+    <g clip-path="url(#bramBarClip)">
+      <g stroke="#cbd5e1" stroke-width="1">
+        <line x1="394" y1="298" x2="394" y2="342" /><line x1="452" y1="298" x2="452" y2="342" />
+        <line x1="510" y1="298" x2="510" y2="342" /><line x1="568" y1="298" x2="568" y2="342" />
+        <line x1="626" y1="298" x2="626" y2="342" /><line x1="684" y1="298" x2="684" y2="342" />
+        <line x1="742" y1="298" x2="742" y2="342" />
+      </g>
+      <rect id="bramFill" x="336" y="298" width="0" height="44" fill="#e8f0fe" />
+      <line id="bramHead" x1="336" y1="298" x2="336" y2="342" stroke="#1a73e8" stroke-width="3" />
+    </g>
+    <rect id="bramBorder" x="336" y="298" width="464" height="44" rx="8" fill="none" stroke="#1a73e8" stroke-width="1.5" />
+    <rect id="bramLblPill" x="448" y="308" width="240" height="24" rx="12" fill="#ffffff" stroke="#1a73e8" stroke-width="1.1" />
+    <text id="bramBarLbl" x="568" y="324" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">Writing 24'd0...</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var ctrlCard    = document.getElementById('ctrlCard');
+      var stPill      = document.getElementById('stPill');
+      var stTxt       = document.getElementById('stTxt');
+      var cycTxt      = document.getElementById('cycTxt');
+      var usTxt       = document.getElementById('usTxt');
+      var rdyPill     = document.getElementById('rdyPill');
+      var rdyTop      = document.getElementById('rdyTop');
+      var rdyBot      = document.getElementById('rdyBot');
+      var fkStem      = document.getElementById('fkStem');
+      var fkTop       = document.getElementById('fkTop');
+      var fkBot       = document.getElementById('fkBot');
+
+      var uramCard    = document.getElementById('uramCard');
+      var uramStat    = document.getElementById('uramStat');
+      var uramFill    = document.getElementById('uramFill');
+      var uramHead    = document.getElementById('uramHead');
+      var uramBorder  = document.getElementById('uramBorder');
+      var uramLblPill = document.getElementById('uramLblPill');
+      var uramBarLbl  = document.getElementById('uramBarLbl');
+
+      var bramCard    = document.getElementById('bramCard');
+      var bramStat    = document.getElementById('bramStat');
+      var bramFill    = document.getElementById('bramFill');
+      var bramHead    = document.getElementById('bramHead');
+      var bramBorder  = document.getElementById('bramBorder');
+      var bramLblPill = document.getElementById('bramLblPill');
+      var bramBarLbl  = document.getElementById('bramBarLbl');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function fmtInt(n) {
+        return Math.round(n).toLocaleString('en-US');
+      }
+
+      function render(prog) {
+        var uramFrac = Math.min(1, prog / 0.86);
+        var bramFrac = Math.min(1, uramFrac * 8.0);
+        var uramDone = uramFrac >= 1.0;
+        var bramDone = bramFrac >= 1.0;
+
+        var cyc = Math.round(16384 * uramFrac);
+        var us  = (104.8576 * uramFrac).toFixed(1);
+        cycTxt.textContent = fmtInt(cyc) + ' / 16,384 cyc';
+        usTxt.textContent  = us + ' / 104.9 µs';
+
+        // Left FSM & Ready gate + shared stem
+        if (uramDone) {
+          ctrlCard.setAttribute('stroke', '#1e8e3e');
+          fkStem.setAttribute('stroke', '#1e8e3e');
+          stPill.setAttribute('fill', '#e6f4ea');
+          stPill.setAttribute('stroke', '#1e8e3e');
+          stTxt.textContent = 'S_IDLE';
+          stTxt.setAttribute('fill', '#137333');
+
+          rdyPill.setAttribute('fill', '#e6f4ea');
+          rdyPill.setAttribute('stroke', '#1e8e3e');
+          rdyTop.textContent = 's_tready = 1';
+          rdyTop.setAttribute('fill', '#137333');
+          rdyBot.textContent = 'Ready for ITCH';
+          rdyBot.setAttribute('fill', '#137333');
+        } else {
+          ctrlCard.setAttribute('stroke', '#1a73e8');
+          fkStem.setAttribute('stroke', '#1a73e8');
+          stPill.setAttribute('fill', '#e8f0fe');
+          stPill.setAttribute('stroke', '#1a73e8');
+          stTxt.textContent = 'S_CLEAR';
+          stTxt.setAttribute('fill', '#174ea6');
+
+          rdyPill.setAttribute('fill', '#fce8e6');
+          rdyPill.setAttribute('stroke', '#d93025');
+          rdyTop.textContent = 's_tready = 0';
+          rdyTop.setAttribute('fill', '#c5221f');
+          rdyBot.textContent = 'ITCH Blocked';
+          rdyBot.setAttribute('fill', '#c5221f');
+        }
+
+        // URAM bar
+        var uw = 464 * uramFrac;
+        uramFill.setAttribute('width', uw.toFixed(1));
+        uramHead.setAttribute('x1', (336 + uw).toFixed(1));
+        uramHead.setAttribute('x2', (336 + uw).toFixed(1));
+        uramHead.setAttribute('opacity', (uramFrac > 0 && !uramDone) ? '1' : '0');
+        uramStat.textContent = fmtInt(cyc) + ' / 16,384 Rows';
+
+        if (uramDone) {
+          fkTop.setAttribute('stroke', '#1e8e3e');
+          fkTop.setAttribute('marker-end', 'url(#arrGreen)');
+          uramCard.setAttribute('stroke', '#1e8e3e');
+          uramStat.setAttribute('fill', '#137333');
+          uramFill.setAttribute('fill', '#e6f4ea');
+          uramBorder.setAttribute('stroke', '#1e8e3e');
+          uramLblPill.setAttribute('opacity', '0');
+          uramBarLbl.textContent = 'All 16,384 Rows Zeroed';
+          uramBarLbl.setAttribute('fill', '#137333');
+        } else {
+          fkTop.setAttribute('stroke', '#1a73e8');
+          fkTop.setAttribute('marker-end', 'url(#arrBlue)');
+          uramCard.setAttribute('stroke', '#1a73e8');
+          uramStat.setAttribute('fill', '#174ea6');
+          uramFill.setAttribute('fill', '#e8f0fe');
+          uramBorder.setAttribute('stroke', '#1a73e8');
+          uramLblPill.setAttribute('opacity', '1');
+          uramBarLbl.textContent = 'Writing 584\'d0 · Row ' + fmtInt(Math.min(16383, cyc));
+          uramBarLbl.setAttribute('fill', '#174ea6');
+        }
+
+        // BRAM bar
+        var bw = 464 * bramFrac;
+        var bRows = Math.round(2048 * bramFrac);
+        bramFill.setAttribute('width', bw.toFixed(1));
+        bramHead.setAttribute('x1', (336 + bw).toFixed(1));
+        bramHead.setAttribute('x2', (336 + bw).toFixed(1));
+        bramHead.setAttribute('opacity', (bramFrac > 0 && !bramDone) ? '1' : '0');
+        bramStat.textContent = fmtInt(bRows) + ' / 2,048 Rows';
+
+        if (bramDone) {
+          fkBot.setAttribute('stroke', '#1e8e3e');
+          fkBot.setAttribute('marker-end', 'url(#arrGreen)');
+          bramCard.setAttribute('stroke', '#1e8e3e');
+          bramStat.setAttribute('fill', '#137333');
+          bramFill.setAttribute('fill', '#e6f4ea');
+          bramBorder.setAttribute('stroke', '#1e8e3e');
+          bramLblPill.setAttribute('opacity', '0');
+          bramBarLbl.textContent = 'Cleared @ 13.1 µs';
+          bramBarLbl.setAttribute('fill', '#137333');
+        } else {
+          fkBot.setAttribute('stroke', '#1a73e8');
+          fkBot.setAttribute('marker-end', 'url(#arrBlue)');
+          bramCard.setAttribute('stroke', '#1a73e8');
+          bramStat.setAttribute('fill', '#174ea6');
+          bramFill.setAttribute('fill', '#e8f0fe');
+          bramBorder.setAttribute('stroke', '#1a73e8');
+          bramLblPill.setAttribute('opacity', '1');
+          bramBarLbl.textContent = 'Writing 24\'d0 · Row ' + fmtInt(Math.min(2047, bRows));
+          bramBarLbl.setAttribute('fill', '#174ea6');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

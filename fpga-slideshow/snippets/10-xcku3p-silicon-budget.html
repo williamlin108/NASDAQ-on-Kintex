@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XCKU3P Silicon Resource Footprint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Published Vivado build: 36 of 48 UltraRAMs, 48,267 LUTs, 25,195 flip-flops, 9 block RAM tiles, and +0.065 ns setup slack.">
+    <defs>
+      <clipPath id="rc0"><rect x="496" y="92"  width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc1"><rect x="496" y="156" width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc2"><rect x="496" y="220" width="209" height="28" rx="5" /></clipPath>
+      <clipPath id="rc3"><rect x="496" y="284" width="209" height="28" rx="5" /></clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== LEFT: XCKU3P 48-ULTRARAM DIE GRID (x=64..312, y=64..336) ==================== -->
+    <rect x="64" y="64" width="248" height="272" rx="14" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" id="dieFrame" />
+
+    <!-- 4 cols × 12 rows at exact integer spacing (c*52, r*20, w=44, h=14 -> 200×234 inside 248×272 = exact 24px L/R & 19px T/B!) -->
+    <g id="uramBlocks" transform="translate(88, 83)"></g>
+
+    <text id="uramCap" x="188" y="366" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">XCKU3P · 0 / 48 URAM</text>
+
+    <!-- ==================== RIGHT: 4 RESOURCE UTILIZATION BARS ==================== -->
+    <g font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="600" fill="#202124" text-anchor="end">
+      <text x="476" y="112">UltraRAM</text>
+      <text x="476" y="176">CLB LUTs</text>
+      <text x="476" y="240">Flip-Flops</text>
+      <text x="476" y="304">Block RAM</text>
+    </g>
+
+    <g fill="#f1f3f4" stroke="#e2e8f0" stroke-width="1">
+      <rect x="496" y="92"  width="209" height="28" rx="5" />
+      <rect x="496" y="156" width="209" height="28" rx="5" />
+      <rect x="496" y="220" width="209" height="28" rx="5" />
+      <rect x="496" y="284" width="209" height="28" rx="5" />
+    </g>
+
+    <rect id="rBar0" x="496" y="92"  width="0" height="28" fill="#1a73e8" clip-path="url(#rc0)" />
+    <rect id="rBar1" x="496" y="156" width="0" height="28" fill="#4285f4" clip-path="url(#rc1)" />
+    <rect id="rBar2" x="496" y="220" width="0" height="28" fill="#1e8e3e" clip-path="url(#rc2)" />
+    <rect id="rBar3" x="496" y="284" width="0" height="28" fill="#f9ab00" clip-path="url(#rc3)" />
+
+    <g font-family="'IBM Plex Mono', monospace" font-size="16" font-weight="600" fill="#3c4043" text-anchor="end">
+      <text id="rPct0" x="846" y="112" fill="#1a73e8" font-weight="700">0%</text>
+      <text id="rPct1" x="846" y="176">0%</text>
+      <text id="rPct2" x="846" y="240">0%</text>
+      <text id="rPct3" x="846" y="304">0%</text>
+    </g>
+
+    <line x1="496" y1="336" x2="816" y2="336" stroke="#dadce0" stroke-width="1.4" />
+    <text x="496" y="366" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">156.25 MHz</text>
+    <text x="816" y="366" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="wnsLbl">+0.065 ns WNS</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var uramGroup = document.getElementById('uramBlocks');
+      var tiles = [];
+      for (var r = 0; r < 12; r++) {
+        for (var c = 0; c < 4; c++) {
+          var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', (c * 52).toString());
+          rect.setAttribute('y', (r * 20).toString());
+          rect.setAttribute('width', '44');
+          rect.setAttribute('height', '14');
+          rect.setAttribute('rx', '3');
+          rect.setAttribute('fill', '#e8eaed');
+          uramGroup.appendChild(rect);
+          tiles.push(rect);
+        }
+      }
+
+      var uramCap = document.getElementById('uramCap');
+      var rBar0 = document.getElementById('rBar0');
+      var rPct0 = document.getElementById('rPct0');
+      var OTHER_METRICS = [
+        { pct: 30, count: "48,267", bar: document.getElementById('rBar1'), txt: document.getElementById('rPct1') },
+        { pct: 7.7, count: "25,195", bar: document.getElementById('rBar2'), txt: document.getElementById('rPct2') },
+        { pct: 2.5, count: "9", bar: document.getElementById('rBar3'), txt: document.getElementById('rPct3') }
+      ];
+      var wnsLbl = document.getElementById('wnsLbl');
+      var dieFrame = document.getElementById('dieFrame');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+      function render(prog) {
+        var ep = easeOut(prog);
+        var litCount = Math.round(ep * 36);
+        for (var i = 0; i < 48; i++) {
+          tiles[i].setAttribute('fill', i < litCount ? '#1a73e8' : '#e8eaed');
+        }
+
+        // Exact 1:1 synchronization between lit URAM tiles, die caption, UltraRAM bar, and UltraRAM %!
+        var uramFrac = litCount / 48;
+        uramCap.textContent = 'XCKU3P · ' + litCount + ' / 48 URAM';
+        rBar0.setAttribute('width', (uramFrac * 209).toFixed(1));
+        rPct0.textContent = Math.round(uramFrac * 100) + '%';
+
+        for (var m = 0; m < OTHER_METRICS.length; m++) {
+          var item = OTHER_METRICS[m];
+          item.bar.setAttribute('width', (209 * ep * item.pct / 100).toFixed(1));
+          item.txt.textContent = prog >= 1 ? item.count + ' · ' + item.pct + '%' : '—';
+        }
+
+        var done = prog >= 1;
+        wnsLbl.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
+        dieFrame.setAttribute('stroke', done ? '#1a73e8' : '#cbd5e1');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 2800);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

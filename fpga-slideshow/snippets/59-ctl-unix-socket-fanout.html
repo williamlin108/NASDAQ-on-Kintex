@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Non-Blocking Unix Control Socket &amp; 4-Client Fan-Out</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="ctl.c non-blocking AF_UNIX 0660 control socket inside itch-replay polling JSONL commands and broadcasting events across up to 4 connected clients without stalling DPDK">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-COLUMN CTL SOCKET FAN-OUT ====================
+         Outer L/R: x = 48..832 (48px L/R margins)
+         Outer T/B: y = 61..369 (61px T/B margins around exact center y = 215!) -->
+
+    <!-- Col 0 <-> Col 1 paired arrows (Command in at y = 190, Broadcast out at y = 240 — 7px clear of pills) -->
+    <line id="wCmd" x1="311.1" y1="190" x2="257.75" y2="190" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wEvt" x1="256.9" y1="240" x2="310.25" y2="240" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Col 1 <-> Col 2 planar 4-way fan-out (ports at y = 152, 194, 236, 278) -->
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <path id="cw0" d="M 528.9 152 L 556 152 L 556 92  L 582.1 92"  stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="cw1" d="M 528.9 194 L 556 194 L 556 174 L 582.1 174" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="cw2" d="M 528.9 236 L 556 236 L 556 256 L 582.1 256" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="cw3" d="M 528.9 278 L 556 278 L 556 338 L 582.1 338" stroke="#64748b" stroke-dasharray="4 3" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- COL 0: itch-replay DPDK Main Loop (x = 48..256, y = 125..305, h = 180) -->
+    <rect id="engCard" x="48" y="125" width="208" height="180" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="152" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">itch-replay Engine</text>
+    <text id="engSub" x="152" y="179" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">DPDK Poll Loop</text>
+    <rect id="engPill" x="66" y="197" width="172" height="36" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="engVal" x="152" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">0 Blocking Syscalls</text>
+    <text id="engFoot" x="152" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">100 ms Stats Tick</text>
+
+    <!-- COL 1: ctl.c Non-Blocking Unix Socket (x = 312..528, y = 125..305, h = 180) -->
+    <rect id="ctlCard" x="312" y="125" width="216" height="180" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="420" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">ctl.c · AF_UNIX</text>
+    <text id="ctlSub" x="420" y="179" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">SOCK_NONBLOCK · 0660</text>
+    <rect id="ctlPill" x="330" y="197" width="180" height="36" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="ctlVal" x="420" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">JSON Lines Duplex</text>
+    <text id="ctlFoot" x="420" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">CTL_MAX_CLIENTS = 4</text>
+
+    <!-- COL 2: 4 Client Slots (x = 584..832, w = 248) -->
+    <rect id="cl0" x="584" y="61" width="248" height="62" rx="9" fill="#f8f9fa" stroke="#64748b" stroke-width="1.6" />
+    <text id="ct0" x="708" y="88"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Client 0 · server.py</text>
+    <text id="cb0" x="708" y="108" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Web Dashboard (:8080)</text>
+
+    <rect id="cl1" x="584" y="143" width="248" height="62" rx="9" fill="#f8f9fa" stroke="#64748b" stroke-width="1.6" />
+    <text id="ct1" x="708" y="170" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Client 1 · CLI Control</text>
+    <text id="cb1" x="708" y="190" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">start / trade / reset</text>
+
+    <rect id="cl2" x="584" y="225" width="248" height="62" rx="9" fill="#f8f9fa" stroke="#64748b" stroke-width="1.6" />
+    <text id="ct2" x="708" y="252" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Client 2 · JSONL Logger</text>
+    <text id="cb2" x="708" y="272" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Live Event Capture</text>
+
+    <rect id="cl3" x="584" y="307" width="248" height="62" rx="9" fill="#f1f3f4" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" />
+    <text id="ct3" x="708" y="334" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#3c4043">Slot 3 · Spare (fd = -1)</text>
+    <text id="cb3" x="708" y="354" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">5th+ Closed at Once</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var wCmd = document.getElementById('wCmd');
+      var wEvt = document.getElementById('wEvt');
+      var cw0  = document.getElementById('cw0');
+      var cw1  = document.getElementById('cw1');
+      var cw2  = document.getElementById('cw2');
+
+      var engCard = document.getElementById('engCard'), engSub = document.getElementById('engSub'), engPill = document.getElementById('engPill'), engVal = document.getElementById('engVal'), engFoot = document.getElementById('engFoot');
+      var ctlCard = document.getElementById('ctlCard'), ctlSub = document.getElementById('ctlSub'), ctlPill = document.getElementById('ctlPill'), ctlVal = document.getElementById('ctlVal'), ctlFoot = document.getElementById('ctlFoot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setClient(i, bg, stroke, topCol, botCol) {
+        document.getElementById('cl' + i).setAttribute('fill', bg);
+        document.getElementById('cl' + i).setAttribute('stroke', stroke);
+        document.getElementById('ct' + i).setAttribute('fill', topCol);
+        document.getElementById('cb' + i).setAttribute('fill', botCol);
+      }
+
+      function render(prog) {
+        // Phase 1 (0.15 <= prog < 0.62, captured at mid.png p=0.5): Client 1 sends JSONL command inward (Blue)!
+        // Phase 2 (prog >= 0.62, captured at end.png p=1.0): Engine + ctl.c broadcast events outward to all 3 clients (Green)!
+        var inbound = prog >= 0.15 && prog < 0.62;
+        var fanout  = prog >= 0.62;
+
+        if (inbound) {
+          // Inbound command from Client 1 -> ctl.c -> itch-replay Engine (all harmonious Blue)
+          cw1.setAttribute('d', 'M 583.2 174 L 556 174 L 556 194 L 530.65 194');
+          cw1.setAttribute('stroke', '#1967d2');
+          cw1.setAttribute('marker-end', 'url(#arrBlue)');
+
+          cw0.setAttribute('stroke', '#64748b'); cw0.setAttribute('marker-end', 'url(#arrGray)');
+          cw2.setAttribute('stroke', '#64748b'); cw2.setAttribute('marker-end', 'url(#arrGray)');
+
+          setClient(0, '#f8f9fa', '#64748b', '#202124', '#5f6368');
+          setClient(1, '#e8f0fe', '#1967d2', '#174ea6', '#174ea6');
+          setClient(2, '#f8f9fa', '#64748b', '#202124', '#5f6368');
+
+          ctlCard.setAttribute('fill', '#e8f0fe'); ctlCard.setAttribute('stroke', '#1967d2');
+          ctlSub.setAttribute('fill', '#174ea6');  ctlPill.setAttribute('stroke', '#1967d2');
+          ctlVal.textContent = 'cmd: "trade"';     ctlVal.setAttribute('fill', '#174ea6');
+          ctlFoot.setAttribute('fill', '#174ea6');
+
+          wCmd.setAttribute('stroke', '#1967d2');  wCmd.setAttribute('marker-end', 'url(#arrBlue)');
+          wEvt.setAttribute('stroke', '#64748b');  wEvt.setAttribute('marker-end', 'url(#arrGray)');
+
+          engCard.setAttribute('fill', '#e8f0fe'); engCard.setAttribute('stroke', '#1967d2');
+          engSub.setAttribute('fill', '#174ea6');  engPill.setAttribute('stroke', '#1967d2');
+          engVal.setAttribute('fill', '#174ea6');  engFoot.setAttribute('fill', '#174ea6');
+        } else if (fanout) {
+          // Non-blocking broadcast from itch-replay Engine -> ctl.c -> Clients 0, 1, 2 (all harmonious Green)
+          cw1.setAttribute('d', 'M 528.9 194 L 556 194 L 556 174 L 582.1 174');
+
+          engCard.setAttribute('fill', '#e6f4ea'); engCard.setAttribute('stroke', '#188038');
+          engSub.setAttribute('fill', '#0d652d');  engPill.setAttribute('stroke', '#188038');
+          engVal.setAttribute('fill', '#0d652d');  engFoot.setAttribute('fill', '#0d652d');
+
+          wCmd.setAttribute('stroke', '#64748b');  wCmd.setAttribute('marker-end', 'url(#arrGray)');
+          wEvt.setAttribute('stroke', '#188038');  wEvt.setAttribute('marker-end', 'url(#arrGreen)');
+
+          ctlCard.setAttribute('fill', '#e6f4ea'); ctlCard.setAttribute('stroke', '#188038');
+          ctlSub.setAttribute('fill', '#0d652d');  ctlPill.setAttribute('stroke', '#188038');
+          ctlVal.textContent = 'Broadcast Events'; ctlVal.setAttribute('fill', '#0d652d');
+          ctlFoot.setAttribute('fill', '#0d652d');
+
+          cw0.setAttribute('stroke', '#188038'); cw0.setAttribute('marker-end', 'url(#arrGreen)');
+          cw1.setAttribute('stroke', '#188038'); cw1.setAttribute('marker-end', 'url(#arrGreen)');
+          cw2.setAttribute('stroke', '#188038'); cw2.setAttribute('marker-end', 'url(#arrGreen)');
+
+          setClient(0, '#e6f4ea', '#188038', '#0d652d', '#0d652d');
+          setClient(1, '#e6f4ea', '#188038', '#0d652d', '#0d652d');
+          setClient(2, '#e6f4ea', '#188038', '#0d652d', '#0d652d');
+        } else {
+          cw1.setAttribute('d', 'M 528.9 194 L 556 194 L 556 174 L 582.1 174');
+
+          engCard.setAttribute('fill', '#f8f9fa'); engCard.setAttribute('stroke', '#64748b');
+          engSub.setAttribute('fill', '#5f6368');  engPill.setAttribute('stroke', '#64748b');
+          engVal.setAttribute('fill', '#3c4043');  engFoot.setAttribute('fill', '#5f6368');
+
+          wCmd.setAttribute('stroke', '#64748b');  wCmd.setAttribute('marker-end', 'url(#arrGray)');
+          wEvt.setAttribute('stroke', '#64748b');  wEvt.setAttribute('marker-end', 'url(#arrGray)');
+
+          ctlCard.setAttribute('fill', '#f8f9fa'); ctlCard.setAttribute('stroke', '#64748b');
+          ctlSub.setAttribute('fill', '#5f6368');  ctlPill.setAttribute('stroke', '#64748b');
+          ctlVal.textContent = 'JSON Lines Duplex'; ctlVal.setAttribute('fill', '#3c4043');
+          ctlFoot.setAttribute('fill', '#5f6368');
+
+          cw0.setAttribute('stroke', '#64748b'); cw0.setAttribute('marker-end', 'url(#arrGray)');
+          cw1.setAttribute('stroke', '#64748b'); cw1.setAttribute('marker-end', 'url(#arrGray)');
+          cw2.setAttribute('stroke', '#64748b'); cw2.setAttribute('marker-end', 'url(#arrGray)');
+
+          setClient(0, '#f8f9fa', '#64748b', '#202124', '#5f6368');
+          setClient(1, '#f8f9fa', '#64748b', '#202124', '#5f6368');
+          setClient(2, '#f8f9fa', '#64748b', '#202124', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

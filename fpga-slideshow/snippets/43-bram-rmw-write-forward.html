@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Block RAM RMW Write-Forwarding Bypass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="level_book Block RAM single-cycle read-modify-write forwarding bypass replacing stale tbl_rdata with wl_data on back-to-back same-index deltas">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== PLANAR ZERO-CROSSING RMW FORWARDING DATAPATH ====================
+         Outer L/R: x = 56..824 (56px L/R margins)
+         Outer T/B: y = 62..368 (62px T/B margins around center y = 215)
+         Top Feedback Pill: y = 62..90 (center y = 76)
+         Top Row Boxes:     y = 114..220 (h = 106) -> tbl BRAM (56..232), 2:1 Mux (276..436), wl_data Latch (664..824)
+         Bot Row Boxes:     y = 262..368 (h = 106) -> s1_shares Delta (56..232), tbl Write (664..824)
+         Center RMW ALU:    x = 480..620, y = 188..318 (h = 130) -->
+
+    <!-- Stale BRAM -> Mux Input 0 wire (horizontal at y = 167) -->
+    <line id="wStale" x1="232.9" y1="167" x2="274.25" y2="167" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrGray)" />
+
+    <!-- Top Bypass Feedback Loop: wl_data (744, 114) -> y = 76 -> 2:1 Mux (356, 114) -->
+    <path id="wBypass" d="M 744 113.1 L 744 76 L 356 76 L 356 112.25" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="cmpPill" x="454" y="62" width="192" height="28" rx="14" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.4" />
+    <text id="cmpTxt" x="550" y="80" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">wl_addr == 481 · Hit</text>
+
+    <!-- Mux -> ALU rmw_old wire -->
+    <path id="wOld" d="M 436.9 167 L 458 167 L 458 224 L 478.25 224" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Delta -> ALU s1_shares wire (straight horizontal at y = 294) -->
+    <line id="wDelta" x1="232.9" y1="294" x2="478.25" y2="294" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ALU -> Right Fork (to wl_data Latch y=167 & tbl Write Port y=315) -->
+    <path id="wOutTop" d="M 620.9 253 L 642 253 L 642 167 L 662.25 167" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <path id="wOutBot" d="M 620.9 253 L 642 253 L 642 315 L 662.25 315" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- TOP LEFT: tbl Block RAM Read Port -->
+    <rect id="bramBox" x="56" y="114" width="176" height="106" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="144" y="142" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">tbl · Block RAM</text>
+    <text x="144" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">raddr = 481 (1 cyc)</text>
+    <rect x="74" y="176" width="140" height="30" rx="6" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.2" />
+    <text x="144" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Stale: 500 sh</text>
+
+    <!-- BOTTOM LEFT: Incoming Same-Index Delta -->
+    <rect id="dltBox" x="56" y="262" width="176" height="106" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="144" y="290" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">s1 · Next Delta</text>
+    <text x="144" y="310" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">s1_addr = 481</text>
+    <rect id="dltPill" x="74" y="324" width="140" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="dltVal" x="144" y="343" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">-100 Shares</text>
+
+    <!-- CENTER-LEFT: 2:1 Forwarding Mux -->
+    <rect id="muxBox" x="276" y="114" width="160" height="106" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="356" y="142" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">2:1 Bypass Mux</text>
+    <text id="muxSub" x="356" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Select Port 1</text>
+    <rect id="muxPill" x="292" y="176" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="muxVal" x="356" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">rmw_old = 800</text>
+
+    <!-- CENTER-RIGHT: 24-bit RMW Subtractor / Adder -->
+    <rect id="aluBox" x="480" y="188" width="140" height="130" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="550" y="218" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">24b RMW ALU</text>
+    <text x="550" y="240" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">800 - 100</text>
+    <rect id="aluPill" x="494" y="262" width="112" height="36" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="aluVal" x="550" y="284" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">= 700 sh</text>
+
+    <!-- TOP RIGHT: wl_data 1-Cycle Bypass Register -->
+    <rect id="wlBox" x="664" y="114" width="160" height="106" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="744" y="142" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">wl_data Latch</text>
+    <text x="744" y="162" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Prev Cycle Write</text>
+    <rect id="wlPill" x="680" y="176" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="wlVal" x="744" y="195" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">800 sh @ 481</text>
+
+    <!-- BOTTOM RIGHT: BRAM Write Port + Underflow Guard -->
+    <rect id="wrBox" x="664" y="262" width="160" height="106" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="744" y="290" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">BRAM Writeback</text>
+    <text id="wrSub" x="744" y="310" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">rmw_neg = 0</text>
+    <rect id="wrPill" x="680" y="324" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="wrVal" x="744" y="343" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">tbl[481] = 700</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var wBypass = document.getElementById('wBypass');
+      var cmpPill = document.getElementById('cmpPill');
+      var cmpTxt  = document.getElementById('cmpTxt');
+      var wOld    = document.getElementById('wOld');
+      var wDelta  = document.getElementById('wDelta');
+      var wOutTop = document.getElementById('wOutTop');
+      var wOutBot = document.getElementById('wOutBot');
+
+      var dltBox  = document.getElementById('dltBox');
+      var dltPill = document.getElementById('dltPill');
+      var dltVal  = document.getElementById('dltVal');
+
+      var muxBox  = document.getElementById('muxBox');
+      var muxSub  = document.getElementById('muxSub');
+      var muxPill = document.getElementById('muxPill');
+      var muxVal  = document.getElementById('muxVal');
+
+      var aluBox  = document.getElementById('aluBox');
+      var aluPill = document.getElementById('aluPill');
+      var aluVal  = document.getElementById('aluVal');
+
+      var wlBox   = document.getElementById('wlBox');
+      var wlPill  = document.getElementById('wlPill');
+      var wlVal   = document.getElementById('wlVal');
+
+      var wrBox   = document.getElementById('wrBox');
+      var wrSub   = document.getElementById('wrSub');
+      var wrPill  = document.getElementById('wrPill');
+      var wrVal   = document.getElementById('wrVal');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Phase 1 (>= 0.08): wl_data holds 800 sh & s1 delta (-100 sh) arrives on same index 481
+        // Phase 2 (>= 0.34, visible in mid.png p=0.5): Bypass loop + 2:1 Mux forward 800 sh into 24b ALU!
+        // Phase 3 (>= 0.68, visible in end.png p=1.0): 700 sh written back to BRAM & latched into wl_data!
+        var p1 = prog >= 0.08;
+        var p2 = prog >= 0.34;
+        var p3 = prog >= 0.68;
+
+        // Incoming delta & held wl_data
+        dltBox.setAttribute('stroke', p1 ? '#1a73e8' : '#94a3b8');
+        dltPill.setAttribute('fill', p1 ? '#e8f0fe' : '#ffffff');
+        dltPill.setAttribute('stroke', p1 ? '#1a73e8' : '#94a3b8');
+        dltVal.setAttribute('fill', p1 ? '#174ea6' : '#3c4043');
+
+        wDelta.setAttribute('stroke', p2 ? '#1a73e8' : '#64748b');
+        wDelta.setAttribute('marker-end', p2 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        // Top bypass path + Mux
+        wBypass.setAttribute('stroke', p2 ? '#d97706' : '#64748b');
+        wBypass.setAttribute('marker-end', p2 ? 'url(#arrAmber)' : 'url(#arrGray)');
+        cmpPill.setAttribute('fill', p2 ? '#fef7e0' : '#f8f9fa');
+        cmpPill.setAttribute('stroke', p2 ? '#d97706' : '#94a3b8');
+        cmpTxt.setAttribute('fill', p2 ? '#92400e' : '#3c4043');
+
+        muxBox.setAttribute('fill', p2 ? '#fef7e0' : '#f8f9fa');
+        muxBox.setAttribute('stroke', p2 ? '#d97706' : '#94a3b8');
+        muxSub.setAttribute('fill', p2 ? '#92400e' : '#5f6368');
+        muxPill.setAttribute('fill', '#ffffff');
+        muxPill.setAttribute('stroke', p2 ? '#d97706' : '#94a3b8');
+        muxVal.setAttribute('fill', p2 ? '#92400e' : '#3c4043');
+
+        wOld.setAttribute('stroke', p2 ? '#d97706' : '#64748b');
+        wOld.setAttribute('marker-end', p2 ? 'url(#arrAmber)' : 'url(#arrGray)');
+
+        // ALU
+        aluBox.setAttribute('fill', p3 ? '#e6f4ea' : (p2 ? '#e8f0fe' : '#f8f9fa'));
+        aluBox.setAttribute('stroke', p3 ? '#1e8e3e' : (p2 ? '#1a73e8' : '#94a3b8'));
+        aluPill.setAttribute('fill', '#ffffff');
+        aluPill.setAttribute('stroke', p3 ? '#1e8e3e' : (p2 ? '#1a73e8' : '#94a3b8'));
+        aluVal.setAttribute('fill', p3 ? '#137333' : (p2 ? '#174ea6' : '#3c4043'));
+
+        // Writeback & updated wl_data latch
+        wOutTop.setAttribute('stroke', p3 ? '#1e8e3e' : '#64748b');
+        wOutTop.setAttribute('marker-end', p3 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        wOutBot.setAttribute('stroke', p3 ? '#1e8e3e' : '#64748b');
+        wOutBot.setAttribute('marker-end', p3 ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        if (p3) {
+          wlBox.setAttribute('fill', '#e6f4ea');
+          wlBox.setAttribute('stroke', '#1e8e3e');
+          wlPill.setAttribute('fill', '#ffffff');
+          wlPill.setAttribute('stroke', '#1e8e3e');
+          wlVal.textContent = '700 sh @ 481';
+          wlVal.setAttribute('fill', '#137333');
+
+          wrBox.setAttribute('fill', '#e6f4ea');
+          wrBox.setAttribute('stroke', '#1e8e3e');
+          wrSub.setAttribute('fill', '#137333');
+          wrPill.setAttribute('fill', '#ffffff');
+          wrPill.setAttribute('stroke', '#1e8e3e');
+          wrVal.setAttribute('fill', '#137333');
+        } else {
+          wlBox.setAttribute('fill', p1 ? '#fef7e0' : '#f8f9fa');
+          wlBox.setAttribute('stroke', p1 ? '#d97706' : '#94a3b8');
+          wlPill.setAttribute('fill', '#ffffff');
+          wlPill.setAttribute('stroke', p1 ? '#d97706' : '#94a3b8');
+          wlVal.textContent = '800 sh @ 481';
+          wlVal.setAttribute('fill', p1 ? '#92400e' : '#3c4043');
+
+          wrBox.setAttribute('fill', '#f8f9fa');
+          wrBox.setAttribute('stroke', '#94a3b8');
+          wrSub.setAttribute('fill', '#5f6368');
+          wrPill.setAttribute('fill', '#ffffff');
+          wrPill.setAttribute('stroke', '#94a3b8');
+          wrVal.setAttribute('fill', '#3c4043');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

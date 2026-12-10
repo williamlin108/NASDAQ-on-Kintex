@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS02MC04 JTAG Bitstream &amp; GTY Link Bring-Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Hardware bring-up sequence streaming main.bit and main.ltx over JTAG onto AS02MC04 XCKU3P, locking the 156.25MHz GTY reference clock, lighting SFP 1 and SFP 2 block-lock LEDs, and releasing system reset">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <clipPath id="cfgClip">
+        <rect x="80" y="206" width="172" height="16" rx="8" />
+      </clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 2-COLUMN HARDWARE BRING-UP (56px L/R, 76px T/B margins around y=215!) ==================== -->
+
+    <!-- LEFT: Vivado Hardware Manager JTAG Stream (x = 56..276, w = 220, y = 125..305, centered on y = 215!) -->
+    <rect id="jtagBox" x="56" y="125" width="220" height="180" rx="12" fill="#f8f9fa" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="166" y="159" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">Vivado JTAG</text>
+    <text x="166" y="180" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">main.bit + main.ltx</text>
+
+    <!-- Clipped configuration progress bar inside JTAG card -->
+    <rect x="80" y="206" width="172" height="16" rx="8" fill="#e8eaed" />
+    <rect id="cfgBar" x="80" y="206" width="0" height="16" fill="#1a73e8" clip-path="url(#cfgClip)" />
+    <text id="cfgPct" x="166" y="246" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">Flashing 0%</text>
+    <text id="ilaSub" x="166" y="276" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">VIO + ILA Probes</text>
+
+    <line id="wJtag" x1="276" y1="215" x2="334.5" y2="215" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- RIGHT: AS02MC04 Kintex Board (x = 336..824, w = 488, y = 76..354, h = 278, exact 76px T/B & 56px R margins!) -->
+    <rect id="boardBox" x="336" y="76" width="488" height="278" rx="14" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="580" y="108" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5" font-weight="700" fill="#202124">AS02MC04 · XCKU3P</text>
+    <text id="boardSub" x="580" y="129" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">156.25 MHz GTY QPLL</text>
+
+    <!-- 4 Real Board Bring-Up Subsystems (titles & mono status strictly collinear at x=402 / x=632!) -->
+    <g id="boardGrid">
+      <!-- 0: DONE + QPLL Clock -->
+      <rect id="bi0" x="360" y="148" width="210" height="80" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <circle id="bl0" cx="386" cy="176" r="5.5" fill="#cbd5e1" />
+      <text x="402" y="181" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">DONE + QPLL</text>
+      <text id="bt0" x="402" y="207" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Configuring…</text>
+
+      <!-- 1: SFP 1 + SFP 2 Block Lock -->
+      <rect id="bi1" x="590" y="148" width="210" height="80" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <circle id="bl1" cx="616" cy="176" r="5.5" fill="#cbd5e1" />
+      <text x="632" y="181" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">SFP 1 + SFP 2</text>
+      <text id="bt1" x="632" y="207" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Waiting Link</text>
+
+      <!-- 2: System Reset -->
+      <rect id="bi2" x="360" y="248" width="210" height="80" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <circle id="bl2" cx="386" cy="276" r="5.5" fill="#f59e0b" />
+      <text x="402" y="281" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">System Reset</text>
+      <text id="bt2" x="402" y="307" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#b45309">Held · LED R On</text>
+
+      <!-- 3: Heartbeat (H) -->
+      <rect id="bi3" x="590" y="248" width="210" height="80" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <circle id="bl3" cx="616" cy="276" r="5.5" fill="#cbd5e1" />
+      <text x="632" y="281" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Heartbeat (H)</text>
+      <text id="bt3" x="632" y="307" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Clock Stopped</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var jtagBox = document.getElementById('jtagBox');
+      var cfgBar = document.getElementById('cfgBar');
+      var cfgPct = document.getElementById('cfgPct');
+      var wJtag = document.getElementById('wJtag');
+      var boardBox = document.getElementById('boardBox');
+      var boardSub = document.getElementById('boardSub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function styleTile(idx, state, msg) {
+        var r = document.getElementById('bi' + idx);
+        var l = document.getElementById('bl' + idx);
+        var t = document.getElementById('bt' + idx);
+        t.textContent = msg;
+        if (state === 'green') {
+          r.setAttribute('fill', '#e6f4ea');
+          r.setAttribute('stroke', '#1e8e3e');
+          l.setAttribute('fill', '#1e8e3e');
+          t.setAttribute('fill', '#137333');
+        } else if (state === 'blue') {
+          r.setAttribute('fill', '#e8f0fe');
+          r.setAttribute('stroke', '#1a73e8');
+          l.setAttribute('fill', '#1a73e8');
+          t.setAttribute('fill', '#174ea6');
+        } else if (state === 'amber') {
+          r.setAttribute('fill', '#fef7e0');
+          r.setAttribute('stroke', '#f59e0b');
+          l.setAttribute('fill', '#f59e0b');
+          t.setAttribute('fill', '#b45309');
+        } else {
+          r.setAttribute('fill', '#ffffff');
+          r.setAttribute('stroke', '#cbd5e1');
+          l.setAttribute('fill', '#cbd5e1');
+          t.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function render(prog) {
+        var flashFrac = Math.min(1, prog / 0.44);
+        var pct = Math.round(flashFrac * 100);
+        var doneHigh = prog >= 0.44;
+        var linkUp   = prog >= 0.72;
+
+        cfgBar.setAttribute('width', (flashFrac * 172).toFixed(1));
+        cfgBar.setAttribute('fill', linkUp ? '#1e8e3e' : '#1a73e8');
+        cfgPct.textContent = doneHigh ? 'Flashed 100%' : ('Flashing ' + pct + '%');
+        cfgPct.setAttribute('fill', linkUp ? '#137333' : '#174ea6');
+        jtagBox.setAttribute('stroke', linkUp ? '#1e8e3e' : '#1a73e8');
+
+        wJtag.setAttribute('stroke', linkUp ? '#1e8e3e' : '#1a73e8');
+        wJtag.setAttribute('marker-end', linkUp ? 'url(#arrGreen)' : 'url(#arrBlue)');
+
+        boardBox.setAttribute('stroke', linkUp ? '#1e8e3e' : (doneHigh ? '#1a73e8' : '#cbd5e1'));
+        boardSub.setAttribute('fill', linkUp ? '#137333' : (doneHigh ? '#174ea6' : '#5f6368'));
+
+        if (!doneHigh) {
+          styleTile(0, 'idle',  'Configuring…');
+          styleTile(1, 'idle',  'No Refclk');
+          styleTile(2, 'amber', 'Held · LED R On');
+          styleTile(3, 'idle',  'Clock Stopped');
+        } else if (!linkUp) {
+          styleTile(0, 'blue',  'DONE · 156.25M');
+          styleTile(1, 'blue',  'Locking 10G…');
+          styleTile(2, 'amber', 'Waiting SFP 1');
+          styleTile(3, 'blue',  'VIO Online');
+        } else {
+          styleTile(0, 'green', 'DONE · Locked');
+          styleTile(1, 'green', 'Block Lock ON');
+          styleTile(2, 'green', 'Released · R Off');
+          styleTile(3, 'green', 'Blinking · 0 Err');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

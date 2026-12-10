@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rootless unshare -rn Virtual FPGA Sandbox (demo-virtual.sh)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="demo-virtual.sh running vfpga and DPDK itch-replay inside a rootless unshare -rn network namespace bridged via Unix socket to server.py on localhost:8080">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC NAMESPACE-TO-HOST ARCHITECTURE ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 75..355 (75px T/B margins, exact center y = 215!)
+         Left Dashed Boundary: unshare -rn Private NetNS (x = 48..576, w = 528, y = 75..355, h = 280)
+           - Inner Col 0: Verilator vfpga  (x = 72..248,  w = 176, y = 131..299, h = 168, center y = 215)
+           - Inner Arrows: vfpga0 (y = 195) & vfpga1 (y = 235)
+           - Inner Col 1: DPDK itch-replay (x = 376..552, w = 176, y = 131..299, h = 168, center y = 215)
+         Filesystem Bridge Arrow (x = 552.9 -> 646.25 on y = 215, crossing NetNS wall via /tmp AF_UNIX!)
+         Right Host Card: server.py :8080 (x = 648..832, w = 184, y = 115..315, h = 200, center y = 215) -->
+
+    <!-- Private NetNS Enclosure (x = 48..568, w = 520, center x = 308) -->
+    <rect id="nsBox" x="48" y="75" width="520" height="280" rx="14" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4" />
+    <text id="nsTitle" x="308" y="104" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">unshare -rn · Private NetNS</text>
+    <text id="nsFoot"  x="308" y="334" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">CAP_NET_RAW · Isolated TAPs</text>
+
+    <!-- Dual TAP Interface Wires inside NetNS (244 <-> 372 = 128px gap, centered at x = 308!) -->
+    <line id="tap0" x1="371.1" y1="186" x2="245.75" y2="186" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="tap0Lbl" x="308" y="177" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">vfpga0 · ITCH</text>
+
+    <line id="tap1" x1="244.9" y1="244" x2="370.25" y2="244" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <text id="tap1Lbl" x="308" y="262" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">vfpga1 · OUCH</text>
+
+    <!-- Inner Col 0: Verilator vfpga (x = 72..244, w = 172, y = 133..297, h = 164) -->
+    <rect id="vfBox" x="72" y="133" width="172" height="164" rx="11" fill="#ffffff" stroke="#64748b" stroke-width="1.8" />
+    <text x="158" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Verilator vfpga</text>
+    <text id="vfSub" x="158" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Unchanged main.sv</text>
+    <rect id="vfPill" x="86" y="204" width="144" height="34" rx="6" fill="#f8f9fa" stroke="#64748b" stroke-width="1.3" />
+    <text id="vfVal" x="158" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">~0.9 M cyc/s</text>
+    <text id="vfFoot" x="158" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">2x Linux TAPs</text>
+
+    <!-- Inner Col 1: DPDK itch-replay (x = 372..544, w = 172, y = 133..297, h = 164) -->
+    <rect id="rpBox" x="372" y="133" width="172" height="164" rx="11" fill="#ffffff" stroke="#64748b" stroke-width="1.8" />
+    <text x="458" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">itch-replay</text>
+    <text id="rpSub" x="458" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">net_af_packet PMD</text>
+    <rect id="rpPill" x="386" y="204" width="144" height="34" rx="6" fill="#f8f9fa" stroke="#64748b" stroke-width="1.3" />
+    <text id="rpVal" x="458" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">10,000 pps Cap</text>
+    <text id="rpFoot" x="458" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">--in-memory</text>
+
+    <!-- AF_UNIX Socket Crossing NetNS Boundary via Shared /tmp Filesystem (gap 568..656, center 612) -->
+    <line id="wSock"    x1="544.9" y1="209" x2="654.25" y2="209" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wSockCmd" x1="655.1" y1="221" x2="545.75" y2="221" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="sockPill" x="576" y="174" width="72" height="24" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="sockTxt" x="612" y="190" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#3c4043">AF_UNIX</text>
+
+    <!-- Right Host Card: Dashboard server.py (x = 656..832, w = 176, y = 133..297, h = 164) -->
+    <rect id="uiBox" x="656" y="133" width="176" height="164" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="744" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Host Network</text>
+    <text id="uiSub" x="744" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">server.py (:8080)</text>
+    <rect id="uiPill" x="670" y="204" width="148" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="uiVal" x="744" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">localhost:8080</text>
+    <text id="uiFoot" x="744" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">0 Hardware Needed</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var nsBox = document.getElementById('nsBox'), nsTitle = document.getElementById('nsTitle'), nsFoot = document.getElementById('nsFoot');
+      var tap0 = document.getElementById('tap0'), tap0Lbl = document.getElementById('tap0Lbl');
+      var tap1 = document.getElementById('tap1'), tap1Lbl = document.getElementById('tap1Lbl');
+      var wSock = document.getElementById('wSock'), wSockCmd = document.getElementById('wSockCmd');
+      var sockPill = document.getElementById('sockPill'), sockTxt = document.getElementById('sockTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setCard(prefix, bg, stroke, pillBg, txt, idle) {
+        document.getElementById(prefix + 'Box').setAttribute('fill', bg);
+        document.getElementById(prefix + 'Box').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Sub').setAttribute('fill', txt);
+        document.getElementById(prefix + 'Pill').setAttribute('fill', pillBg);
+        document.getElementById(prefix + 'Pill').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Val').setAttribute('fill', idle ? '#3c4043' : txt);
+        document.getElementById(prefix + 'Foot').setAttribute('fill', txt);
+      }
+
+      function render(prog) {
+        // Stage 1 (>= 0.10): unshare -rn creates private NetNS + Verilator vfpga TAPs (Blue)
+        // Stage 2 (>= 0.36, visible in mid.png p=0.5): itch-replay streams ITCH & OUCH over vfpga0/vfpga1 (Blue)
+        // Stage 3 (>= 0.68, visible in end.png p=1.0): Unix .sock bridges out to Host localhost:8080 Dashboard (Green)
+        var s0 = prog >= 0.10;
+        var s1 = prog >= 0.36;
+        var s2 = prog >= 0.68;
+
+        nsBox.setAttribute('stroke', s0 ? '#1967d2' : '#64748b');
+        nsTitle.setAttribute('fill', s0 ? '#174ea6' : '#202124');
+        nsFoot.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+
+        if (s0) setCard('vf', '#e8f0fe', '#1967d2', '#ffffff', '#174ea6', false);
+        else    setCard('vf', '#ffffff', '#64748b', '#f8f9fa', '#5f6368', true);
+
+        if (s1) {
+          tap0.setAttribute('stroke', '#1967d2'); tap0.setAttribute('marker-end', 'url(#arrBlue)');
+          tap1.setAttribute('stroke', '#1967d2'); tap1.setAttribute('marker-end', 'url(#arrBlue)');
+          tap0Lbl.setAttribute('fill', '#174ea6'); tap1Lbl.setAttribute('fill', '#174ea6');
+          setCard('rp', '#e8f0fe', '#1967d2', '#ffffff', '#174ea6', false);
+        } else {
+          tap0.setAttribute('stroke', '#64748b'); tap0.setAttribute('marker-end', 'url(#arrGray)');
+          tap1.setAttribute('stroke', '#64748b'); tap1.setAttribute('marker-end', 'url(#arrGray)');
+          tap0Lbl.setAttribute('fill', '#3c4043'); tap1Lbl.setAttribute('fill', '#3c4043');
+          setCard('rp', '#ffffff', '#64748b', '#f8f9fa', '#5f6368', true);
+        }
+
+        if (s2) {
+          wSock.setAttribute('stroke', '#188038');    wSock.setAttribute('marker-end', 'url(#arrGreen)');
+          wSockCmd.setAttribute('stroke', '#188038'); wSockCmd.setAttribute('marker-end', 'url(#arrGreen)');
+          sockPill.setAttribute('fill', '#e6f4ea'); sockPill.setAttribute('stroke', '#188038');
+          sockTxt.setAttribute('fill', '#0d652d');
+          setCard('ui', '#e6f4ea', '#188038', '#ffffff', '#0d652d', false);
+        } else {
+          wSock.setAttribute('stroke', '#64748b');    wSock.setAttribute('marker-end', 'url(#arrGray)');
+          wSockCmd.setAttribute('stroke', '#64748b'); wSockCmd.setAttribute('marker-end', 'url(#arrGray)');
+          sockPill.setAttribute('fill', '#ffffff'); sockPill.setAttribute('stroke', '#64748b');
+          sockTxt.setAttribute('fill', '#3c4043');
+          setCard('ui', '#f8f9fa', '#64748b', '#ffffff', '#5f6368', true);
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

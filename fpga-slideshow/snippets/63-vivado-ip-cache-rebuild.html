@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean-Room Tcl Build &amp; Committed Vivado IP Cache</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="create_project.tcl rebuilding tracker.xpr from scratch while reusing committed out-of-context synthesis artifacts in fpga/vivado/ip_cache to produce main.bit and main.ltx">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-COLUMN TCL + IP_CACHE BUILD ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 75..355 (75px T/B margins, exact center y = 215!)
+         Col 0 (Committed Inputs, x = 48..220, w = 172):
+           - Top: rtl/*.sv + .xdc      (y = 75..195,  h = 120, center y = 135)
+           - Bot: vivado/ip_cache/     (y = 235..355, h = 120, center y = 295)
+         Col 1 (Clean-Room Tcl, x = 260..424, w = 164, y = 125..305, h = 180, center y = 215)
+         Col 2 (Synthesis Split, x = 464..632, w = 168):
+           - Top: User RTL Synth       (y = 75..195,  h = 120, center y = 135)
+           - Bot: 3x IP OOC Cache Hit  (y = 235..355, h = 120, center y = 295)
+         Col 3 (Verified Bitstream, x = 672..832, w = 160, y = 125..305, h = 180, center y = 215) -->
+
+    <!-- Planar non-crossing wires (butt caps for razor-sharp arrowheads & zero card-stroke bleed!) -->
+    <path id="wSrc"   d="M 220.9 135 L 240 135 L 240 190 L 258.25 190" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#arrGray)" />
+    <path id="wCache" d="M 220.9 295 L 240 295 L 240 240 L 258.25 240" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#arrGray)" />
+
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt">
+      <line id="wMidStem" x1="424.9" y1="215" x2="444"    y2="215" stroke="#64748b" />
+      <path id="wRtl"     d="M 444 215 L 444 135 L 462.25 135" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="wIp"      d="M 444 215 L 444 295 L 462.25 295" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+    <circle id="jMid" cx="444" cy="215" r="3.3" fill="#64748b" />
+
+    <path id="wOutTop" d="M 632.9 135 L 652 135 L 652 190 L 670.25 190" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#arrGray)" />
+    <path id="wOutBot" d="M 632.9 295 L 652 295 L 652 240 L 670.25 240" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#arrGray)" />
+
+    <!-- COL 0 TOP: Committed RTL + XDC -->
+    <rect id="srcBox" x="48" y="75" width="172" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="134" y="104" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Committed Sources</text>
+    <text id="srcSub" x="134" y="125" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">13x rtl/*.sv + .xdc</text>
+    <rect id="srcPill" x="64" y="142" width="140" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="srcVal" x="134" y="163" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">tracker_pkg First</text>
+
+    <!-- COL 0 BOT: Committed IP Cache -->
+    <rect id="cchBox" x="48" y="235" width="172" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="134" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">vivado/ip_cache</text>
+    <text id="cchSub" x="134" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Committed in Git</text>
+    <rect id="cchPill" x="64" y="302" width="140" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="cchVal" x="134" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Cached OOC Netlists</text>
+
+    <!-- COL 1: Ephemeral tracker.xpr Builder (y = 139..291, h = 152, center y = 215) -->
+    <rect id="tclBox" x="260" y="139" width="164" height="152" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="342" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">create_project</text>
+    <text id="tclSub" x="342" y="189" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Vivado 2026.1 Tcl</text>
+    <rect id="tclPill" x="276" y="206" width="132" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="tclVal" x="342" y="227" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">-force Clean .xpr</text>
+    <text id="tclFoot" x="342" y="268" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">build/ Git-Ignored</text>
+
+    <!-- COL 2 TOP: Fresh User RTL Synthesis -->
+    <rect id="rtlBox" x="464" y="75" width="168" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="548" y="104" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">User RTL Synth</text>
+    <text id="rtlSub" x="548" y="125" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">main + Core Logic</text>
+    <rect id="rtlPill" x="480" y="142" width="136" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="rtlVal" x="548" y="163" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Compiled Fresh</text>
+
+    <!-- COL 2 BOT: Cached IP OOC Bypass -->
+    <rect id="ipBox" x="464" y="235" width="168" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="548" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">10G + VIO + ILA</text>
+    <text id="ipSub" x="548" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Hash Match Hit</text>
+    <rect id="ipPill" x="480" y="302" width="136" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="ipVal" x="548" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">OOC Synth Skipped</text>
+
+    <!-- COL 3: Verified Bitstream Artifacts (y = 139..291, h = 152, center y = 215) -->
+    <rect id="bitBox" x="672" y="139" width="160" height="152" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="752" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">bitstream/</text>
+    <text id="bitSub" x="752" y="189" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Place + Route</text>
+    <rect id="bitPill" x="686" y="206" width="132" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="bitVal" x="752" y="227" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">main.bit + .ltx</text>
+    <text id="bitFoot" x="752" y="268" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">+0.139 ns WNS</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var wSrc = document.getElementById('wSrc'), wCache = document.getElementById('wCache');
+      var wMidStem = document.getElementById('wMidStem'), jMid = document.getElementById('jMid');
+      var wRtl = document.getElementById('wRtl'), wIp = document.getElementById('wIp');
+      var wOutTop = document.getElementById('wOutTop'), wOutBot = document.getElementById('wOutBot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setCard(prefix, hasFoot, bg, stroke, txt, idleVal) {
+        document.getElementById(prefix + 'Box').setAttribute('fill', bg);
+        document.getElementById(prefix + 'Box').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Sub').setAttribute('fill', txt);
+        document.getElementById(prefix + 'Pill').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Val').setAttribute('fill', idleVal ? '#3c4043' : txt);
+        if (hasFoot) document.getElementById(prefix + 'Foot').setAttribute('fill', txt);
+      }
+
+      function render(prog) {
+        var s0 = prog >= 0.06;
+        var s1 = prog >= 0.24;
+        var s2 = prog >= 0.44;
+        var s3 = prog >= 0.70;
+
+        if (s0) {
+          setCard('src', false, '#e8f0fe', '#1967d2', '#174ea6', false);
+          setCard('cch', false, '#fef7e0', '#b45309', '#92400e', false);
+        } else {
+          setCard('src', false, '#f8f9fa', '#64748b', '#5f6368', true);
+          setCard('cch', false, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+
+        if (s1) {
+          wSrc.setAttribute('stroke', '#1967d2');   wSrc.setAttribute('marker-end', 'url(#arrBlue)');
+          wCache.setAttribute('stroke', '#b45309'); wCache.setAttribute('marker-end', 'url(#arrAmber)');
+          setCard('tcl', true, '#e8f0fe', '#1967d2', '#174ea6', false);
+        } else {
+          wSrc.setAttribute('stroke', '#64748b');   wSrc.setAttribute('marker-end', 'url(#arrGray)');
+          wCache.setAttribute('stroke', '#64748b'); wCache.setAttribute('marker-end', 'url(#arrGray)');
+          setCard('tcl', true, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+
+        wMidStem.setAttribute('stroke', s2 ? '#1967d2' : '#64748b');
+        jMid.setAttribute('fill', s2 ? '#1967d2' : '#64748b');
+
+        if (s2) {
+          wRtl.setAttribute('stroke', '#1967d2'); wRtl.setAttribute('marker-end', 'url(#arrBlue)');
+          wIp.setAttribute('stroke', '#b45309');  wIp.setAttribute('marker-end', 'url(#arrAmber)');
+          setCard('rtl', false, '#e8f0fe', '#1967d2', '#174ea6', false);
+          setCard('ip',  false, '#fef7e0', '#b45309', '#92400e', false);
+        } else {
+          wRtl.setAttribute('stroke', '#64748b'); wRtl.setAttribute('marker-end', 'url(#arrGray)');
+          wIp.setAttribute('stroke', '#64748b');  wIp.setAttribute('marker-end', 'url(#arrGray)');
+          setCard('rtl', false, '#f8f9fa', '#64748b', '#5f6368', true);
+          setCard('ip',  false, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+
+        if (s3) {
+          wOutTop.setAttribute('stroke', '#188038'); wOutTop.setAttribute('marker-end', 'url(#arrGreen)');
+          wOutBot.setAttribute('stroke', '#188038'); wOutBot.setAttribute('marker-end', 'url(#arrGreen)');
+          setCard('bit', true, '#e6f4ea', '#188038', '#0d652d', false);
+        } else {
+          wOutTop.setAttribute('stroke', '#64748b'); wOutTop.setAttribute('marker-end', 'url(#arrGray)');
+          wOutBot.setAttribute('stroke', '#64748b'); wOutBot.setAttribute('marker-end', 'url(#arrGray)');
+          setCard('bit', true, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>40-Byte (5-Beat) ITCH 5.0 Capture &amp; Decoder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="itch_parser capturing only the first 5 64-bit beats (40 bytes, up to Q cross type at byte 39), ignoring trailing bytes >= 40, and decoding on s_tlast into itch_msg_t">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-ROW 40-BYTE CAPTURE DECODER ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 64..366 (64px T/B margins, exact center y = 215)
+         Row 1 (y = 64..164,  h = 100): 6 AXI-Stream 64b Beats (CAP_BEATS = 5 Kept + Beats >= 5 Ignored)
+         Row 2 (y = 200..264, h = 64):  1-Cycle Big-Endian Decode + Locate Gate on s_tlast
+         Row 3 (y = 300..366, h = 66):  2 Symmetric Outcomes (12 Kept Types -> m_msg | Other Types Dropped) -->
+
+    <!-- ROW 1: CAP_BEATS = 5 (40 Bytes) + Trailing Ignored Beat (6 * 120 + 5 * 12.8 -> 6 * 120 + 5 * 12.8? Use 6 * 122 + 5 * 10.4? Exact integers: 6 * 120 + 5 * 12.8 -> 5 * 116 + 1 * 144 + 5 * 12 = 580 + 144 + 60 = 784px -> 48..832!) -->
+    <!-- Beat 0: Bytes 0..7 (x = 48..164, w = 116) -->
+    <rect id="bt0" x="48" y="64" width="116" height="100" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="bTop0" x="106" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Beat 0</text>
+    <text id="bMid0" x="106" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 0..7</text>
+    <rect id="bPil0" x="58"  y="124" width="96" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="bVal0" x="106" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">mtype + loc</text>
+
+    <!-- Beat 1: Bytes 8..15 (x = 176..292, w = 116) -->
+    <rect id="bt1" x="176" y="64" width="116" height="100" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="bTop1" x="234" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Beat 1</text>
+    <text id="bMid1" x="234" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 8..15</text>
+    <rect id="bPil1" x="186" y="124" width="96" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="bVal1" x="234" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">ts + ref_lo</text>
+
+    <!-- Beat 2: Bytes 16..23 (x = 304..420, w = 116) -->
+    <rect id="bt2" x="304" y="64" width="116" height="100" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="bTop2" x="362" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Beat 2</text>
+    <text id="bMid2" x="362" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 16..23</text>
+    <rect id="bPil2" x="314" y="124" width="96" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="bVal2" x="362" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">side + shares</text>
+
+    <!-- Beat 3: Bytes 24..31 (x = 432..548, w = 116) -->
+    <rect id="bt3" x="432" y="64" width="116" height="100" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="bTop3" x="490" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Beat 3</text>
+    <text id="bMid3" x="490" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 24..31</text>
+    <rect id="bPil3" x="442" y="124" width="96" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="bVal3" x="490" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">symbol[63:0]</text>
+
+    <!-- Beat 4: Bytes 32..39 (x = 560..676, w = 116 — Last Captured Beat!) -->
+    <rect id="bt4" x="560" y="64" width="116" height="100" rx="9" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text id="bTop4" x="618" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Beat 4 · Max</text>
+    <text id="bMid4" x="618" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 32..39</text>
+    <rect id="bPil4" x="570" y="124" width="96" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="bVal4" x="618" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">price + Q[39]</text>
+
+    <!-- Beat 5+: Bytes >= 40 Ignored (x = 688..832, w = 144, dashed muted!) -->
+    <rect x="688" y="64" width="144" height="100" rx="9" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" />
+    <text x="760" y="92"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#3c4043">Beats 5+</text>
+    <text x="760" y="113" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Bytes 40..49</text>
+    <rect x="700" y="124" width="120" height="28" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text x="760" y="142" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Not Registered</text>
+
+    <!-- Non-overlapping 5-to-1 collector bus from Beats 0..4 (split at x = 440 so no stub dangles) -->
+    <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line id="ct0" x1="106" y1="164.8" x2="106" y2="181" stroke="#64748b" stroke-linecap="butt" />
+      <line id="ct1" x1="234" y1="164.8" x2="234" y2="181" stroke="#64748b" stroke-linecap="butt" />
+      <line id="ct2" x1="362" y1="164.8" x2="362" y2="181" stroke="#64748b" stroke-linecap="butt" />
+      <line id="ct3" x1="490" y1="164.8" x2="490" y2="181" stroke="#64748b" stroke-linecap="butt" />
+      <line id="ct4" x1="618" y1="164.8" x2="618" y2="181" stroke="#64748b" stroke-linecap="butt" />
+      <line id="ch0"  x1="106" y1="181" x2="234" y2="181" stroke="#64748b" />
+      <line id="ch1"  x1="234" y1="181" x2="362" y2="181" stroke="#64748b" />
+      <line id="ch2L" x1="362" y1="181" x2="440" y2="181" stroke="#64748b" />
+      <line id="ch2R" x1="440" y1="181" x2="490" y2="181" stroke="#64748b" />
+      <line id="ch3"  x1="490" y1="181" x2="618" y2="181" stroke="#64748b" />
+      <line id="cDrop" x1="440" y1="181" x2="440" y2="198.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- ROW 2: 320-Bit Big-Endian Multiplexer & Locate Filter (x = 180..700, w = 520, centered at 440, y = 200..264) -->
+    <rect id="decCard" x="180" y="200" width="520" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="440" y="227" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">CAP_W = 320b Big-Endian Decode on s_tlast</text>
+    <text id="decSub" x="440" y="248" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">be16 / be32 / be48 / be64 + our_locate Gate</text>
+
+    <!-- Symmetric 2-way split Row 2 -> Row 3 (x = 248 and x = 632 — 248 + 632 = 880!) -->
+    <line id="outWL" x1="310" y1="264.9" x2="310" y2="298.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="outWR" x1="570" y1="264.9" x2="570" y2="298.25" stroke="#64748b" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#arrGray)" />
+
+    <!-- ROW 3 LEFT: Emitted itch_msg_t (x = 48..424, w = 376, y = 300..366) -->
+    <rect id="passCard" x="48" y="300" width="376" height="66" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text id="passTop" x="236" y="327" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">m_valid = 1 · itch_msg_t</text>
+    <text id="passBot" x="236" y="348" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">S + Matched A F E C X D U P Q B H</text>
+
+    <!-- ROW 3 RIGHT: Silently Dropped Types (x = 456..832, w = 376, exact mirror of 48..424 around 440!) -->
+    <rect x="456" y="300" width="376" height="66" rx="10" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="644" y="327" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#3c4043">Silently Dropped · 0 Faults</text>
+    <text x="644" y="348" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Other Symbols + R N L Y I V W K J</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var decCard = document.getElementById('decCard'), decSub = document.getElementById('decSub');
+      var cDrop   = document.getElementById('cDrop');
+      var outWL   = document.getElementById('outWL');
+      var passCard = document.getElementById('passCard'), passTop = document.getElementById('passTop'), passBot = document.getElementById('passBot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Capture Beats 0..4 sequentially across prog = [0 .. 0.64], then decode on s_tlast (prog >= 0.68)!
+        // At p = 0.50 (mid.png): Beats 0..3 captured in blue, Beat 4 capturing!
+        // At p = 1.00 (end.png): All 5 beats captured (Beats 5+ untouched), decoded on s_tlast into green itch_msg_t!
+        var s = Math.min(1, prog / 0.64) * 5.0;
+        var done = prog >= 0.68;
+
+        for (var i = 0; i < 5; i++) {
+          var bt = document.getElementById('bt' + i);
+          var bm = document.getElementById('bMid' + i);
+          var bp = document.getElementById('bPil' + i);
+          var bv = document.getElementById('bVal' + i);
+          var ct = document.getElementById('ct' + i);
+
+          var on = s >= i + 0.25;
+          bt.setAttribute('fill', on ? '#e8f0fe' : '#f8f9fa');
+          bt.setAttribute('stroke', on ? '#1a73e8' : '#94a3b8');
+          bm.setAttribute('fill', on ? '#174ea6' : '#5f6368');
+          bp.setAttribute('stroke', on ? '#1a73e8' : '#94a3b8');
+          bv.setAttribute('fill', on ? '#174ea6' : '#3c4043');
+          ct.setAttribute('stroke', on ? '#1a73e8' : '#64748b');
+        }
+
+        document.getElementById('ch0').setAttribute('stroke',  s >= 0.25 ? '#1a73e8' : '#64748b');
+        document.getElementById('ch1').setAttribute('stroke',  s >= 0.25 ? '#1a73e8' : '#64748b');
+        document.getElementById('ch2L').setAttribute('stroke', s >= 0.25 ? '#1a73e8' : '#64748b');
+        document.getElementById('ch2R').setAttribute('stroke', s >= 3.25 ? '#1a73e8' : '#64748b');
+        document.getElementById('ch3').setAttribute('stroke',  s >= 4.25 ? '#1a73e8' : '#64748b');
+
+        var decodeActive = s >= 0.25;
+        cDrop.setAttribute('stroke', decodeActive ? '#1a73e8' : '#64748b');
+        cDrop.setAttribute('marker-end', decodeActive ? 'url(#arrBlue)' : 'url(#arrGray)');
+        decCard.setAttribute('fill', done ? '#e8f0fe' : '#f8f9fa');
+        decCard.setAttribute('stroke', decodeActive ? '#1a73e8' : '#94a3b8');
+        decSub.setAttribute('fill', decodeActive ? '#174ea6' : '#5f6368');
+
+        outWL.setAttribute('stroke', done ? '#1e8e3e' : '#64748b');
+        outWL.setAttribute('marker-end', done ? 'url(#arrGreen)' : 'url(#arrGray)');
+        passCard.setAttribute('fill', done ? '#e6f4ea' : '#f8f9fa');
+        passCard.setAttribute('stroke', done ? '#1e8e3e' : '#94a3b8');
+        passTop.setAttribute('fill', done ? '#137333' : '#202124');
+        passBot.setAttribute('fill', done ? '#137333' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

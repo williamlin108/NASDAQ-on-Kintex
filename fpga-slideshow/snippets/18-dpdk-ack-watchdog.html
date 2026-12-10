@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPDK 20 µs Ack vs 640 µs Hardware Watchdog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Proportional 0 to 720 microsecond timeline comparing DPDK zero-copy 20 microsecond OUCH acknowledgement (32x headroom) against the 640 microsecond FPGA ack watchdog">
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== PROPORTIONAL TIMELINE GEOMETRY (Centered x = 80..800, y = 72..356) ==================== -->
+    <!-- Row labels right-aligned at x = 188.
+         Timeline origin 0 µs = x 208; scale = 0.75 px / µs:
+           20 µs  = x 223 (15 px bar!)
+           320 µs = x 448
+           640 µs = x 688 (480 px = 100,000 cycles @ 156.25 MHz watchdog deadline!)
+           720 µs = x 748 (Kernel tail breach inside Fault Zone 688..800) -->
+
+    <!-- Vertical grid ticks at 0 and 320 µs -->
+    <line x1="208" y1="120" x2="208" y2="324" stroke="#cbd5e1" stroke-width="1.6" />
+    <line x1="448" y1="120" x2="448" y2="324" stroke="#f1f3f4" stroke-width="1.5" />
+
+    <!-- ==================== ROW LABELS & TRACK BACKGROUNDS ==================== -->
+    <!-- Row 1: DPDK Zero-Copy -->
+    <text x="188" y="169" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">DPDK mlx5</text>
+    <text x="188" y="188" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500" fill="#5f6368">Zero-Copy</text>
+    <rect x="208" y="150" width="592" height="44" rx="8" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+
+    <!-- Row 2: Kernel TCP/IP -->
+    <text x="188" y="269" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Kernel TCP/IP</text>
+    <text x="188" y="288" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500" fill="#5f6368">OS Interrupt</text>
+    <rect x="208" y="250" width="592" height="44" rx="8" fill="#f8f9fa" stroke="#e8eaed" stroke-width="1.4" />
+
+    <!-- Continuous Fault Zone shading past 640 µs (drawn over empty gray tracks, under active bars, flush left at x=688!) -->
+    <path id="faultZone" d="M 688 120 H 794 A 6 6 0 0 1 800 126 V 318 A 6 6 0 0 1 794 324 H 688 Z" fill="#fce8e6" opacity="0.45" />
+
+    <!-- ==================== ACTIVE TIMELINE BARS ==================== -->
+    <!-- Row 1: 20 µs proportional bar (full width = 15px, exact 1:32 of 480px!) -->
+    <rect id="dpdkBar" x="208" y="150" width="0" height="44" rx="6" fill="#1e8e3e" />
+    <text id="dpdkReadout" x="237" y="177" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#137333" opacity="0">20 µs · 32× Margin</text>
+
+    <!-- Row 2: 720 µs proportional bar (full width = 540px: 208 -> 748) -->
+    <rect id="kernBar" x="208" y="250" width="0" height="44" rx="6" fill="#1a73e8" />
+    <text id="kernReadout" x="224" y="277" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#ffffff" opacity="0">409 µs</text>
+
+    <!-- ==================== SINGLE FOREGROUND WATCHDOG THRESHOLD LINE ==================== -->
+    <!-- Crisp white halo across Row 2 when Kernel bar crosses x=688 so red dashed line never loses contrast -->
+    <line id="wdHalo" x1="688" y1="250" x2="688" y2="294" stroke="#ffffff" stroke-width="4.5" opacity="0" />
+    <line id="wdLine" x1="688" y1="108" x2="688" y2="330" stroke="#c5221f" stroke-width="2" stroke-dasharray="5 4" />
+
+    <!-- Top Watchdog Badge centered at x = 688 (de-duplicated from 640 µs axis tick below) -->
+    <rect id="wdPill" x="606" y="72" width="164" height="28" rx="6" fill="#fce8e6" stroke="#d93025" stroke-width="1.4" />
+    <text x="688" y="90" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#c5221f">Watchdog · 100k cyc</text>
+
+    <!-- ==================== PARALLEL BOTTOM AXIS TICKS (y = 356) ==================== -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" text-anchor="middle">
+      <text x="208" y="356" fill="#5f6368">0 µs</text>
+      <text x="448" y="356" fill="#80868b">320 µs</text>
+      <text x="688" y="356" fill="#c5221f">640 µs</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var dpdkBar = document.getElementById('dpdkBar');
+      var dpdkReadout = document.getElementById('dpdkReadout');
+      var kernBar = document.getElementById('kernBar');
+      var kernReadout = document.getElementById('kernReadout');
+      var wdHalo = document.getElementById('wdHalo');
+      var faultZone = document.getElementById('faultZone');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var tUs = Math.min(720, (prog / 0.88) * 720);
+
+        // Row 1: DPDK finishes at 20 µs (15px)
+        var dpdkUs = Math.min(20, tUs);
+        var dpdkW = dpdkUs * 0.75;
+        dpdkBar.setAttribute('width', dpdkW.toFixed(1));
+        dpdkReadout.setAttribute('opacity', tUs >= 20 ? '1' : '0');
+
+        // Row 2: Kernel crawls to 720 µs (540px)
+        var kernW = tUs * 0.75;
+        var tripped = tUs >= 640;
+        kernBar.setAttribute('width', kernW.toFixed(1));
+        kernBar.setAttribute('fill', tripped ? '#d93025' : '#1a73e8');
+        wdHalo.setAttribute('opacity', kernW > 476 ? '1' : '0');
+
+        if (tUs >= 120) {
+          kernReadout.setAttribute('opacity', '1');
+          kernReadout.textContent = tripped
+            ? (Math.round(tUs) + ' µs · FC_ACK_TIMEOUT')
+            : (Math.round(tUs) + ' µs');
+        } else {
+          kernReadout.setAttribute('opacity', '0');
+        }
+
+        faultZone.setAttribute('opacity', tripped ? '0.72' : '0.45');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

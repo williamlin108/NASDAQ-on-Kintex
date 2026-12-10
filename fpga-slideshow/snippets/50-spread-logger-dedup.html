@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Stage Edge-Triggered Spread Logger Deduplicator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="spread_logger 2-stage pipeline registering candidate spread and queue fields, ignoring timestamp-only ticks, and pulsing rec_valid only when cand != rec">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== PLANAR ZERO-CROSSING SPREAD_LOGGER PIPELINE ====================
+         Outer L/R: x = 48..832 (48px L/R margins)
+         Outer T/B: y = 92..338 (exact 92px T/B margins around center y = 215!)
+         4 stages:  y = 92..286 (h = 194, pill midline y = 189)
+         Feedback:  y = 286.9 -> 324 -> 287.9 with pill at y = 310..338 -->
+
+    <!-- Inter-stage horizontal arrows flush on y = 189 -->
+    <g stroke-width="2.2">
+      <line id="sw0" x1="214.9" y1="189" x2="252.1" y2="189" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="sw1" x1="420.9" y1="189" x2="458.1" y2="189" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="sw2" x1="626.9" y1="189" x2="664.1" y2="189" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Bottom Feedback Loop: Last Emitted rec (749, 286.9) -> y = 324 -> Stage 2 Compare (543, 287.9) -->
+    <path id="fbWire" d="M 749 286.9 L 749 324 L 543 324 L 543 287.9" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <rect id="fbPill" x="576" y="310" width="140" height="28" rx="14" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fbTxt" x="646" y="328" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Last Emitted rec</text>
+
+    <!-- Stage 0: Book + Queue Inputs (x = 48..214, y = 92..286, center 131) -->
+    <rect id="sc0" x="48" y="92" width="166" height="194" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="131" y="126" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Book + Queue</text>
+    <text id="ss0" x="131" y="147" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">450,502 Deltas</text>
+    <rect id="sp0" x="64" y="173" width="134" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="sv0" x="131" y="193" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">ask, bid, before</text>
+    <text id="sb0" x="131" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Every Cycle</text>
+
+    <!-- Stage 1: cand Register (x = 254..420, y = 92..286, center 337) -->
+    <rect id="sc1" x="254" y="92" width="166" height="194" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="337" y="126" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Stage 1 · cand</text>
+    <text id="ss1" x="337" y="147" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1-Cycle Subtract</text>
+    <rect id="sp1" x="270" y="173" width="134" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="sv1" x="337" y="193" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">ask - bid = $0.01</text>
+    <text id="sb1" x="337" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">ts Excluded</text>
+
+    <!-- Stage 2: Dedup Compare (x = 460..626, y = 92..286, center 543) -->
+    <rect id="sc2" x="460" y="92" width="166" height="194" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="543" y="126" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Stage 2 · Diff</text>
+    <text id="ss2" x="543" y="147" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">4-Field Compare</text>
+    <rect id="sp2" x="476" y="173" width="134" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="sv2" x="543" y="193" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">changed &amp;&amp; !fault</text>
+    <text id="sb2" x="543" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">!fault Gated</text>
+
+    <!-- Stage 3: Emitted rec Output (x = 666..832, y = 92..286, center 749) -->
+    <rect id="sc3" x="666" y="92" width="166" height="194" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="749" y="126" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Output · rec</text>
+    <text id="ss3" x="749" y="147" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">2-Cycle Latency</text>
+    <rect id="sp3" x="682" y="173" width="134" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="sv3" x="749" y="193" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">226,418 Emitted</text>
+    <text id="sb3" x="749" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">1-Cycle Pulse</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var sc0 = document.getElementById('sc0'), ss0 = document.getElementById('ss0'), sp0 = document.getElementById('sp0'), sv0 = document.getElementById('sv0'), sb0 = document.getElementById('sb0');
+      var sc1 = document.getElementById('sc1'), ss1 = document.getElementById('ss1'), sp1 = document.getElementById('sp1'), sv1 = document.getElementById('sv1'), sb1 = document.getElementById('sb1');
+      var sc2 = document.getElementById('sc2'), ss2 = document.getElementById('ss2'), sp2 = document.getElementById('sp2'), sv2 = document.getElementById('sv2'), sb2 = document.getElementById('sb2');
+      var sc3 = document.getElementById('sc3'), ss3 = document.getElementById('ss3'), sp3 = document.getElementById('sp3'), sv3 = document.getElementById('sv3'), sb3 = document.getElementById('sb3');
+
+      var sw0 = document.getElementById('sw0');
+      var sw1 = document.getElementById('sw1');
+      var sw2 = document.getElementById('sw2');
+      var fbWire = document.getElementById('fbWire');
+      var fbPill = document.getElementById('fbPill');
+      var fbTxt  = document.getElementById('fbTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var active = prog >= 0.08;
+        var isNew  = prog >= 0.62;
+
+        // Stage 0 + Stage 1 active in blue
+        sc0.setAttribute('fill', active ? '#e8f0fe' : '#f8f9fa');
+        sc0.setAttribute('stroke', active ? '#1a73e8' : '#94a3b8');
+        ss0.setAttribute('fill', active ? '#174ea6' : '#5f6368');
+        sp0.setAttribute('stroke', active ? '#1a73e8' : '#94a3b8');
+        sv0.setAttribute('fill', active ? '#174ea6' : '#3c4043');
+        sb0.setAttribute('fill', active ? '#174ea6' : '#5f6368');
+
+        sw0.setAttribute('stroke', active ? '#1a73e8' : '#64748b');
+        sw0.setAttribute('marker-end', active ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        sc1.setAttribute('fill', active ? '#e8f0fe' : '#f8f9fa');
+        sc1.setAttribute('stroke', active ? '#1a73e8' : '#94a3b8');
+        ss1.setAttribute('fill', active ? '#174ea6' : '#5f6368');
+        sp1.setAttribute('stroke', active ? '#1a73e8' : '#94a3b8');
+        sv1.textContent = isNew ? 'ask - bid = $0.02' : 'ask - bid = $0.01';
+        sv1.setAttribute('fill', active ? '#174ea6' : '#3c4043');
+        sb1.setAttribute('fill', active ? '#174ea6' : '#5f6368');
+
+        sw1.setAttribute('stroke', active ? '#1a73e8' : '#64748b');
+        sw1.setAttribute('marker-end', active ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        if (!active) {
+          sc2.setAttribute('fill', '#f8f9fa'); sc2.setAttribute('stroke', '#94a3b8');
+          ss2.setAttribute('fill', '#5f6368'); sp2.setAttribute('stroke', '#94a3b8');
+          sv2.textContent = 'changed && !fault'; sv2.setAttribute('fill', '#3c4043');
+          sb2.textContent = '!fault Gated'; sb2.setAttribute('fill', '#5f6368');
+
+          sw2.setAttribute('stroke', '#64748b'); sw2.setAttribute('marker-end', 'url(#arrGray)');
+          fbWire.setAttribute('stroke', '#64748b'); fbWire.setAttribute('marker-end', 'url(#arrGray)');
+          fbPill.setAttribute('fill', '#f8f9fa'); fbPill.setAttribute('stroke', '#94a3b8');
+          fbTxt.setAttribute('fill', '#3c4043');
+
+          sc3.setAttribute('fill', '#f8f9fa'); sc3.setAttribute('stroke', '#94a3b8');
+          ss3.setAttribute('fill', '#5f6368'); sp3.setAttribute('stroke', '#94a3b8');
+          sv3.textContent = '226,418 Emitted'; sv3.setAttribute('fill', '#3c4043');
+          sb3.textContent = '1-Cycle Pulse'; sb3.setAttribute('fill', '#5f6368');
+        } else if (!isNew) {
+          sc2.setAttribute('fill', '#fef7e0'); sc2.setAttribute('stroke', '#d97706');
+          ss2.setAttribute('fill', '#92400e'); sp2.setAttribute('stroke', '#d97706');
+          sv2.textContent = 'cand == rec'; sv2.setAttribute('fill', '#92400e');
+          sb2.textContent = 'Duplicate Held'; sb2.setAttribute('fill', '#92400e');
+
+          fbWire.setAttribute('stroke', '#d97706'); fbWire.setAttribute('marker-end', 'url(#arrAmber)');
+          fbPill.setAttribute('fill', '#fef7e0'); fbPill.setAttribute('stroke', '#d97706');
+          fbTxt.setAttribute('fill', '#92400e');
+
+          sw2.setAttribute('stroke', '#64748b'); sw2.setAttribute('marker-end', 'url(#arrGray)');
+          sc3.setAttribute('fill', '#f8f9fa'); sc3.setAttribute('stroke', '#94a3b8');
+          ss3.setAttribute('fill', '#5f6368'); sp3.setAttribute('stroke', '#94a3b8');
+          sv3.textContent = 'rec_valid = 0'; sv3.setAttribute('fill', '#3c4043');
+          sb3.textContent = 'Held at $0.01'; sb3.setAttribute('fill', '#5f6368');
+        } else {
+          sc2.setAttribute('fill', '#e6f4ea'); sc2.setAttribute('stroke', '#1e8e3e');
+          ss2.setAttribute('fill', '#137333'); sp2.setAttribute('stroke', '#1e8e3e');
+          sv2.textContent = 'cand != rec'; sv2.setAttribute('fill', '#137333');
+          sb2.textContent = 'changed = 1'; sb2.setAttribute('fill', '#137333');
+
+          fbWire.setAttribute('stroke', '#1e8e3e'); fbWire.setAttribute('marker-end', 'url(#arrGreen)');
+          fbPill.setAttribute('fill', '#e6f4ea'); fbPill.setAttribute('stroke', '#1e8e3e');
+          fbTxt.setAttribute('fill', '#137333');
+
+          sw2.setAttribute('stroke', '#1e8e3e'); sw2.setAttribute('marker-end', 'url(#arrGreen)');
+          sc3.setAttribute('fill', '#e6f4ea'); sc3.setAttribute('stroke', '#1e8e3e');
+          ss3.setAttribute('fill', '#137333'); sp3.setAttribute('stroke', '#1e8e3e');
+          sv3.textContent = 'rec_valid = 1'; sv3.setAttribute('fill', '#137333');
+          sb3.textContent = '226,418 Emitted'; sb3.setAttribute('fill', '#137333');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

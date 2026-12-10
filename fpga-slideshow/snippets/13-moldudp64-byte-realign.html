@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoldUDP64 Byte-Shift Realignment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="128-byte register shift queue popping a 2-byte MoldUDP64 length prefix and shifting 8 ITCH payload bytes in a single cycle so message byte 0 lands in m_tdata[7:0]">
+    <defs>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TOP BRACKETS: UNALIGNED 64-BIT INPUT BEATS ==================== -->
+    <!-- Queue slots k=0..9: x = 123 + k*64, width = 58, right edge = 757 (exact 123px L/R margins) -->
+    <g stroke="#cbd5e1" stroke-width="1.5" fill="none">
+      <!-- Beat N: q[0..7] (x = 123 .. 629) -->
+      <path d="M 123 82 V 70 H 629 V 82" />
+      <!-- Beat N+1: q[8..9] (x = 635 .. 757) -->
+      <path d="M 635 82 V 70 H 757 V 82" />
+    </g>
+    <text x="376" y="58" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">128 B Queue · Beat N</text>
+    <text x="696" y="58" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">Beat N+1</text>
+
+    <!-- ==================== QUEUE HEAD SLOTS q[0..9] (y = 90..150) ==================== -->
+    <g id="queueRow">
+      <!-- q[0..1]: 2-byte MoldUDP64 length prefix -->
+      <rect id="q0" x="123" y="90" width="58" height="60" rx="8" fill="#fef7e0" stroke="#f59e0b" stroke-width="1.6" />
+      <rect id="q1" x="187" y="90" width="58" height="60" rx="8" fill="#fef7e0" stroke="#f59e0b" stroke-width="1.6" />
+      <!-- q[2..9]: 8 bytes of ITCH Add Order ('A' = byte 0 at unaligned offset +2) -->
+      <rect id="q2" x="251" y="90" width="58" height="60" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+      <rect id="q3" x="315" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q4" x="379" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q5" x="443" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q6" x="507" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q7" x="571" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q8" x="635" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="q9" x="699" y="90" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    </g>
+
+    <!-- Queue slot indices + byte contents -->
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <g font-size="11" font-weight="500" fill="#80868b">
+        <text x="152" y="109">q[0]</text>
+        <text x="216" y="109">q[1]</text>
+        <text x="280" y="109">q[2]</text>
+        <text x="344" y="109">q[3]</text>
+        <text x="408" y="109">q[4]</text>
+        <text x="472" y="109">q[5]</text>
+        <text x="536" y="109">q[6]</text>
+        <text x="600" y="109">q[7]</text>
+        <text x="664" y="109">q[8]</text>
+        <text x="728" y="109">q[9]</text>
+      </g>
+      <g font-size="13.5" font-weight="600">
+        <text x="152" y="134" fill="#b45309">00</text>
+        <text x="216" y="134" fill="#b45309">24</text>
+        <text x="280" y="134" fill="#1a73e8">'A'</text>
+        <text x="344" y="134" fill="#202124">B1</text>
+        <text x="408" y="134" fill="#202124">B2</text>
+        <text x="472" y="134" fill="#202124">B3</text>
+        <text x="536" y="134" fill="#202124">B4</text>
+        <text x="600" y="134" fill="#202124">B5</text>
+        <text x="664" y="134" fill="#202124">B6</text>
+        <text x="728" y="134" fill="#202124">B7</text>
+      </g>
+    </g>
+
+    <!-- ==================== MIDDLE ROUTING: LENGTH DECODE + 2-LANE SHIFT ==================== -->
+    <!-- Length decode tap centered on x=184 in upper-left pocket (y=182..208), >20px above #sw0! -->
+    <path id="lenTap" d="M 152 150 V 163 H 216 V 150 M 184 163 V 177" fill="none" stroke="#cbd5e1" stroke-width="1.8" marker-end="url(#arrGray)" />
+    <rect id="lenBadge" x="134" y="182" width="100" height="26" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" />
+    <text id="lenTxt" x="184" y="199" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Len · 36 B</text>
+
+    <!-- 8 parallel S-curves shifting q[2..9] left by 128px (-2 lanes) into m_tdata[0..7] -->
+    <g id="shiftWires" fill="none" stroke="#cbd5e1" stroke-width="1.8">
+      <path id="sw0" d="M 280 150 C 280 258, 152 242, 152 296" marker-end="url(#arrGray)" />
+      <path id="sw1" d="M 344 150 C 344 258, 216 242, 216 296" marker-end="url(#arrGray)" />
+      <path id="sw2" d="M 408 150 C 408 258, 280 242, 280 296" marker-end="url(#arrGray)" />
+      <path id="sw3" d="M 472 150 C 472 258, 344 242, 344 296" marker-end="url(#arrGray)" />
+      <path id="sw4" d="M 536 150 C 536 258, 408 242, 408 296" marker-end="url(#arrGray)" />
+      <path id="sw5" d="M 600 150 C 600 258, 472 242, 472 296" marker-end="url(#arrGray)" />
+      <path id="sw6" d="M 664 150 C 664 258, 536 242, 536 296" marker-end="url(#arrGray)" />
+      <path id="sw7" d="M 728 150 C 728 258, 600 242, 600 296" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Moving byte pucks along the 8 S-curves -->
+    <g id="bytePucks" opacity="0">
+      <circle id="pk0" cx="280" cy="150" r="6" fill="#1a73e8" stroke="#ffffff" stroke-width="2" />
+      <circle id="pk1" cx="344" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk2" cx="408" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk3" cx="472" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk4" cx="536" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk5" cx="600" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk6" cx="664" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+      <circle id="pk7" cx="728" cy="150" r="5" fill="#1a73e8" stroke="#ffffff" stroke-width="1.8" />
+    </g>
+
+    <!-- ==================== BOTTOM ROW: REALIGNED OUTPUT m_tdata[63:0] (y = 302..362) ==================== -->
+    <g id="outRow">
+      <rect id="m0" x="123" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+      <rect id="m1" x="187" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m2" x="251" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m3" x="315" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m4" x="379" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m5" x="443" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m6" x="507" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="m7" x="571" y="302" width="58" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    </g>
+
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <g font-size="11" font-weight="500" fill="#80868b">
+        <text x="152" y="321">[7:0]</text>
+        <text x="216" y="321">[15:8]</text>
+        <text x="280" y="321">[23:16]</text>
+        <text x="344" y="321">[31:24]</text>
+        <text x="408" y="321">[39:32]</text>
+        <text x="472" y="321">[47:40]</text>
+        <text x="536" y="321">[55:48]</text>
+        <text x="600" y="321">[63:56]</text>
+      </g>
+      <g id="outBytes" font-size="13.5" font-weight="600" opacity="0">
+        <text id="ob0" x="152" y="346" fill="#1e8e3e">'A'</text>
+        <text x="216" y="346" fill="#202124">B1</text>
+        <text x="280" y="346" fill="#202124">B2</text>
+        <text x="344" y="346" fill="#202124">B3</text>
+        <text x="408" y="346" fill="#202124">B4</text>
+        <text x="472" y="346" fill="#202124">B5</text>
+        <text x="536" y="346" fill="#202124">B6</text>
+        <text x="600" y="346" fill="#202124">B7</text>
+      </g>
+    </g>
+
+    <!-- Aligned right-side readout card (x = 643..757, flush with queue right edge 757) -->
+    <rect id="statusCard" x="643" y="302" width="114" height="60" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text id="statusTop" x="700" y="327" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#5f6368">Pop 10 B</text>
+    <text id="statusBot" x="700" y="348" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">0 Bubbles</text>
+
+    <!-- Bottom label -->
+    <text x="376" y="388" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">m_tdata · Aligned Beat 0</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var lenTap = document.getElementById('lenTap');
+      var lenBadge = document.getElementById('lenBadge');
+      var lenTxt = document.getElementById('lenTxt');
+      var bytePucks = document.getElementById('bytePucks');
+      var outBytes = document.getElementById('outBytes');
+      var statusCard = document.getElementById('statusCard');
+      var statusTop = document.getElementById('statusTop');
+      var statusBot = document.getElementById('statusBot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function cubic(p0, p1, p2, p3, t) {
+        var u = 1 - t;
+        return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+      }
+
+      function easeInOut(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function render(prog) {
+        // Phase 1 [0..0.24]: Length decode q[0..1] = 0x0024 (36 B) lights amber
+        // Phase 2 [0.20..0.76]: 8 bytes q[2..9] glide down S-curves (at p=0.50 mid.png, pucks are mid-flight!)
+        // Phase 3 [0.76..1.00]: Aligned m_tdata[63:0] locks in green with 'A' in [7:0], Pop 10 B / 0 Bubbles
+        var lenActive = prog >= 0.12;
+        lenTap.setAttribute('stroke', lenActive ? '#d97706' : '#cbd5e1');
+        lenTap.setAttribute('marker-end', lenActive ? 'url(#arrAmber)' : 'url(#arrGray)');
+        lenBadge.setAttribute('fill', lenActive ? '#fef7e0' : '#ffffff');
+        lenBadge.setAttribute('stroke', lenActive ? '#f59e0b' : '#dadce0');
+        lenTxt.setAttribute('fill', lenActive ? '#b45309' : '#5f6368');
+
+        var shiftRaw = Math.max(0, Math.min(1, (prog - 0.20) / 0.56));
+        var shiftT = easeInOut(shiftRaw);
+        var inFlight = prog >= 0.20 && prog < 0.78;
+        var settled = prog >= 0.76;
+
+        bytePucks.setAttribute('opacity', inFlight ? '1' : '0');
+
+        for (var i = 0; i < 8; i++) {
+          var xStart = 280 + i * 64;
+          var xEnd = 152 + i * 64;
+          var wire = document.getElementById('sw' + i);
+          var puck = document.getElementById('pk' + i);
+          var qBox = document.getElementById('q' + (i + 2));
+          var mBox = document.getElementById('m' + i);
+
+          var px = cubic(xStart, xStart, xEnd, xEnd, shiftT);
+          var py = cubic(150, 258, 242, 296, shiftT);
+          puck.setAttribute('cx', px.toFixed(1));
+          puck.setAttribute('cy', py.toFixed(1));
+
+          if (settled) {
+            wire.setAttribute('stroke', i === 0 ? '#1e8e3e' : '#1a73e8');
+            wire.setAttribute('stroke-width', i === 0 ? '2.2' : '1.8');
+            wire.setAttribute('marker-end', i === 0 ? 'url(#arrGreen)' : 'url(#arrBlue)');
+          } else if (prog >= 0.20) {
+            wire.setAttribute('stroke', '#1a73e8');
+            wire.setAttribute('stroke-width', i === 0 ? '2.2' : '1.8');
+            wire.setAttribute('marker-end', 'url(#arrBlue)');
+          } else {
+            wire.setAttribute('stroke', '#cbd5e1');
+            wire.setAttribute('stroke-width', '1.8');
+            wire.setAttribute('marker-end', 'url(#arrGray)');
+          }
+
+          if (i > 0) {
+            qBox.setAttribute('fill', prog >= 0.16 ? '#e8f0fe' : '#f8f9fa');
+            qBox.setAttribute('stroke', prog >= 0.16 ? '#93c5fd' : '#dadce0');
+          }
+
+          if (settled) {
+            mBox.setAttribute('fill', i === 0 ? '#e6f4ea' : '#e8f0fe');
+            mBox.setAttribute('stroke', i === 0 ? '#1e8e3e' : '#1a73e8');
+          } else {
+            mBox.setAttribute('fill', '#f8f9fa');
+            mBox.setAttribute('stroke', '#dadce0');
+          }
+        }
+
+        var arriveT = Math.max(0, Math.min(1, (prog - 0.68) / 0.08));
+        outBytes.setAttribute('opacity', arriveT.toFixed(2));
+
+        statusCard.setAttribute('fill', settled ? '#e6f4ea' : '#f8f9fa');
+        statusCard.setAttribute('stroke', settled ? '#1e8e3e' : '#dadce0');
+        statusTop.setAttribute('fill', settled ? '#137333' : '#5f6368');
+        statusBot.setAttribute('fill', settled ? '#1e8e3e' : '#80868b');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3800);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6-State Trading FSM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Six-state FPGA trading state machine traversing both protective cancel recovery paths and order fill paths">
+    <defs>
+      <marker id="fsmSlate" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+      <marker id="fsmBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="fsmGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="fsmAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== ORTHOGONAL CONNECTORS (Symmetric 6-node layout) ==================== -->
+    <g fill="none" stroke="#94a3b8" stroke-width="2">
+      <!-- edge0: IDLE -> BUY_WORKING -->
+      <path id="edge0" d="M 122 181 V 88 Q 122 80 130 80 H 348" marker-end="url(#fsmSlate)" />
+      <!-- edge1: BUY_WORKING -> LONG -->
+      <path id="edge1" d="M 530 80 H 750 Q 758 80 758 88 V 179" marker-end="url(#fsmSlate)" />
+      <!-- edge2: LONG -> SELL_WORKING -->
+      <path id="edge2" d="M 758 249 V 342 Q 758 350 750 350 H 532" marker-end="url(#fsmSlate)" />
+      <!-- edge3: SELL_WORKING -> IDLE -->
+      <path id="edge3" d="M 350 350 H 130 Q 122 350 122 342 V 251" marker-end="url(#fsmSlate)" />
+    </g>
+
+    <!-- Inner Cancel Recovery Paths (projector-safe #94a3b8 dashed, center-terminating) -->
+    <g fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4">
+      <!-- edge4: BUY_WORKING -> CANCEL_BUY -->
+      <path id="edge4" d="M 396 114 V 142 Q 396 150 388 150 H 336 Q 328 150 328 158 V 183" marker-end="url(#fsmSlate)" />
+      <!-- edge5: CANCEL_BUY -> IDLE -->
+      <path id="edge5" d="M 256 215 H 194" marker-end="url(#fsmSlate)" />
+      <!-- edge6: SELL_WORKING -> CANCEL_SELL -->
+      <path id="edge6" d="M 484 316 V 288 Q 484 280 492 280 H 544 Q 552 280 552 272 V 247" marker-end="url(#fsmSlate)" />
+      <!-- edge7: CANCEL_SELL -> LONG -->
+      <path id="edge7" d="M 624 215 H 686" marker-end="url(#fsmSlate)" />
+    </g>
+
+    <!-- Crisp 1-Word Edge Trigger Labels (8px+ clear of strokes) -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">
+      <text id="elbl0" x="236" y="70"  text-anchor="middle">Buy</text>
+      <text id="elbl1" x="644" y="70"  text-anchor="middle">Filled</text>
+      <text id="elbl2" x="644" y="369" text-anchor="middle">Sell</text>
+      <text id="elbl3" x="236" y="369" text-anchor="middle">Filled</text>
+      <text id="elbl4" x="405" y="138" text-anchor="start">Cancel</text>
+      <text id="elbl5" x="225" y="206" text-anchor="middle">Ack</text>
+      <text id="elbl6" x="475" y="299" text-anchor="end">Cancel</text>
+      <text id="elbl7" x="655" y="206" text-anchor="middle">Ack</text>
+    </g>
+
+    <!-- ==================== 6 SYMMETRIC STATE NODES (52px L/R, 46px T/B, 64/80/64px gaps) ==================== -->
+    <!-- 0: IDLE (x=52..192, cx=122) -->
+    <rect id="nd0" x="52"  y="181" width="140" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="122" y="212" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">IDLE</text>
+    <text x="122" y="233" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">0 sh</text>
+
+    <!-- 1: BUY_WORKING (x=350..530, cx=440) -->
+    <rect id="nd1" x="350" y="46"  width="180" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="77"  text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">BUY_WORKING</text>
+    <text x="440" y="98"  text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Resting buy · 100 sh</text>
+
+    <!-- 2: LONG (x=688..828, cx=758) -->
+    <rect id="nd2" x="688" y="181" width="140" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="758" y="212" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">LONG</text>
+    <text x="758" y="233" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">+100 sh</text>
+
+    <!-- 3: SELL_WORKING (x=350..530, cx=440) -->
+    <rect id="nd3" x="350" y="316" width="180" height="68" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="347" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#202124">SELL_WORKING</text>
+    <text x="440" y="368" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="500" fill="#5f6368">Resting sell · 100 sh</text>
+
+    <!-- 4: CANCEL_BUY (x=256..400, cx=328) -->
+    <rect id="nd4" x="256" y="185" width="144" height="60" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+    <text x="328" y="220" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#3c4043">CANCEL_BUY</text>
+
+    <!-- 5: CANCEL_SELL (x=480..624, cx=552) -->
+    <rect id="nd5" x="480" y="185" width="144" height="60" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+    <text x="552" y="220" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13.5" font-weight="600" fill="#3c4043">CANCEL_SELL</text>
+
+    <!-- Live Moving State Puck -->
+    <circle id="fsmPuck" cx="122" cy="181" r="5.5" fill="#1a73e8" stroke="#ffffff" stroke-width="2" />
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 10-step choreography traversing ALL 6 states & ALL 8 edges:
+      // 0: IDLE->BUY, 1: BUY->CANCEL_BUY, 2: CANCEL_BUY->IDLE, 3: IDLE->BUY, 4: BUY->LONG,
+      // 5: LONG->SELL, 6: SELL->CANCEL_SELL, 7: CANCEL_SELL->LONG, 8: LONG->SELL, 9: SELL->IDLE
+      var STEPS = [
+        { from: 0, to: 1, edge: 0, c: '#1a73e8', bg: '#e8f0fe', mk: 'url(#fsmBlue)' },
+        { from: 1, to: 4, edge: 4, c: '#d97706', bg: '#fef7e0', mk: 'url(#fsmAmber)' },
+        { from: 4, to: 0, edge: 5, c: '#d97706', bg: '#fef7e0', mk: 'url(#fsmAmber)' },
+        { from: 0, to: 1, edge: 0, c: '#1a73e8', bg: '#e8f0fe', mk: 'url(#fsmBlue)' },
+        { from: 1, to: 2, edge: 1, c: '#1e8e3e', bg: '#e6f4ea', mk: 'url(#fsmGreen)' },
+        { from: 2, to: 3, edge: 2, c: '#1a73e8', bg: '#e8f0fe', mk: 'url(#fsmBlue)' },
+        { from: 3, to: 5, edge: 6, c: '#d97706', bg: '#fef7e0', mk: 'url(#fsmAmber)' },
+        { from: 5, to: 2, edge: 7, c: '#d97706', bg: '#fef7e0', mk: 'url(#fsmAmber)' },
+        { from: 2, to: 3, edge: 2, c: '#1a73e8', bg: '#e8f0fe', mk: 'url(#fsmBlue)' },
+        { from: 3, to: 0, edge: 3, c: '#1e8e3e', bg: '#e6f4ea', mk: 'url(#fsmGreen)' }
+      ];
+
+      var edges = [];
+      var elbls = [];
+      for (var i = 0; i < 8; i++) {
+        edges.push(document.getElementById('edge' + i));
+        elbls.push(document.getElementById('elbl' + i));
+      }
+      var nodes = [];
+      for (var n = 0; n < 6; n++) nodes.push(document.getElementById('nd' + n));
+      var puck = document.getElementById('fsmPuck');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var done = prog >= 1;
+        if (done) {
+          puck.setAttribute('opacity', '0');
+          for (var n = 0; n < 6; n++) {
+            var isCancel = n >= 4;
+            nodes[n].setAttribute('fill', isCancel ? '#fef7e0' : '#e6f4ea');
+            nodes[n].setAttribute('stroke', isCancel ? '#d97706' : '#1e8e3e');
+          }
+          for (var e = 0; e < 8; e++) {
+            var isCE = e >= 4;
+            edges[e].setAttribute('stroke', isCE ? '#d97706' : '#1e8e3e');
+            edges[e].setAttribute('marker-end', isCE ? 'url(#fsmAmber)' : 'url(#fsmGreen)');
+            elbls[e].setAttribute('fill', isCE ? '#b45309' : '#137333');
+          }
+          return;
+        }
+
+        var scaled = prog * 10;
+        var idx = Math.min(9, Math.floor(scaled));
+        var subT = scaled - idx;
+        var cur = STEPS[idx];
+
+        // Track visited nodes and edges up through idx
+        var nodeState = [null, null, null, null, null, null];
+        var edgeState = [null, null, null, null, null, null, null, null];
+        nodeState[0] = { bg: '#e8f0fe', c: '#1a73e8' };
+
+        for (var k = 0; k < idx; k++) {
+          var st = STEPS[k];
+          edgeState[st.edge] = st;
+          nodeState[st.to] = st;
+        }
+        edgeState[cur.edge] = cur;
+        var activeNode = subT < 0.55 ? cur.from : cur.to;
+        if (subT >= 0.55) nodeState[cur.to] = cur;
+
+        for (var j = 0; j < 6; j++) {
+          if (j === activeNode) {
+            nodes[j].setAttribute('fill', cur.bg);
+            nodes[j].setAttribute('stroke', cur.c);
+            nodes[j].setAttribute('stroke-width', '2.4');
+          } else if (nodeState[j]) {
+            nodes[j].setAttribute('fill', nodeState[j].bg);
+            nodes[j].setAttribute('stroke', nodeState[j].c);
+            nodes[j].setAttribute('stroke-width', '1.8');
+          } else {
+            nodes[j].setAttribute('fill', '#f8f9fa');
+            nodes[j].setAttribute('stroke', '#cbd5e1');
+            nodes[j].setAttribute('stroke-width', j >= 4 ? '1.6' : '1.8');
+          }
+        }
+
+        for (var m = 0; m < 8; m++) {
+          if (edgeState[m]) {
+            edges[m].setAttribute('stroke', edgeState[m].c);
+            edges[m].setAttribute('marker-end', edgeState[m].mk);
+            elbls[m].setAttribute('fill', edgeState[m].c === '#d97706' ? '#b45309' : edgeState[m].c);
+          } else {
+            edges[m].setAttribute('stroke', '#94a3b8');
+            edges[m].setAttribute('marker-end', 'url(#fsmSlate)');
+            elbls[m].setAttribute('fill', '#5f6368');
+          }
+        }
+
+        var pathEl = edges[cur.edge];
+        var len = pathEl.getTotalLength();
+        var pt = pathEl.getPointAtLength(subT * len);
+        puck.setAttribute('cx', pt.x.toFixed(1));
+        puck.setAttribute('cy', pt.y.toFixed(1));
+        puck.setAttribute('fill', cur.c);
+        puck.setAttribute('opacity', '1');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 5200);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

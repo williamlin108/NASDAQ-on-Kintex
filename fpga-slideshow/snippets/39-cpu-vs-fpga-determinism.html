@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPU Jitter vs FPGA Determinism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    background: #ffffff !important;
+    color: #202124;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg {
+    width: 100%;
+    max-width: 1280px;
+    height: auto;
+    display: block;
+    background: #ffffff;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 880 430" role="img" aria-label="Logarithmic latency distribution comparing software thread tail jitter against deterministic 76.8 nanosecond FPGA pipeline">
+  <defs>
+    <clipPath id="cpuReveal">
+      <rect id="cpuClipRect" x="260" y="66" width="0" height="102" />
+    </clipPath>
+    <clipPath id="cpuCurveArea">
+      <path d="M 556 168 C 574 168, 592 104, 617 104 C 642 104, 672 146, 712 155 C 740 161, 760 164, 782 168 L 556 168 Z" />
+    </clipPath>
+    <marker id="arrGreenL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 9 1.5 L 1.5 5 L 9 8.5 z" fill="#1e8e3e" />
+    </marker>
+    <marker id="arrGreenR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1e8e3e" />
+    </marker>
+  </defs>
+
+  <!-- Pure Light Mode Canvas -->
+  <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+  <!-- =========================================================
+       TOP CARD: Software Thread (y = 66..182, h = 116)
+       Outer x = 56..824 (56px L/R margin, 66px top margin)
+       ========================================================= -->
+  <g id="cpuCard">
+    <rect id="cpuOuter" x="56" y="66" width="768" height="116" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <line x1="236" y1="78" x2="236" y2="170" stroke="#cbd5e1" stroke-width="1.25" />
+
+    <!-- Left identity column (center x = 146) -->
+    <text x="146" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#202124">Software Thread</text>
+    <text x="146" y="116" text-anchor="middle" class="mono" font-size="11.5" font-weight="500" fill="#5f6368">OS / Cache / NIC</text>
+    <rect id="cpuBadge" x="76" y="132" width="140" height="32" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="1.25" />
+    <text x="146" y="152" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#c5221f">OS Tail Jitter</text>
+
+    <!-- Decade gridlines inside plot (x = 268..804, 107.2 px/decade) -->
+    <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3">
+      <line x1="268.0" y1="78" x2="268.0" y2="168" />
+      <line x1="375.2" y1="78" x2="375.2" y2="168" />
+      <line x1="482.4" y1="78" x2="482.4" y2="168" />
+      <line x1="589.6" y1="78" x2="589.6" y2="168" />
+      <line x1="696.8" y1="78" x2="696.8" y2="168" />
+      <line x1="804.0" y1="78" x2="804.0" y2="168" />
+    </g>
+
+    <!-- Skewed CPU distribution curve + exact clipped tail fill (>= 100 us at x = 696.8) -->
+    <g clip-path="url(#cpuReveal)">
+      <path d="M 556 168 C 574 168, 592 104, 617 104 C 642 104, 672 146, 712 155 C 740 161, 760 164, 782 168 L 556 168 Z"
+            fill="#fef7e0" />
+      <rect x="696.8" y="96" width="90" height="72" fill="#fce8e6" clip-path="url(#cpuCurveArea)" />
+      <path d="M 556 168 C 574 168, 592 104, 617 104 C 642 104, 672 146, 712 155 C 740 161, 760 164, 782 168"
+            fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+
+    <!-- Baseline drawn cleanly ON TOP of curve fills -->
+    <line x1="262" y1="168" x2="810" y2="168" stroke="#64748b" stroke-width="1.35" />
+
+    <!-- Marker stems, dots & split labels (grouped together so stems never appear without labels) -->
+    <g id="cpuP50Grp" opacity="0">
+      <line x1="617" y1="104" x2="617" y2="168" stroke="#92400e" stroke-width="1.5" stroke-dasharray="3 3" />
+      <circle cx="617" cy="104" r="4" fill="#d97706" />
+      <text x="617" y="92" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#92400e">p50 · 18 µs</text>
+    </g>
+    <g id="cpuP99Grp" opacity="0">
+      <line x1="769" y1="126" x2="769" y2="168" stroke="#d93025" stroke-width="1.75" stroke-dasharray="3 3" />
+      <circle cx="769" cy="165" r="4" fill="#d93025" />
+      <text x="769" y="118" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#c5221f">p99.9 · 480µs</text>
+    </g>
+  </g>
+
+  <!-- =========================================================
+       CENTER AXIS: Log10 Latency Scale (centered on y = 215)
+       ========================================================= -->
+  <g id="logAxis">
+    <rect x="76" y="201" width="140" height="28" rx="14" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.25" />
+    <text x="146" y="219" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#3c4043">Log10 Latency</text>
+
+    <!-- Upper & lower tick stems + centered decade labels -->
+    <g stroke="#64748b" stroke-width="1.35">
+      <line x1="268.0" y1="184" x2="268.0" y2="196" /><line x1="268.0" y1="234" x2="268.0" y2="246" />
+      <line x1="375.2" y1="184" x2="375.2" y2="196" /><line x1="375.2" y1="234" x2="375.2" y2="246" />
+      <line x1="482.4" y1="184" x2="482.4" y2="196" /><line x1="482.4" y1="234" x2="482.4" y2="246" />
+      <line x1="589.6" y1="184" x2="589.6" y2="196" /><line x1="589.6" y1="234" x2="589.6" y2="246" />
+      <line x1="696.8" y1="184" x2="696.8" y2="196" /><line x1="696.8" y1="234" x2="696.8" y2="246" />
+      <line x1="804.0" y1="184" x2="804.0" y2="196" /><line x1="804.0" y1="234" x2="804.0" y2="246" />
+    </g>
+    <g class="mono" font-size="11.5" font-weight="600" fill="#3c4043" text-anchor="middle">
+      <text x="268.0" y="219">10 ns</text>
+      <text x="375.2" y="219">100 ns</text>
+      <text x="482.4" y="219">1 µs</text>
+      <text x="589.6" y="219">10 µs</text>
+      <text x="696.8" y="219">100 µs</text>
+      <text x="804.0" y="219">1 ms</text>
+    </g>
+  </g>
+
+  <!-- =========================================================
+       BOTTOM CARD: FPGA Pipeline (y = 248..364, h = 116)
+       Outer x = 56..824 (56px L/R margin, 66px bottom margin)
+       ========================================================= -->
+  <g id="fpgaCard">
+    <rect id="fpgaOuter" x="56" y="248" width="768" height="116" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <line x1="236" y1="260" x2="236" y2="352" stroke="#cbd5e1" stroke-width="1.25" />
+
+    <!-- Left identity column (center x = 146) -->
+    <text x="146" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#202124">FPGA Pipeline</text>
+    <text x="146" y="298" text-anchor="middle" class="mono" font-size="11.5" font-weight="500" fill="#5f6368">12 cyc @ 156.25 MHz</text>
+    <rect id="fpgaBadge" x="76" y="314" width="140" height="32" rx="8" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.25" />
+    <text x="146" y="334" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#137333">0.0 ns Jitter</text>
+
+    <!-- Decade gridlines inside plot -->
+    <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3">
+      <line x1="268.0" y1="260" x2="268.0" y2="350" />
+      <line x1="375.2" y1="260" x2="375.2" y2="350" />
+      <line x1="482.4" y1="260" x2="482.4" y2="350" />
+      <line x1="589.6" y1="260" x2="589.6" y2="350" />
+      <line x1="696.8" y1="260" x2="696.8" y2="350" />
+      <line x1="804.0" y1="260" x2="804.0" y2="350" />
+    </g>
+    <line x1="262" y1="350" x2="810" y2="350" stroke="#64748b" stroke-width="1.35" />
+
+    <!-- Deterministic Dirac spike at 76.8 ns -> x = 363 -->
+    <circle id="fpgaHalo" cx="363" cy="276" r="10" fill="#1a73e8" opacity="0" />
+    <line id="fpgaSpike" x1="363" y1="350" x2="363" y2="350" stroke="#1a73e8" stroke-width="3.5" stroke-linecap="round" />
+    <circle id="fpgaCap" cx="363" cy="350" r="4.5" fill="#1a73e8" opacity="0" />
+
+    <!-- 76.8 ns label pill -->
+    <g id="fpgaTag" opacity="0">
+      <rect x="380" y="263" width="114" height="26" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.25" />
+      <text x="437" y="280" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#174ea6">76.8 ns Fixed</text>
+    </g>
+
+    <!-- 6,250x tail reduction span (363 -> 769, symmetric 5.5px tip clearance on both ends) -->
+    <g id="gainSpan" opacity="0">
+      <line x1="769" y1="308" x2="769" y2="350" stroke="#64748b" stroke-width="1.25" stroke-dasharray="3 3" />
+      <line x1="368.85" y1="322" x2="763.15" y2="322" stroke="#1e8e3e" stroke-width="1.75" marker-start="url(#arrGreenL)" marker-end="url(#arrGreenR)" />
+      <rect x="499" y="309" width="134" height="26" rx="13" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.25" />
+      <text x="566" y="326" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#137333">6,250x vs p99.9</text>
+    </g>
+  </g>
+</svg>
+
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const urlP = params.get('p');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const cpuClipRect = document.getElementById('cpuClipRect');
+  const cpuP50Grp   = document.getElementById('cpuP50Grp');
+  const cpuP99Grp   = document.getElementById('cpuP99Grp');
+  const fpgaOuter   = document.getElementById('fpgaOuter');
+  const fpgaSpike   = document.getElementById('fpgaSpike');
+  const fpgaCap     = document.getElementById('fpgaCap');
+  const fpgaHalo    = document.getElementById('fpgaHalo');
+  const fpgaTag     = document.getElementById('fpgaTag');
+  const gainSpan    = document.getElementById('gainSpan');
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function render(p) {
+    // Stage 1 (0.00..0.32): FPGA deterministic impulse locks at 76.8 ns
+    const tFpga = easeOutCubic(clamp(p / 0.30, 0, 1));
+    const spikeTop = 350 - 74 * tFpga;
+    fpgaSpike.setAttribute('y2', spikeTop.toFixed(1));
+    fpgaCap.setAttribute('cy', spikeTop.toFixed(1));
+    fpgaCap.setAttribute('opacity', tFpga > 0.05 ? '1' : '0');
+    fpgaHalo.setAttribute('opacity', (0.16 * tFpga).toFixed(3));
+    fpgaTag.setAttribute('opacity', easeOutCubic(clamp((p - 0.14) / 0.18, 0, 1)).toFixed(3));
+    fpgaOuter.setAttribute('stroke', p >= 0.18 ? '#1a73e8' : '#94a3b8');
+
+    // Stage 2 (0.18..0.66): Software curve sweeps right; at p=0.50 clip is past p50 (x=617) so p50=1.0, p99=0.0!
+    const tCpu = easeOutCubic(clamp((p - 0.18) / 0.48, 0, 1));
+    cpuClipRect.setAttribute('width', (536 * tCpu).toFixed(1));
+    cpuP50Grp.setAttribute('opacity', easeOutCubic(clamp((p - 0.30) / 0.14, 0, 1)).toFixed(3));
+    cpuP99Grp.setAttribute('opacity', easeOutCubic(clamp((p - 0.56) / 0.14, 0, 1)).toFixed(3));
+
+    // Stage 3 (0.68..0.90): 6,250x tail-latency comparison span locks in
+    gainSpan.setAttribute('opacity', easeOutCubic(clamp((p - 0.68) / 0.22, 0, 1)).toFixed(3));
+  }
+
+  let startTs = null;
+  const DURATION = 3800;
+
+  function tick(ts) {
+    if (typeof window.__FIXED_P === 'number') {
+      render(clamp(window.__FIXED_P, 0, 1));
+      return;
+    }
+    if (urlP !== null) {
+      render(clamp(parseFloat(urlP) || 0, 0, 1));
+      return;
+    }
+    if (reduced) {
+      render(1);
+      return;
+    }
+    if (startTs === null) startTs = ts;
+    const p = clamp((ts - startTs) / DURATION, 0, 1);
+    render(p);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+
+  document.body.addEventListener('click', function () {
+    if (typeof window.__FIXED_P === 'number' || urlP !== null) return;
+    startTs = null;
+    requestAnimationFrame(tick);
+  });
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

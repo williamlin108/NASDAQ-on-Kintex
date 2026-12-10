@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deterministic Exchange Queue Depletion &amp; Fill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Simulated exchange draining resting shares ahead of our order before injecting synchronized ITCH E and OUCH E fill messages">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+      <clipPath id="aheadClip">
+        <rect x="290" y="184" width="124" height="88" rx="8" />
+      </clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-COLUMN EXCHANGE MODEL (56px L/R, 105px T/B margins around y=215!) ==================== -->
+
+    <!-- COLUMN 1 (LEFT): Market Executions at Our Bid (x = 56..220, w = 164, y = 155..275, centered on y = 215!) -->
+    <rect id="inBox" x="56" y="155" width="164" height="120" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="138" y="187" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Market Trades</text>
+    <text x="138" y="208" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">@ $212.06</text>
+    <rect id="trdPill" x="72" y="222" width="132" height="32" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text id="trdTxt"  x="138" y="242" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">Exec 300 sh</text>
+
+    <line id="wIn" x1="220" y1="215" x2="270.5" y2="215" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- COLUMN 2 (CENTER): Bid Queue at $212.06 (x = 272..564, w = 292, y = 135..295, centered on y = 215!) -->
+    <rect id="qBox" x="272" y="135" width="292" height="160" rx="12" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="418" y="165" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Bid Queue · $212.06</text>
+
+    <!-- Equal 124px Slots inside x = 290..546 (18px L/R padding, 8px inner gap):
+         Ahead: x = 290..414 (center 352)
+         Ours:  x = 422..546 (center 484) -->
+    <rect x="290" y="184" width="124" height="88" rx="8" fill="#ffffff" />
+    <rect id="aheadFill" x="290" y="184" width="124" height="88" fill="#e8f0fe" clip-path="url(#aheadClip)" />
+    <rect id="aheadBorder" x="290" y="184" width="124" height="88" rx="8" fill="none" stroke="#1a73e8" stroke-width="1.5" />
+    <text x="352" y="218" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Ahead</text>
+    <text id="aheadVal" x="352" y="244" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#174ea6">300 sh</text>
+
+    <rect id="ourSlot" x="422" y="184" width="124" height="88" rx="8" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
+    <text x="484" y="218" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Ours #902</text>
+    <text id="ourVal" x="484" y="244" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#174ea6">100 sh</text>
+
+    <!-- Non-overlapping Fork Stem + Top/Bottom Branches -->
+    <line id="wOutStem" x1="564" y1="215" x2="596" y2="215" stroke="#94a3b8" stroke-width="2.2" />
+    <path id="wOutTop"  d="M 596 215 V 151 H 624.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <path id="wOutBot"  d="M 596 215 V 279 H 624.5" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <circle id="forkDot" cx="596" cy="215" r="3.4" fill="#94a3b8" />
+
+    <!-- COLUMN 3 (RIGHT): Dual Injected Fill Messages (x = 626..824, w = 198, y = 105..325, exact 105px T/B margins!) -->
+    <rect id="itchOut" x="626" y="105" width="198" height="92" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="725" y="138" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">SFP 1 · ITCH 'E'</text>
+    <text id="itchSub" x="725" y="164" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Waiting</text>
+
+    <rect id="ouchOut" x="626" y="233" width="198" height="92" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="725" y="266" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">SFP 2 · OUCH 'E'</text>
+    <text id="ouchSub" x="725" y="292" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Waiting</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var inBox = document.getElementById('inBox');
+      var trdPill = document.getElementById('trdPill');
+      var trdTxt = document.getElementById('trdTxt');
+      var wIn = document.getElementById('wIn');
+
+      var qBox = document.getElementById('qBox');
+      var aheadFill = document.getElementById('aheadFill');
+      var aheadBorder = document.getElementById('aheadBorder');
+      var aheadVal = document.getElementById('aheadVal');
+
+      var ourSlot = document.getElementById('ourSlot');
+      var ourVal = document.getElementById('ourVal');
+
+      var wOutStem = document.getElementById('wOutStem');
+      var wOutTop = document.getElementById('wOutTop');
+      var wOutBot = document.getElementById('wOutBot');
+      var forkDot = document.getElementById('forkDot');
+
+      var itchOut = document.getElementById('itchOut');
+      var itchSub = document.getElementById('itchSub');
+      var ouchOut = document.getElementById('ouchOut');
+      var ouchSub = document.getElementById('ouchSub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var filled = prog >= 0.68;
+        var drainFrac = Math.min(1, prog / 0.66);
+        var aheadShares = filled ? 0 : Math.round(300 * (1 - drainFrac));
+        var fillW = (aheadShares / 300) * 124;
+
+        aheadFill.setAttribute('width', fillW.toFixed(1));
+        aheadVal.textContent = aheadShares + ' sh';
+
+        if (!filled) {
+          inBox.setAttribute('stroke', '#1a73e8');
+          trdPill.setAttribute('fill', '#e8f0fe');
+          trdPill.setAttribute('stroke', '#1a73e8');
+          trdTxt.textContent = prog < 0.33 ? 'Trade 1 · 150 sh' : 'Trade 2 · 150 sh';
+          trdTxt.setAttribute('fill', '#174ea6');
+          wIn.setAttribute('stroke', '#1a73e8');
+          wIn.setAttribute('marker-end', 'url(#arrBlue)');
+
+          qBox.setAttribute('stroke', '#1a73e8');
+          aheadBorder.setAttribute('stroke', '#1a73e8');
+          aheadVal.setAttribute('fill', '#174ea6');
+
+          ourSlot.setAttribute('fill', '#ffffff');
+          ourSlot.setAttribute('stroke', '#1a73e8');
+          ourVal.textContent = '100 sh';
+          ourVal.setAttribute('fill', '#174ea6');
+
+          wOutStem.setAttribute('stroke', '#94a3b8');
+          wOutTop.setAttribute('stroke', '#94a3b8'); wOutTop.setAttribute('marker-end', 'url(#arrGray)');
+          wOutBot.setAttribute('stroke', '#94a3b8'); wOutBot.setAttribute('marker-end', 'url(#arrGray)');
+          forkDot.setAttribute('fill', '#94a3b8');
+
+          itchOut.setAttribute('fill', '#f8f9fa'); itchOut.setAttribute('stroke', '#cbd5e1');
+          itchSub.textContent = 'Waiting'; itchSub.setAttribute('fill', '#5f6368');
+
+          ouchOut.setAttribute('fill', '#f8f9fa'); ouchOut.setAttribute('stroke', '#cbd5e1');
+          ouchSub.textContent = 'Waiting'; ouchSub.setAttribute('fill', '#5f6368');
+        } else {
+          inBox.setAttribute('stroke', '#1e8e3e');
+          trdPill.setAttribute('fill', '#e6f4ea');
+          trdPill.setAttribute('stroke', '#1e8e3e');
+          trdTxt.textContent = 'Trade 3 · 100 sh';
+          trdTxt.setAttribute('fill', '#137333');
+          wIn.setAttribute('stroke', '#1e8e3e');
+          wIn.setAttribute('marker-end', 'url(#arrGreen)');
+
+          qBox.setAttribute('stroke', '#1e8e3e');
+          aheadBorder.setAttribute('stroke', '#cbd5e1');
+          aheadVal.setAttribute('fill', '#5f6368');
+
+          ourSlot.setAttribute('fill', '#e6f4ea');
+          ourSlot.setAttribute('stroke', '#1e8e3e');
+          ourVal.textContent = 'Filled';
+          ourVal.setAttribute('fill', '#137333');
+
+          wOutStem.setAttribute('stroke', '#1e8e3e');
+          wOutTop.setAttribute('stroke', '#1a73e8'); wOutTop.setAttribute('marker-end', 'url(#arrBlue)');
+          wOutBot.setAttribute('stroke', '#1e8e3e'); wOutBot.setAttribute('marker-end', 'url(#arrGreen)');
+          forkDot.setAttribute('fill', '#1e8e3e');
+
+          itchOut.setAttribute('fill', '#e8f0fe'); itchOut.setAttribute('stroke', '#1a73e8');
+          itchSub.textContent = 'Injected #902'; itchSub.setAttribute('fill', '#174ea6');
+
+          ouchOut.setAttribute('fill', '#e6f4ea'); ouchOut.setAttribute('stroke', '#1e8e3e');
+          ouchSub.textContent = 'Pos +100 sh'; ouchSub.setAttribute('fill', '#137333');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

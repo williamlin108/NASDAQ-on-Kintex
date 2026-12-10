@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard 20 Hz SSE Coalescing &amp; Adaptive Decimation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Four-stage observability pipeline coalescing 226k UDP telemetry bursts via Unix JSONL socket and Python stdlib 20Hz adaptive decimation into a smooth 20,000-point browser SSE stream">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== 4-STAGE OBSERVABILITY RATE-SHAPING PIPELINE ====================
+         4 cards across x = 48..832: width = 166, gap = 40 (exact 48px L/R margins).
+         y = 125..305: height = 180 (exact 125px T/B margins around center y = 215).
+         Rate pills sit on y = 199..231 (exact centerline y = 215). -->
+
+    <!-- Inter-stage arrows flush along y = 215 -->
+    <g stroke-width="2.2">
+      <line id="ew0" x1="214.9" y1="215" x2="252.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="ew1" x1="420.9" y1="215" x2="458.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="ew2" x1="626.9" y1="215" x2="664.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Stage 0: FPGA SFP 2 Burst (center x = 131) -->
+    <rect id="c0" x="48" y="125" width="166" height="180" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="131" y="156" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">SFP 2 · UDP</text>
+    <text id="s0" x="131" y="177" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Port 4002</text>
+    <rect id="p0" x="66" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="v0" x="131" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">226k Frames</text>
+    <!-- Visual burst density strip: 15 tightly packed ticks (x = 75..187, step 8px) -->
+    <rect x="66" y="248" width="130" height="36" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+    <g id="ticks0" stroke="#64748b" stroke-width="2" stroke-linecap="round">
+      <line x1="75"  y1="255" x2="75"  y2="277" /><line x1="83"  y1="255" x2="83"  y2="277" />
+      <line x1="91"  y1="255" x2="91"  y2="277" /><line x1="99"  y1="255" x2="99"  y2="277" />
+      <line x1="107" y1="255" x2="107" y2="277" /><line x1="115" y1="255" x2="115" y2="277" />
+      <line x1="123" y1="255" x2="123" y2="277" /><line x1="131" y1="255" x2="131" y2="277" />
+      <line x1="139" y1="255" x2="139" y2="277" /><line x1="147" y1="255" x2="147" y2="277" />
+      <line x1="155" y1="255" x2="155" y2="277" /><line x1="163" y1="255" x2="163" y2="277" />
+      <line x1="171" y1="255" x2="171" y2="277" /><line x1="179" y1="255" x2="179" y2="277" />
+      <line x1="187" y1="255" x2="187" y2="277" />
+    </g>
+
+    <!-- Stage 1: itch-replay Control Socket (center x = 337) -->
+    <rect id="c1" x="254" y="125" width="166" height="180" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="337" y="156" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">itch-replay</text>
+    <text id="s1" x="337" y="177" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Unix Socket</text>
+    <rect id="p1" x="272" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="v1" x="337" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">JSON Lines</text>
+    <!-- Visual stream density strip: 13 packed ticks (x = 283..391, step 9px) -->
+    <rect x="272" y="248" width="130" height="36" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+    <g id="ticks1" stroke="#64748b" stroke-width="2" stroke-linecap="round">
+      <line x1="283" y1="255" x2="283" y2="277" /><line x1="292" y1="255" x2="292" y2="277" />
+      <line x1="301" y1="255" x2="301" y2="277" /><line x1="310" y1="255" x2="310" y2="277" />
+      <line x1="319" y1="255" x2="319" y2="277" /><line x1="328" y1="255" x2="328" y2="277" />
+      <line x1="337" y1="255" x2="337" y2="277" /><line x1="346" y1="255" x2="346" y2="277" />
+      <line x1="355" y1="255" x2="355" y2="277" /><line x1="364" y1="255" x2="364" y2="277" />
+      <line x1="373" y1="255" x2="373" y2="277" /><line x1="382" y1="255" x2="382" y2="277" />
+      <line x1="391" y1="255" x2="391" y2="277" />
+    </g>
+
+    <!-- Stage 2: server.py Adaptive Decimator (center x = 543) -->
+    <rect id="c2" x="460" y="125" width="166" height="180" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="543" y="156" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">server.py</text>
+    <text id="s2" x="543" y="177" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">20 Hz Coalesce</text>
+    <rect id="p2" x="478" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="v2" x="543" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">20k Cap · 2x Step</text>
+    <!-- Visual 2x decimation strip: alternating kept tall ticks + decimated short ticks -->
+    <rect x="478" y="248" width="130" height="36" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+    <g id="ticks2Drop" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round">
+      <line x1="498" y1="264" x2="498" y2="277" />
+      <line x1="516" y1="264" x2="516" y2="277" />
+      <line x1="534" y1="264" x2="534" y2="277" />
+      <line x1="552" y1="264" x2="552" y2="277" />
+      <line x1="570" y1="264" x2="570" y2="277" />
+      <line x1="588" y1="264" x2="588" y2="277" />
+    </g>
+    <g id="ticks2Keep" stroke="#64748b" stroke-width="2.3" stroke-linecap="round">
+      <line x1="489" y1="255" x2="489" y2="277" />
+      <line x1="507" y1="255" x2="507" y2="277" />
+      <line x1="525" y1="255" x2="525" y2="277" />
+      <line x1="543" y1="255" x2="543" y2="277" />
+      <line x1="561" y1="255" x2="561" y2="277" />
+      <line x1="579" y1="255" x2="579" y2="277" />
+      <line x1="597" y1="255" x2="597" y2="277" />
+    </g>
+
+    <!-- Stage 3: Browser SSE UI (center x = 749) -->
+    <rect id="c3" x="666" y="125" width="166" height="180" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="749" y="156" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Web GUI</text>
+    <text id="s3" x="749" y="177" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">EventSource SSE</text>
+    <rect id="p3" x="684" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text id="v3" x="749" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">60 fps Charts</text>
+    <!-- Visual smooth 20 Hz SSE strip: 5 calm evenly spaced ticks (x = 697..801, step 26px) -->
+    <rect x="684" y="248" width="130" height="36" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+    <g id="ticks3" stroke="#64748b" stroke-width="2.5" stroke-linecap="round">
+      <line x1="697" y1="255" x2="697" y2="277" />
+      <line x1="723" y1="255" x2="723" y2="277" />
+      <line x1="749" y1="255" x2="749" y2="277" />
+      <line x1="775" y1="255" x2="775" y2="277" />
+      <line x1="801" y1="255" x2="801" y2="277" />
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var tickGroups = [
+        document.getElementById('ticks0'),
+        document.getElementById('ticks1'),
+        document.getElementById('ticks2Keep'),
+        document.getElementById('ticks3')
+      ];
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var s = Math.min(1, prog / 0.86) * 4.0;
+
+        for (var i = 0; i < 4; i++) {
+          var card = document.getElementById('c' + i);
+          var sub  = document.getElementById('s' + i);
+          var pill = document.getElementById('p' + i);
+          var val  = document.getElementById('v' + i);
+          var tks  = tickGroups[i];
+
+          var isGreen   = i === 3;
+          var strokeCol = isGreen ? '#1e8e3e' : '#1a73e8';
+          var textCol   = isGreen ? '#137333' : '#174ea6';
+          var softBg    = isGreen ? '#e6f4ea' : '#e8f0fe';
+
+          if (s < i) {
+            card.setAttribute('fill', '#f8f9fa');
+            card.setAttribute('stroke', '#cbd5e1');
+            card.setAttribute('stroke-width', '1.8');
+            sub.setAttribute('fill', '#5f6368');
+            pill.setAttribute('fill', '#ffffff');
+            pill.setAttribute('stroke', '#cbd5e1');
+            val.setAttribute('fill', '#3c4043');
+            tks.setAttribute('stroke', '#64748b');
+          } else if (s < i + 1) {
+            card.setAttribute('fill', '#ffffff');
+            card.setAttribute('stroke', strokeCol);
+            card.setAttribute('stroke-width', '2.4');
+            sub.setAttribute('fill', textCol);
+            pill.setAttribute('fill', softBg);
+            pill.setAttribute('stroke', strokeCol);
+            val.setAttribute('fill', textCol);
+            tks.setAttribute('stroke', strokeCol);
+          } else {
+            card.setAttribute('fill', softBg);
+            card.setAttribute('stroke', strokeCol);
+            card.setAttribute('stroke-width', '1.8');
+            sub.setAttribute('fill', textCol);
+            pill.setAttribute('fill', '#ffffff');
+            pill.setAttribute('stroke', strokeCol);
+            val.setAttribute('fill', textCol);
+            tks.setAttribute('stroke', strokeCol);
+          }
+
+          if (i < 3) {
+            var ew = document.getElementById('ew' + i);
+            var passed = s >= i + 1;
+            if (!passed) {
+              ew.setAttribute('stroke', '#64748b');
+              ew.setAttribute('marker-end', 'url(#arrGray)');
+            } else if (i === 2) {
+              ew.setAttribute('stroke', '#1e8e3e');
+              ew.setAttribute('marker-end', 'url(#arrGreen)');
+            } else {
+              ew.setAttribute('stroke', '#1a73e8');
+              ew.setAttribute('marker-end', 'url(#arrBlue)');
+            }
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

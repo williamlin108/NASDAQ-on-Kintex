@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XGMII Lane 0 / Lane 4 Start Aligner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="eth_rx_mac Stage 1 lane-4 barrel aligner concatenating prev_hi_d from Cycle N with rxd[31:0] from Cycle N+1 so /S/ 0xFB always lands in Lane 0">
+    <defs>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-TIER XGMII LANE-4 ALIGNER ====================
+         Outer L/R: x = 56..824 (56px L/R margins, exact mirror around x = 440)
+         Outer T/B: y = 58..372 (58px T/B margins, exact mirror around y = 215)
+         Two dead-straight vertical datapath plumb lines at x = 328 and x = 552 (328 + 552 = 880!) -->
+
+    <!-- ROW 1 LEFT: Cycle N XGMII Input (x = 56..424, w = 368) -->
+    <rect id="cycN" x="56" y="58" width="368" height="90" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="240" y="80" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Cycle N · xgmii_rxd[63:0]</text>
+
+    <!-- Cycle N Lanes 0..3 (Idle) -->
+    <rect x="68" y="90" width="168" height="46" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.3" />
+    <text x="152" y="110" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Lanes 0..3</text>
+    <text x="152" y="127" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">4x Idle 0x07</text>
+
+    <!-- Cycle N Lanes 4..7 (/S/ in Lane 4!) -->
+    <rect id="hiIn" x="244" y="90" width="168" height="46" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <text id="hiInT" x="328" y="110" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Lanes 4..7</text>
+    <text id="hiInB" x="328" y="127" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">/S/ 0xFB + 3x 0x55</text>
+
+    <!-- ROW 1 RIGHT: Cycle N+1 XGMII Input (x = 456..824, w = 368) -->
+    <rect id="cycN1" x="456" y="58" width="368" height="90" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="640" y="80" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Cycle N+1 · xgmii_rxd[63:0]</text>
+
+    <!-- Cycle N+1 Lanes 0..3 (3x 0x55 + SFD 0xD5) -->
+    <rect id="loIn" x="468" y="90" width="168" height="46" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <text id="loInT" x="552" y="110" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Lanes 0..3</text>
+    <text id="loInB" x="552" y="127" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">3x 0x55 + SFD 0xD5</text>
+
+    <!-- Cycle N+1 Lanes 4..7 (Next upper half: Dst MAC[0..3]) -->
+    <rect x="644" y="90" width="168" height="46" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.3" />
+    <text x="728" y="110" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Lanes 4..7</text>
+    <text x="728" y="127" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Dst MAC[0..3]</text>
+
+    <!-- Vertical wires Row 1 -> Row 2 (35px gap: 148..183, dead-center on x = 328 & x = 552) -->
+    <line id="wTopL" x1="328" y1="148.9" x2="328" y2="181.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wTopR" x1="552" y1="148.9" x2="552" y2="181.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ROW 2: Connected Stage 1 Barrel-Shift Registers (y = 183..247, h = 64, exact center y = 215) -->
+    <!-- Center-left 32b register: prev_hi_d (x = 228..428, w = 200, center 328) -->
+    <rect id="regHi" x="228" y="183" width="200" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="328" y="211" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#202124">prev_hi_d[31:0]</text>
+    <text id="regHiSub" x="328" y="231" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">lane4_mode = 0</text>
+
+    <!-- Center-right 32b bypass: rxd[31:0] (x = 452..652, w = 200, center 552) -->
+    <rect id="wireLo" x="452" y="183" width="200" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="552" y="211" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#202124">xgmii_rxd[31:0]</text>
+    <text id="wireLoSub" x="552" y="231" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Direct Low Half</text>
+
+    <!-- Vertical wires Row 2 -> Row 3 (35px gap: 247..282, dead-center on x = 328 & x = 552) -->
+    <line id="wBotL" x1="328" y1="247.9" x2="328" y2="280.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wBotR" x1="552" y1="247.9" x2="552" y2="280.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ROW 3: Aligned Output Word aln_d[63:0] (x = 216..664, w = 448, centered at x = 440, y = 282..372, h = 90) -->
+    <rect id="outCard" x="216" y="282" width="448" height="90" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text id="outTitle" x="440" y="304" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Aligned aln_d[63:0] · aln_sfd = 0</text>
+
+    <!-- Output Lanes 0..3 (x = 228..428, w = 200, exact center x = 328!) -->
+    <rect id="outLo" x="228" y="314" width="200" height="46" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <text id="outLoT" x="328" y="334" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Lanes 0..3 · prev_hi_d</text>
+    <text id="outLoB" x="328" y="351" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">/S/ 0xFB + 3x 0x55</text>
+
+    <!-- Output Lanes 4..7 (x = 452..652, w = 200, exact center x = 552!) -->
+    <rect id="outHi" x="452" y="314" width="200" height="46" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <text id="outHiT" x="552" y="334" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">Lanes 4..7 · rxd[31:0]</text>
+    <text id="outHiB" x="552" y="351" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">3x 0x55 + SFD 0xD5</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var cycN     = document.getElementById('cycN');
+      var hiIn     = document.getElementById('hiIn');
+      var hiInT    = document.getElementById('hiInT');
+      var hiInB    = document.getElementById('hiInB');
+
+      var cycN1    = document.getElementById('cycN1');
+      var loIn     = document.getElementById('loIn');
+      var loInT    = document.getElementById('loInT');
+      var loInB    = document.getElementById('loInB');
+
+      var wTopL    = document.getElementById('wTopL');
+      var wTopR    = document.getElementById('wTopR');
+      var wBotL    = document.getElementById('wBotL');
+      var wBotR    = document.getElementById('wBotR');
+
+      var regHi    = document.getElementById('regHi');
+      var regHiSub = document.getElementById('regHiSub');
+      var wireLo   = document.getElementById('wireLo');
+      var wireLoSub = document.getElementById('wireLoSub');
+
+      var outCard  = document.getElementById('outCard');
+      var outTitle = document.getElementById('outTitle');
+      var outLo    = document.getElementById('outLo');
+      var outLoT   = document.getElementById('outLoT');
+      var outLoB   = document.getElementById('outLoB');
+      var outHi    = document.getElementById('outHi');
+      var outHiT   = document.getElementById('outHiT');
+      var outHiB   = document.getElementById('outHiB');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var p1 = prog >= 0.08;
+        var p2 = prog >= 0.36;
+        var p3 = prog >= 0.72;
+
+        // Cycle N upper half (amber)
+        cycN.setAttribute('stroke', p1 ? '#d97706' : '#94a3b8');
+        hiIn.setAttribute('fill', p1 ? '#fef7e0' : '#ffffff');
+        hiIn.setAttribute('stroke', p1 ? '#d97706' : '#94a3b8');
+        hiInT.setAttribute('fill', p1 ? '#92400e' : '#3c4043');
+        hiInB.setAttribute('fill', p1 ? '#92400e' : '#5f6368');
+
+        wTopL.setAttribute('stroke', p1 ? '#d97706' : '#64748b');
+        wTopL.setAttribute('marker-end', p1 ? 'url(#arrAmber)' : 'url(#arrGray)');
+
+        regHi.setAttribute('fill', p1 ? '#fef7e0' : '#f8f9fa');
+        regHi.setAttribute('stroke', p1 ? '#d97706' : '#94a3b8');
+        regHiSub.textContent = p1 ? 'lane4_mode = 1 · Hold' : 'lane4_mode = 0';
+        regHiSub.setAttribute('fill', p1 ? '#92400e' : '#5f6368');
+
+        // Cycle N+1 lower half (blue)
+        cycN1.setAttribute('stroke', p2 ? '#1a73e8' : '#94a3b8');
+        loIn.setAttribute('fill', p2 ? '#e8f0fe' : '#ffffff');
+        loIn.setAttribute('stroke', p2 ? '#1a73e8' : '#94a3b8');
+        loInT.setAttribute('fill', p2 ? '#174ea6' : '#3c4043');
+        loInB.setAttribute('fill', p2 ? '#174ea6' : '#5f6368');
+
+        wTopR.setAttribute('stroke', p2 ? '#1a73e8' : '#64748b');
+        wTopR.setAttribute('marker-end', p2 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        wireLo.setAttribute('fill', p2 ? '#e8f0fe' : '#f8f9fa');
+        wireLo.setAttribute('stroke', p2 ? '#1a73e8' : '#94a3b8');
+        wireLoSub.setAttribute('fill', p2 ? '#174ea6' : '#5f6368');
+
+        // Bottom assembly
+        var midFlow = prog >= 0.46;
+        wBotL.setAttribute('stroke', p3 ? '#1e8e3e' : (midFlow ? '#d97706' : '#64748b'));
+        wBotL.setAttribute('marker-end', p3 ? 'url(#arrGreen)' : (midFlow ? 'url(#arrAmber)' : 'url(#arrGray)'));
+        wBotR.setAttribute('stroke', p3 ? '#1e8e3e' : (midFlow ? '#1a73e8' : '#64748b'));
+        wBotR.setAttribute('marker-end', p3 ? 'url(#arrGreen)' : (midFlow ? 'url(#arrBlue)' : 'url(#arrGray)'));
+
+        if (p3) {
+          outCard.setAttribute('fill', '#e6f4ea');
+          outCard.setAttribute('stroke', '#1e8e3e');
+          outTitle.textContent = 'Aligned aln_d[63:0] · aln_sfd = 1';
+          outTitle.setAttribute('fill', '#137333');
+          outLo.setAttribute('fill', '#ffffff'); outLo.setAttribute('stroke', '#1e8e3e');
+          outLoT.setAttribute('fill', '#137333'); outLoB.setAttribute('fill', '#137333');
+          outHi.setAttribute('fill', '#ffffff'); outHi.setAttribute('stroke', '#1e8e3e');
+          outHiT.setAttribute('fill', '#137333'); outHiB.setAttribute('fill', '#137333');
+        } else if (midFlow) {
+          outCard.setAttribute('fill', '#f8f9fa');
+          outCard.setAttribute('stroke', '#1a73e8');
+          outTitle.textContent = 'Aligned aln_d[63:0] · aln_sfd = 0';
+          outTitle.setAttribute('fill', '#202124');
+          outLo.setAttribute('fill', '#fef7e0'); outLo.setAttribute('stroke', '#d97706');
+          outLoT.setAttribute('fill', '#92400e'); outLoB.setAttribute('fill', '#92400e');
+          outHi.setAttribute('fill', '#e8f0fe'); outHi.setAttribute('stroke', '#1a73e8');
+          outHiT.setAttribute('fill', '#174ea6'); outHiB.setAttribute('fill', '#174ea6');
+        } else {
+          outCard.setAttribute('fill', '#f8f9fa');
+          outCard.setAttribute('stroke', '#94a3b8');
+          outTitle.textContent = 'Aligned aln_d[63:0] · aln_sfd = 0';
+          outTitle.setAttribute('fill', '#202124');
+          outLo.setAttribute('fill', '#ffffff'); outLo.setAttribute('stroke', '#94a3b8');
+          outLoT.setAttribute('fill', '#3c4043'); outLoB.setAttribute('fill', '#5f6368');
+          outHi.setAttribute('fill', '#ffffff'); outHi.setAttribute('stroke', '#94a3b8');
+          outHiT.setAttribute('fill', '#3c4043'); outHiB.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

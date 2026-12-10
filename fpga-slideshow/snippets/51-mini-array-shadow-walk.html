@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>32-Slot In-Flight Mini Array &amp; Claim Walk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="queue_position 32-slot in-flight mini array capturing same-price adds during the ack race, matching claim_k on OUCH Accepted, and walking k+1 slots with setgen">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-ROW MINI-ARRAY CLAIM WALK ====================
+         Outer L/R: x = 56..824 (56px L/R margins, exact center x = 440)
+         Outer T/B: y = 62..368 (62px T/B margins, exact center y = 215) -->
+
+    <!-- ROW 1: 4 FSM State Cards (4 * 168 + 3 * 32 = 768px -> x = 56..824) -->
+    <g stroke-width="2">
+      <line id="fw0" x1="224.8" y1="94" x2="254.25" y2="94" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="fw1" x1="424.8" y1="94" x2="454.25" y2="94" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="fw2" x1="624.8" y1="94" x2="654.25" y2="94" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <rect id="st0" x="56"  y="62" width="168" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="140" y="89" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">1. S_IN_FLIGHT</text>
+    <text id="stSub0" x="140" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Capture Adds</text>
+
+    <rect id="st1" x="256" y="62" width="168" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="340" y="89" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">2. S_DRAIN</text>
+    <text id="stSub1" x="340" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">hold = 1 · Match k</text>
+
+    <rect id="st2" x="456" y="62" width="168" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="540" y="89" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">3. S_WALK</text>
+    <text id="stSub2" x="540" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">setgen(k+1..N)</text>
+
+    <rect id="st3" x="656" y="62" width="168" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="740" y="89" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">4. S_LIVE</text>
+    <text id="stSub3" x="740" y="109" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">claimed = 1</text>
+
+    <!-- 4 Plumb Vertical Arrows from each FSM State Card bottom center (140, 340, 540, 740) into miniCard top -->
+    <g stroke-width="2">
+      <line id="vw0" x1="140" y1="126.8" x2="140" y2="158.25" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="vw1" x1="340" y1="126.8" x2="340" y2="158.25" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="vw2" x1="540" y1="126.8" x2="540" y2="158.25" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="vw3" x1="740" y1="126.8" x2="740" y2="158.25" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- ROW 2: 32-Slot Mini Array Container (x = 56..824, y = 160..270, h = 110, exact center y = 215!) -->
+    <rect id="miniCard" x="56" y="160" width="768" height="110" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="440" y="183" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">mini_ref[0..31] · Shadow Queue Buffer (MINI_N = 32)</text>
+
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <!-- Slot 0: Peer Add Ahead -->
+      <rect id="ms0" x="72"  y="195" width="136" height="60" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+      <text id="mt0" x="140" y="219" font-size="11" font-weight="700" fill="#3c4043">Slot 0 · Peer</text>
+      <text id="mb0" x="140" y="239" font-size="10.5" font-weight="500" fill="#5f6368">+200 sh · Ahead</text>
+
+      <!-- Slot 1: Peer Add Ahead -->
+      <rect id="ms1" x="222" y="195" width="136" height="60" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+      <text id="mt1" x="290" y="219" font-size="11" font-weight="700" fill="#3c4043">Slot 1 · Peer</text>
+      <text id="mb1" x="290" y="239" font-size="10.5" font-weight="500" fill="#5f6368">+150 sh · Ahead</text>
+
+      <!-- Slot 2: OUR ORDER (claim_k = 2, centered at x = 440!) -->
+      <rect id="ms2" x="372" y="195" width="136" height="60" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+      <text id="mt2" x="440" y="219" font-size="11" font-weight="700" fill="#3c4043">Slot 2 · k = 2</text>
+      <text id="mb2" x="440" y="239" font-size="10.5" font-weight="600" fill="#5f6368">before = 350 sh</text>
+
+      <!-- Slot 3: Peer Add Behind (walked in S_WALK!) -->
+      <rect id="ms3" x="522" y="195" width="136" height="60" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+      <text id="mt3" x="590" y="219" font-size="11" font-weight="700" fill="#3c4043">Slot 3 · k + 1</text>
+      <text id="mb3" x="590" y="239" font-size="10.5" font-weight="500" fill="#5f6368">+100 sh · setgen</text>
+
+      <!-- Slots 4..31: Guarded Spare Capacity -->
+      <rect id="ms4" x="672" y="195" width="136" height="60" rx="7" fill="#f1f3f4" stroke="#94a3b8" stroke-width="1.3" />
+      <text id="mt4" x="740" y="219" font-size="11" font-weight="600" fill="#5f6368">Slots 4..31</text>
+      <text id="mb4" x="740" y="239" font-size="10.5" font-weight="500" fill="#5f6368">28 Free Slots</text>
+    </g>
+
+    <!-- 3 Plumb Vertical Arrows Row 2 -> Row 3 dead-center on output cards (x = 176, 440, 704; 176 + 704 = 880!) -->
+    <g stroke-width="2.2">
+      <line id="bwL" x1="176" y1="270.9" x2="176" y2="302.25" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="bwM" x1="440" y1="270.9" x2="440" y2="302.25" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="bwR" x1="704" y1="270.9" x2="704" y2="302.25" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- ROW 3: 3 Symmetric Color-Matched Output Counters (Blue = before | Green = Ours | Amber = after) -->
+    <rect id="outL" x="56"  y="304" width="240" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="176" y="330" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">shares_before</text>
+    <text id="outLSub" x="176" y="350" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">mini_before[2] = 350 sh</text>
+
+    <rect id="outM" x="320" y="304" width="240" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="440" y="330" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Our Order Claimed</text>
+    <text id="outMSub" x="440" y="350" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">claim_k = 2 · 100 sh</text>
+
+    <rect id="outR" x="584" y="304" width="240" height="64" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="704" y="330" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">shares_after</text>
+    <text id="outRSub" x="704" y="350" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Walk Sum = 100 sh</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var bwL = document.getElementById('bwL'), bwM = document.getElementById('bwM'), bwR = document.getElementById('bwR');
+      var outL = document.getElementById('outL'), outLSub = document.getElementById('outLSub');
+      var outM = document.getElementById('outM'), outMSub = document.getElementById('outMSub');
+      var outR = document.getElementById('outR'), outRSub = document.getElementById('outRSub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var idx = prog < 0.22 ? 0 : (prog < 0.44 ? 1 : (prog < 0.70 ? 2 : 3));
+
+        for (var i = 0; i < 4; i++) {
+          var st = document.getElementById('st' + i);
+          var sb = document.getElementById('stSub' + i);
+          var vw = document.getElementById('vw' + i);
+
+          var isGreen = i === 3;
+          var isAmber = i === 2;
+          var col = isGreen ? '#1e8e3e' : (isAmber ? '#d97706' : '#1a73e8');
+          var txt = isGreen ? '#137333' : (isAmber ? '#92400e' : '#174ea6');
+          var bg  = isGreen ? '#e6f4ea' : (isAmber ? '#fef7e0' : '#e8f0fe');
+          var arr = isGreen ? 'url(#arrGreen)' : (isAmber ? 'url(#arrAmber)' : 'url(#arrBlue)');
+
+          if (i === idx) {
+            st.setAttribute('fill', bg); st.setAttribute('stroke', col);
+            sb.setAttribute('fill', txt);
+            vw.setAttribute('stroke', col); vw.setAttribute('marker-end', arr);
+          } else if (i < idx) {
+            st.setAttribute('fill', '#f8f9fa'); st.setAttribute('stroke', '#64748b');
+            sb.setAttribute('fill', '#3c4043');
+            vw.setAttribute('stroke', '#1a73e8'); vw.setAttribute('marker-end', 'url(#arrBlue)');
+          } else {
+            st.setAttribute('fill', '#f8f9fa'); st.setAttribute('stroke', '#94a3b8');
+            sb.setAttribute('fill', '#5f6368');
+            vw.setAttribute('stroke', '#64748b'); vw.setAttribute('marker-end', 'url(#arrGray)');
+          }
+
+          if (i < 3) {
+            var fw = document.getElementById('fw' + i);
+            var done = idx > i;
+            fw.setAttribute('stroke', done ? '#1a73e8' : '#64748b');
+            fw.setAttribute('marker-end', done ? 'url(#arrBlue)' : 'url(#arrGray)');
+          }
+        }
+
+        // Slots 0 & 1 (Ahead -> Blue)
+        for (var k = 0; k < 2; k++) {
+          document.getElementById('ms' + k).setAttribute('fill', '#e8f0fe');
+          document.getElementById('ms' + k).setAttribute('stroke', '#1a73e8');
+          document.getElementById('mt' + k).setAttribute('fill', '#174ea6');
+          document.getElementById('mb' + k).setAttribute('fill', '#174ea6');
+        }
+
+        // Slot 2 (Ours -> Green from idx >= 1)
+        var ms2 = document.getElementById('ms2'), mt2 = document.getElementById('mt2'), mb2 = document.getElementById('mb2');
+        if (idx >= 1) {
+          ms2.setAttribute('fill', '#e6f4ea'); ms2.setAttribute('stroke', '#1e8e3e');
+          mt2.setAttribute('fill', '#137333'); mb2.setAttribute('fill', '#137333');
+        } else {
+          ms2.setAttribute('fill', '#ffffff'); ms2.setAttribute('stroke', '#94a3b8');
+          mt2.setAttribute('fill', '#3c4043'); mb2.setAttribute('fill', '#5f6368');
+        }
+
+        // Slot 3 (Behind -> Amber from idx >= 2)
+        var ms3 = document.getElementById('ms3'), mt3 = document.getElementById('mt3'), mb3 = document.getElementById('mb3');
+        if (idx >= 2) {
+          ms3.setAttribute('fill', '#fef7e0'); ms3.setAttribute('stroke', '#d97706');
+          mt3.setAttribute('fill', '#92400e'); mb3.setAttribute('fill', '#92400e');
+        } else {
+          ms3.setAttribute('fill', '#ffffff'); ms3.setAttribute('stroke', '#94a3b8');
+          mt3.setAttribute('fill', '#3c4043'); mb3.setAttribute('fill', '#5f6368');
+        }
+
+        // Bottom 3 output cards maintain 1-to-1 color correspondence: Blue (before), Green (ours), Amber (after)
+        var lockBefore = idx >= 1;
+        bwL.setAttribute('stroke', lockBefore ? '#1a73e8' : '#64748b');
+        bwL.setAttribute('marker-end', lockBefore ? 'url(#arrBlue)' : 'url(#arrGray)');
+        outL.setAttribute('fill', lockBefore ? '#e8f0fe' : '#f8f9fa');
+        outL.setAttribute('stroke', lockBefore ? '#1a73e8' : '#94a3b8');
+        outLSub.setAttribute('fill', lockBefore ? '#174ea6' : '#5f6368');
+
+        bwM.setAttribute('stroke', lockBefore ? '#1e8e3e' : '#64748b');
+        bwM.setAttribute('marker-end', lockBefore ? 'url(#arrGreen)' : 'url(#arrGray)');
+        outM.setAttribute('fill', lockBefore ? '#e6f4ea' : '#f8f9fa');
+        outM.setAttribute('stroke', lockBefore ? '#1e8e3e' : '#94a3b8');
+        outMSub.setAttribute('fill', lockBefore ? '#137333' : '#5f6368');
+
+        var lockAfter = idx >= 2;
+        bwR.setAttribute('stroke', lockAfter ? '#d97706' : '#64748b');
+        bwR.setAttribute('marker-end', lockAfter ? 'url(#arrAmber)' : 'url(#arrGray)');
+        outR.setAttribute('fill', lockAfter ? '#fef7e0' : '#f8f9fa');
+        outR.setAttribute('stroke', lockAfter ? '#d97706' : '#94a3b8');
+        outRSub.setAttribute('fill', lockAfter ? '#92400e' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

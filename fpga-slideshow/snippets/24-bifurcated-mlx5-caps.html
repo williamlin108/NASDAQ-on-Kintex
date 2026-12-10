@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bifurcated mlx5 Driver &amp; Ambient Capabilities</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Bifurcated Mellanox mlx5 architecture separating one-time ib_uverbs kernel queue setup from 10GbE user-space hugepage DMA to both SFP+ ports under ambient capabilities without root or vfio">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrBlueMuted" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#669df6" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC OUTER CONTAINERS (56px L/R, 82px T/B margins around y=215!) ==================== -->
+    <rect id="appBox" x="56"  y="82" width="200" height="266" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <rect id="nicBox" x="624" y="82" width="200" height="266" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+
+    <!-- Outer Headers + Subtle Dividers -->
+    <text x="156" y="114" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">itch-replay</text>
+    <text x="156" y="135" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">User Space · No sudo</text>
+    <line x1="74" y1="154" x2="238" y2="154" stroke="#e2e8f0" stroke-width="1.2" />
+
+    <text x="724" y="114" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">ConnectX-4 Lx</text>
+    <text x="724" y="135" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">Dual 10GBASE-R</text>
+    <line x1="642" y1="154" x2="806" y2="154" stroke="#e2e8f0" stroke-width="1.2" />
+
+    <!-- ==================== UNAMBIGUOUS NON-CROSSING WIRES (Rendered above outer boxes, below inner cards) ==================== -->
+    <!-- Top Control Plane: capBox (238, 205) -> Linux Kernel -> ConnectX-4 Lx Header (619, 122) -->
+    <path id="wCtrlL" d="M 238 205 H 292 V 135 H 327" fill="none" stroke="#1a73e8" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#arrBlue)" />
+    <line id="wCtrlR" x1="548" y1="122" x2="619" y2="122" stroke="#1a73e8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrBlue)" />
+
+    <!-- Bottom Data Plane: hpBox (238, 295) -> Direct PCIe DMA -> Forks to BOTH Port 0 (205) and Port 1 (295)! -->
+    <line id="wDataL"  x1="238" y1="295" x2="327" y2="295" stroke="#cbd5e1" stroke-width="2.4" marker-end="url(#arrGray)" />
+    <line id="wDataR1" x1="548" y1="295" x2="637" y2="295" stroke="#cbd5e1" stroke-width="2.4" marker-end="url(#arrGray)" />
+    <path id="wDataR0" d="M 586 295 V 205 H 637" fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <circle id="dmaJoin" cx="586" cy="295" r="3.4" fill="#cbd5e1" />
+
+    <!-- ==================== 4 IDENTICAL 164x66 SUB-CARDS WITH UNIFIED TYPOGRAPHY ==================== -->
+    <!-- Left Upper: dpdk-run Ambient Caps -->
+    <rect id="capBox" x="74" y="172" width="164" height="66" rx="7" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text x="156" y="200" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#174ea6">dpdk-run · Ambient</text>
+    <text x="156" y="220" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#1a73e8">NET_RAW · IPC_LOCK</text>
+
+    <!-- Left Lower: 2 MB Hugepages -->
+    <rect id="hpBox" x="74" y="262" width="164" height="66" rx="7" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text x="156" y="290" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">2 MB Hugepages</text>
+    <text id="hpSub" x="156" y="310" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Zero-Copy Rings</text>
+
+    <!-- Right Upper: Port 0 -> SFP 1 -->
+    <rect id="p0Box" x="642" y="172" width="164" height="66" rx="7" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text x="724" y="200" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Port 0 · SFP 1</text>
+    <text id="p0Sub" x="724" y="220" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">ITCH Replay TX</text>
+
+    <!-- Right Lower: Port 1 <-> SFP 2 -->
+    <rect id="p1Box" x="642" y="262" width="164" height="66" rx="7" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text x="724" y="290" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#202124">Port 1 · SFP 2</text>
+    <text id="p1Sub" x="724" y="310" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">OUCH RX/TX · 20 µs</text>
+
+    <!-- ==================== CENTER COLUMN: KERNEL CONTROL vs DIRECT PCIE DMA (x = 332..548, y = 82..348) ==================== -->
+    <rect id="kernBox" x="332" y="82" width="216" height="106" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="440" y="116" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Linux Kernel</text>
+    <text id="kernSub" x="440" y="140" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">mlx5_core · ib_uverbs</text>
+    <text x="440" y="163" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Setup Only · No vfio</text>
+
+    <rect id="dmaBox" x="332" y="242" width="216" height="106" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="440" y="276" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Direct PCIe DMA</text>
+    <text id="dmaSub" x="440" y="300" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Kernel Bypassed</text>
+    <text id="dmaRate" x="440" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#80868b">10G Line Rate</text>
+
+    <!-- Moving DMA packet pucks -->
+    <circle id="dmaPuckL" cx="282" cy="295" r="5.5" fill="#1e8e3e" stroke="#ffffff" stroke-width="2" opacity="0" />
+    <circle id="dmaPuck0" cx="586" cy="205" r="5"   fill="#1e8e3e" stroke="#ffffff" stroke-width="1.8" opacity="0" />
+    <circle id="dmaPuck1" cx="586" cy="295" r="5"   fill="#1e8e3e" stroke="#ffffff" stroke-width="1.8" opacity="0" />
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var kernBox = document.getElementById('kernBox');
+      var kernSub = document.getElementById('kernSub');
+      var wCtrlL = document.getElementById('wCtrlL');
+      var wCtrlR = document.getElementById('wCtrlR');
+
+      var hpBox = document.getElementById('hpBox');
+      var hpSub = document.getElementById('hpSub');
+      var wDataL = document.getElementById('wDataL');
+      var wDataR0 = document.getElementById('wDataR0');
+      var wDataR1 = document.getElementById('wDataR1');
+      var dmaJoin = document.getElementById('dmaJoin');
+      var dmaBox = document.getElementById('dmaBox');
+      var dmaSub = document.getElementById('dmaSub');
+      var dmaRate = document.getElementById('dmaRate');
+      var dmaPuckL = document.getElementById('dmaPuckL');
+      var dmaPuck0 = document.getElementById('dmaPuck0');
+      var dmaPuck1 = document.getElementById('dmaPuck1');
+
+      var p0Box = document.getElementById('p0Box');
+      var p0Sub = document.getElementById('p0Sub');
+      var p1Box = document.getElementById('p1Box');
+      var p1Sub = document.getElementById('p1Sub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var inSetup = prog < 0.34;
+        var inStream = prog >= 0.34;
+        var settled = prog >= 0.82;
+
+        // Top Control Plane: active blue during setup, calm projector-legible muted blue afterwards
+        kernBox.setAttribute('fill', inSetup ? '#e8f0fe' : '#f4f8fe');
+        kernBox.setAttribute('stroke', inSetup ? '#1a73e8' : '#8ab4f8');
+        kernSub.setAttribute('fill', inSetup ? '#174ea6' : '#1967d2');
+        wCtrlL.setAttribute('stroke', inSetup ? '#1a73e8' : '#669df6');
+        wCtrlL.setAttribute('marker-end', inSetup ? 'url(#arrBlue)' : 'url(#arrBlueMuted)');
+        wCtrlR.setAttribute('stroke', inSetup ? '#1a73e8' : '#669df6');
+        wCtrlR.setAttribute('marker-end', inSetup ? 'url(#arrBlue)' : 'url(#arrBlueMuted)');
+
+        // Bottom Data Plane: Hugepages -> Direct PCIe DMA -> Both Port 0 & Port 1
+        hpBox.setAttribute('fill', inStream ? '#e6f4ea' : '#ffffff');
+        hpBox.setAttribute('stroke', inStream ? '#1e8e3e' : '#dadce0');
+        hpSub.setAttribute('fill', inStream ? '#137333' : '#5f6368');
+
+        var dCol = inStream ? '#1e8e3e' : '#cbd5e1';
+        var dMrk = inStream ? 'url(#arrGreen)' : 'url(#arrGray)';
+        wDataL.setAttribute('stroke', dCol);  wDataL.setAttribute('marker-end', dMrk);
+        wDataR0.setAttribute('stroke', dCol); wDataR0.setAttribute('marker-end', dMrk);
+        wDataR1.setAttribute('stroke', dCol); wDataR1.setAttribute('marker-end', dMrk);
+        dmaJoin.setAttribute('fill', dCol);
+
+        dmaBox.setAttribute('fill', inStream ? '#e6f4ea' : '#f8f9fa');
+        dmaBox.setAttribute('stroke', inStream ? '#1e8e3e' : '#dadce0');
+        dmaSub.setAttribute('fill', inStream ? '#137333' : '#5f6368');
+        dmaRate.textContent = inStream ? '0 Syscalls · 10G' : '10G Line Rate';
+        dmaRate.setAttribute('fill', inStream ? '#1e8e3e' : '#80868b');
+
+        // Puck L across [0.34 .. 0.62]: at p=0.50 (mid.png), t1=0.571 -> cx = 248 + 36.6 = 284.6 (dead-center of 238..327!)
+        if (prog >= 0.34 && prog < 0.62) {
+          var t1 = (prog - 0.34) / 0.28;
+          dmaPuckL.setAttribute('opacity', '1');
+          dmaPuckL.setAttribute('cx', (248 + t1 * 64).toFixed(1));
+        } else {
+          dmaPuckL.setAttribute('opacity', '0');
+        }
+
+        // Dual forked pucks across [0.62 .. 0.82] into Port 0 and Port 1
+        if (prog >= 0.62 && prog < 0.82) {
+          var t2 = (prog - 0.62) / 0.20;
+          dmaPuck1.setAttribute('opacity', '1');
+          dmaPuck1.setAttribute('cx', (556 + t2 * 70).toFixed(1));
+
+          dmaPuck0.setAttribute('opacity', '1');
+          if (t2 < 0.55) {
+            var u = t2 / 0.55;
+            dmaPuck0.setAttribute('cx', '586');
+            dmaPuck0.setAttribute('cy', (295 - u * 90).toFixed(1));
+          } else {
+            var v = (t2 - 0.55) / 0.45;
+            dmaPuck0.setAttribute('cx', (586 + v * 40).toFixed(1));
+            dmaPuck0.setAttribute('cy', '205');
+          }
+        } else {
+          dmaPuck0.setAttribute('opacity', '0');
+          dmaPuck1.setAttribute('opacity', '0');
+        }
+
+        p0Box.setAttribute('fill', settled ? '#e6f4ea' : '#ffffff');
+        p0Box.setAttribute('stroke', settled ? '#1e8e3e' : '#dadce0');
+        p0Sub.setAttribute('fill', settled ? '#137333' : '#5f6368');
+
+        p1Box.setAttribute('fill', settled ? '#e6f4ea' : '#ffffff');
+        p1Box.setAttribute('stroke', settled ? '#1e8e3e' : '#dadce0');
+        p1Sub.setAttribute('fill', settled ? '#137333' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

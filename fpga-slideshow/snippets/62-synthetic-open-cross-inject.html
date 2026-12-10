@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NASDAQ BX Synthetic 11:30 Opening Cross Injection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="itch-replay --open-at 11:30 waiting past 117 thin early BX intervals before injecting a synthetic 40-byte ITCH Q 'O' opening cross to unlock trading cleanly">
+    <defs>
+      <clipPath id="dayBarClip">
+        <rect x="64" y="176" width="752" height="78" rx="12" />
+      </clipPath>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== PROPORTIONAL BX SESSION TIMELINE (09:30 -> 16:00 = 390 min = 752 px!) ====================
+         Outer L/R: x = 64..816 (752 px = 390 min -> 1.9282 px/min, 64px L/R margins!)
+         Outer T/B: y = 68..362 (exact 68px T/B margins around center y = 215!)
+         Exact Time Coordinates:
+           - 09:30 (0 min):   x = 64.0
+           - 11:30 (120 min): x = 64 + 120 * 1.9282 = 295.4 px (x = 295)
+           - 15:30 (360 min): x = 64 + 360 * 1.9282 = 758.2 px (x = 758, CLOSE_GUARD_TS!)
+           - 16:00 (390 min): x = 816.0 -->
+
+    <!-- TOP INJECTION BADGE: maybe_open() Synthetic Q 'O' at 11:30 (x = 185..405, centered at x = 295, y = 68..132) -->
+    <g id="injTop" opacity="0">
+      <rect x="185" y="68" width="220" height="64" rx="10" fill="#e8f0fe" stroke="#1967d2" stroke-width="1.8" />
+      <text x="295" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#174ea6">maybe_open() · 11:30</text>
+      <text x="295" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">Inject 40 B ITCH Q 'O'</text>
+      <line x1="295" y1="132.9" x2="295" y2="174.25" stroke="#1967d2" stroke-width="2.2" marker-end="url(#arrBlue)" />
+    </g>
+
+    <!-- Top Right Session Guard Badge: CLOSE_GUARD_TS at 15:30 -->
+    <g id="closeTop" opacity="0">
+      <rect x="616" y="68" width="200" height="64" rx="10" fill="#f1f3f4" stroke="#64748b" stroke-width="1.6" />
+      <text x="716" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#3c4043">15:30 Close Guard</text>
+      <text x="716" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">win_closed &lt;= 1</text>
+      <line x1="758" y1="132.8" x2="758" y2="174.25" stroke="#64748b" stroke-width="2" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- CENTER PROPORTIONAL SESSION BAR (x = 64..816, y = 176..254, h = 78, exact center y = 215!) -->
+    <rect x="64" y="176" width="752" height="78" rx="12" fill="#f8f9fa" />
+
+    <g clip-path="url(#dayBarClip)">
+      <!-- Phase 1: 09:30..11:30 Thin Early BX Book (x = 64..295, w = 231) -->
+      <rect id="segEarly" x="64" y="176" width="231" height="78" fill="#fef7e0" />
+      <text x="179.5" y="211" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5" font-weight="700" fill="#92400e">Book Warmup Only</text>
+      <text x="179.5" y="230" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#92400e">117 Thin Gaps Skipped</text>
+
+      <!-- Phase 2: 11:30..15:30 Active Liquid Trading Window (x = 295..758, w = 463) -->
+      <rect id="segActive" x="295" y="176" width="0" height="78" fill="#e6f4ea" />
+      <line id="sweepLine" x1="295" y1="176" x2="295" y2="254" stroke="#188038" stroke-width="2" opacity="0" />
+      <g id="actTxt" opacity="0">
+        <text x="526.5" y="211" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#0d652d">trade_window = 1 · Liquid BX Book</text>
+        <text x="526.5" y="230" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#0d652d">883 Fills · 0 Faults</text>
+      </g>
+
+      <!-- Phase 3: 15:30..16:00 Close Guard (x = 758..816, w = 58) -->
+      <rect x="758" y="176" width="58" height="78" fill="#f1f3f4" />
+      <text x="787" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Off</text>
+
+      <!-- Dividers -->
+      <line x1="295" y1="176" x2="295" y2="254" stroke="#1967d2" stroke-width="2" />
+      <line x1="758" y1="176" x2="758" y2="254" stroke="#64748b" stroke-width="1.6" />
+    </g>
+
+    <rect x="64" y="176" width="752" height="78" rx="12" fill="none" stroke="#64748b" stroke-width="1.8" />
+
+    <!-- Tethered Time Ticks Below Bar (y = 254..278) -->
+    <g stroke="#64748b" stroke-width="1.5">
+      <line x1="64"  y1="254" x2="64"  y2="262" />
+      <line x1="295" y1="254" x2="295" y2="262" stroke="#1967d2" />
+      <line x1="758" y1="254" x2="758" y2="262" />
+      <line x1="816" y1="254" x2="816" y2="262" />
+    </g>
+    <g font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">
+      <text x="64"  y="277" text-anchor="middle">09:30</text>
+      <text x="295" y="277" text-anchor="middle" fill="#174ea6">11:30</text>
+      <text x="758" y="277" text-anchor="middle">15:30</text>
+      <text x="816" y="277" text-anchor="middle">16:00</text>
+    </g>
+
+    <!-- BOTTOM OUTCOME COMPARISON (y = 298..362, exact 68px bottom margin: 430 - 362 = 68!) -->
+    <!-- Left Card: Early 09:30 Guard (x = 64..424, w = 360) -->
+    <rect id="botL" x="64" y="298" width="360" height="64" rx="10" fill="#fef7e0" stroke="#b45309" stroke-width="1.6" />
+    <text x="244" y="325" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#92400e">win_open = 0 Before 11:30</text>
+    <text x="244" y="345" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#92400e">Avoids 09:32 FC_EMPTY_SIDE</text>
+
+    <!-- Right Card: 11:30..15:30 Full Run (x = 456..816, w = 360, exact mirror around 440!) -->
+    <rect id="botR" x="456" y="298" width="360" height="64" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.6" />
+    <text id="botRT" x="636" y="325" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">win_open = 1 After Q 'O'</text>
+    <text id="botRB" x="636" y="345" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">450,502 Records Verified</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var injTop    = document.getElementById('injTop');
+      var segActive = document.getElementById('segActive');
+      var sweepLine = document.getElementById('sweepLine');
+      var actTxt    = document.getElementById('actTxt');
+      var closeTop  = document.getElementById('closeTop');
+      var botR      = document.getElementById('botR');
+      var botRT     = document.getElementById('botRT');
+      var botRB     = document.getElementById('botRB');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+      function render(prog) {
+        // Stage 1 (0.12..0.34): Inject synthetic Q 'O' at 11:30
+        var tInj = easeOutCubic(clamp((prog - 0.12) / 0.22, 0, 1));
+        injTop.setAttribute('opacity', tInj.toFixed(3));
+
+        // Stage 2 (0.28..0.74): Sweep green active session across 11:30 -> 15:30 (w = 463px)
+        var tAct = easeOutCubic(clamp((prog - 0.28) / 0.46, 0, 1));
+        var wAct = 463 * tAct;
+        segActive.setAttribute('width', wAct.toFixed(1));
+        var sx = (295 + wAct).toFixed(1);
+        sweepLine.setAttribute('x1', sx);
+        sweepLine.setAttribute('x2', sx);
+        sweepLine.setAttribute('opacity', (tAct > 0.01 && tAct < 0.99) ? '1' : '0');
+        actTxt.setAttribute('opacity', easeOutCubic(clamp((prog - 0.34) / 0.12, 0, 1)).toFixed(3));
+
+        // Stage 3 (0.68..0.88): Close guard & green verified card lock in
+        var tEnd = easeOutCubic(clamp((prog - 0.68) / 0.20, 0, 1));
+        closeTop.setAttribute('opacity', tEnd.toFixed(3));
+
+        var done = prog >= 0.70;
+        botR.setAttribute('fill', done ? '#e6f4ea' : '#f8f9fa');
+        botR.setAttribute('stroke', done ? '#188038' : '#64748b');
+        botRT.setAttribute('fill', done ? '#0d652d' : '#202124');
+        botRB.setAttribute('fill', done ? '#0d652d' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

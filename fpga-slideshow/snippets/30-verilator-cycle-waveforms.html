@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cycle-Accurate 12-Cycle Verilator Waveform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Cycle-accurate Verilator waveform showing s_tlast at C0, itch_parser at C1 (+1), hashmap at C7 (+6), level_book at C11 (+4), and decision at C12 (+1 = 12 cycles = 76.8 ns)">
+    <defs>
+      <clipPath id="waveReveal">
+        <rect id="waveClipRect" x="204" y="56" width="616" height="284" />
+      </clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== 14-CYCLE DIGITAL WAVEFORM GRID (60px L/R, 60px T/B margins!) ==================== -->
+    <!-- Left labels right-aligned at x = 186 (x = 60..186).
+         14 cycles C0..C13: x = 204 + c * 44, width = 44 (204 .. 820, exact 60px right margin!).
+         6 uniform rows at 42px pitch: baselines y = 112, 154, 196, 238, 280, 322. -->
+
+    <g id="cycleGrid"></g>
+
+    <!-- Signal Names on Left -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" text-anchor="end">
+      <text x="186" y="106" fill="#5f6368">clk · 156M</text>
+      <text x="186" y="148" fill="#3c4043">s_tlast</text>
+      <text x="186" y="190" fill="#174ea6">itch_parser</text>
+      <text x="186" y="232" fill="#174ea6">hashmap</text>
+      <text x="186" y="274" fill="#174ea6">level_book</text>
+      <text x="186" y="316" fill="#137333">decision</text>
+    </g>
+
+    <!-- Baseline guides -->
+    <g stroke="#f1f3f4" stroke-width="1.2">
+      <line x1="204" y1="112" x2="820" y2="112" />
+      <line x1="204" y1="154" x2="820" y2="154" />
+      <line x1="204" y1="196" x2="820" y2="196" />
+      <line x1="204" y1="238" x2="820" y2="238" />
+      <line x1="204" y1="280" x2="820" y2="280" />
+      <line x1="204" y1="322" x2="820" y2="322" />
+    </g>
+
+    <!-- Clipped Waveform Traces (Flush 44x24 fills drawn BEFORE 2.4px strokes!) -->
+    <g clip-path="url(#waveReveal)" stroke-linejoin="round" stroke-linecap="round">
+      <!-- clk square wave -->
+      <path id="clkWave" fill="none" stroke="#5f6368" stroke-width="1.8" />
+
+      <!-- Row 0: s_tlast trigger pulse during C0 (x = 204..248, y = 130..154) -->
+      <rect x="204" y="130" width="44" height="24" fill="#f1f3f4" />
+      <path d="M 204 154 V 130 H 248 V 154 H 820" fill="none" stroke="#3c4043" stroke-width="2.2" />
+      <text x="226" y="146" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#202124">IN</text>
+
+      <!-- Row 1: itch_parser m_valid pulse during C1 (x = 248..292, y = 172..196, +1 cyc) -->
+      <rect x="248" y="172" width="44" height="24" fill="#e8f0fe" />
+      <path d="M 204 196 H 248 V 172 H 292 V 196 H 820" fill="none" stroke="#1a73e8" stroke-width="2.4" />
+      <text x="270" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#174ea6">+1</text>
+
+      <!-- Row 2: order_hashmap d_valid pulse during C7 (x = 512..556, y = 214..238, +6 cyc) -->
+      <rect x="512" y="214" width="44" height="24" fill="#e8f0fe" />
+      <path d="M 204 238 H 512 V 214 H 556 V 238 H 820" fill="none" stroke="#1a73e8" stroke-width="2.4" />
+      <text x="534" y="230" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#174ea6">+6</text>
+
+      <!-- Row 3: level_book bbo_valid pulse during C11 (x = 688..732, y = 256..280, +4 cyc) -->
+      <rect x="688" y="256" width="44" height="24" fill="#e8f0fe" />
+      <path d="M 204 280 H 688 V 256 H 732 V 280 H 820" fill="none" stroke="#1a73e8" stroke-width="2.4" />
+      <text x="710" y="272" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#174ea6">+4</text>
+
+      <!-- Row 4: decision req_valid pulse during C12 (x = 732..776, y = 298..322, +1 cyc = 12 cyc!) -->
+      <rect x="732" y="298" width="44" height="24" fill="#e6f4ea" />
+      <path d="M 204 322 H 732 V 298 H 776 V 322 H 820" fill="none" stroke="#1e8e3e" stroke-width="2.5" />
+      <text x="754" y="314" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#137333">+1</text>
+    </g>
+
+    <!-- Live Scan Cursor Line -->
+    <line id="cursorLine" x1="204" y1="84" x2="204" y2="330" stroke="#1a73e8" stroke-width="1.8" />
+
+    <!-- Pixel-Centered Bottom 12-Cycle Span Bracket (pill y=344..370, exact midpoint y=357!) -->
+    <g id="spanGroup" opacity="0">
+      <path d="M 204 342 V 357 H 732 V 342" fill="none" stroke="#1e8e3e" stroke-width="1.8" stroke-linejoin="round" />
+      <rect x="386" y="344" width="164" height="26" rx="6" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.4" />
+      <text x="468" y="361" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#137333">12 cyc · 76.8 ns</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var cycleGrid = document.getElementById('cycleGrid');
+      var clkParts = [];
+
+      for (var c = 0; c < 14; c++) {
+        var x = 204 + c * 44;
+        var isMilestone = (c === 0 || c === 1 || c === 7 || c === 11 || c === 12);
+
+        var gl = document.createElementNS(NS, 'line');
+        gl.setAttribute('x1', x); gl.setAttribute('y1', '84');
+        gl.setAttribute('x2', x); gl.setAttribute('y2', '326');
+        gl.setAttribute('stroke', (c === 0 || c === 12) ? '#cbd5e1' : '#f1f3f4');
+        gl.setAttribute('stroke-width', (c === 0 || c === 12) ? '1.5' : '1.1');
+        if (c === 0 || c === 12) gl.setAttribute('stroke-dasharray', '4 3');
+        cycleGrid.appendChild(gl);
+
+        var cl = document.createElementNS(NS, 'text');
+        cl.setAttribute('x', x + 22); cl.setAttribute('y', '73');
+        cl.setAttribute('text-anchor', 'middle');
+        cl.setAttribute('font-family', "'IBM Plex Mono', monospace");
+        cl.setAttribute('font-size', '10.5');
+        cl.setAttribute('font-weight', isMilestone ? '700' : '500');
+        cl.setAttribute('fill', c === 12 ? '#137333' : ((c === 1 || c === 7 || c === 11) ? '#174ea6' : (c === 0 ? '#202124' : '#5f6368')));
+        cl.textContent = 'C' + c;
+        cycleGrid.appendChild(cl);
+
+        clkParts.push((c === 0 ? 'M ' : 'L ') + x + ' 112 V 92 H ' + (x + 22) + ' V 112 H ' + (x + 44));
+      }
+      // Close right border line at x = 820
+      var endGl = document.createElementNS(NS, 'line');
+      endGl.setAttribute('x1', '820'); endGl.setAttribute('y1', '84');
+      endGl.setAttribute('x2', '820'); endGl.setAttribute('y2', '326');
+      endGl.setAttribute('stroke', '#f1f3f4'); endGl.setAttribute('stroke-width', '1.1');
+      cycleGrid.appendChild(endGl);
+
+      document.getElementById('clkWave').setAttribute('d', clkParts.join(' '));
+
+      var waveClipRect = document.getElementById('waveClipRect');
+      var cursorLine = document.getElementById('cursorLine');
+      var spanGroup = document.getElementById('spanGroup');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var frac = Math.min(1, prog / 0.86);
+        var w = frac * 616;
+        var cx = 204 + w;
+
+        waveClipRect.setAttribute('width', w.toFixed(1));
+        cursorLine.setAttribute('x1', cx.toFixed(1));
+        cursorLine.setAttribute('x2', cx.toFixed(1));
+        cursorLine.setAttribute('opacity', prog >= 0.88 ? '0' : '1');
+
+        spanGroup.setAttribute('opacity', cx >= 756 ? '1' : '0');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cut-Through XGMII MAC &amp; CRC-32 Residue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Cut-through 10GbE receive MAC holding back 1 word to strip the 4-byte FCS on /T/ while checking Payload + FCS against constant CRC-32 residue 0xDEBB20E3">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+      <clipPath id="frameSegClip">
+        <rect x="64"  y="104" width="120" height="60" rx="8" />
+        <rect x="192" y="104" width="348" height="60" rx="8" />
+        <rect x="548" y="104" width="140" height="60" rx="8" />
+        <rect x="696" y="104" width="120" height="60" rx="8" />
+      </clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TOP STREAM: XGMII 64b WIRE FRAME (x = 64..816, y = 104..164) ==================== -->
+    <text x="64" y="84" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#5f6368">XGMII 64b RX</text>
+
+    <!-- Symmetric 4-Segment Frame (64px L/R margins, Payload+FCS = 192..688 centered at x=440!):
+         1. /S/ · SFD: x = 64..184  (w = 120)
+         2. Payload:   x = 192..540 (w = 348)
+         3. FCS · 4 B: x = 548..688 (w = 140)
+         4. /T/ 0xFD:  x = 696..816 (w = 120) -->
+    <g id="xgmiiBase">
+      <rect x="64"  y="104" width="120" height="60" rx="8" fill="#f8f9fa" />
+      <rect x="192" y="104" width="348" height="60" rx="8" fill="#f8f9fa" />
+      <rect x="548" y="104" width="140" height="60" rx="8" fill="#f8f9fa" />
+      <rect x="696" y="104" width="120" height="60" rx="8" fill="#f8f9fa" />
+    </g>
+
+    <!-- Clipped progressive scan fill inside the 4 segments -->
+    <g clip-path="url(#frameSegClip)">
+      <rect id="scanFillSfd" x="64"  y="104" width="0" height="60" fill="#f1f3f4" />
+      <rect id="scanFillPay" x="192" y="104" width="0" height="60" fill="#e8f0fe" />
+      <rect id="scanFillFcs" x="548" y="104" width="0" height="60" fill="#fef7e0" />
+      <rect id="scanFillEof" x="696" y="104" width="0" height="60" fill="#e6f4ea" />
+    </g>
+
+    <!-- Foreground segment borders -->
+    <g fill="none">
+      <rect id="segSfd" x="64"  y="104" width="120" height="60" rx="8" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="segPay" x="192" y="104" width="348" height="60" rx="8" stroke="#dadce0" stroke-width="1.8" />
+      <rect id="segFcs" x="548" y="104" width="140" height="60" rx="8" stroke="#dadce0" stroke-width="1.6" />
+      <rect id="segEof" x="696" y="104" width="120" height="60" rx="8" stroke="#dadce0" stroke-width="1.6" />
+    </g>
+
+    <!-- Segment labels -->
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle" font-weight="600">
+      <text x="124" y="131" font-size="12"   fill="#5f6368">/S/ · SFD</text>
+      <text x="124" y="150" font-size="11"   fill="#80868b">Strip</text>
+
+      <text id="payTitle" x="366" y="131" font-size="13.5" fill="#202124">Ethernet + ITCH Payload</text>
+      <text id="paySub"   x="366" y="150" font-size="11.5" fill="#5f6368">1-Word Hold (prev_d)</text>
+
+      <text id="fcsTitle" x="618" y="131" font-size="12"   fill="#5f6368">FCS · 4 B</text>
+      <text id="fcsSub"   x="618" y="150" font-size="11"   fill="#80868b">Strip on /T/</text>
+
+      <text id="eofTitle" x="756" y="131" font-size="12"   fill="#5f6368">/T/ · 0xFD</text>
+      <text id="eofSub"   x="756" y="150" font-size="11"   fill="#80868b">End</text>
+    </g>
+
+    <!-- Crisp vertical scan playhead across top row -->
+    <line id="scanLine" x1="64" y1="98" x2="64" y2="170" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" />
+
+    <!-- ==================== ZERO-CROSSING FORKED ROUTING ==================== -->
+    <!-- Path A (Left): Payload (x=304) -> straight vertical drop into axiBox center (x=304) -->
+    <line id="axiTap" x1="304" y1="164" x2="304" y2="249" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Path B (Right): Independent Payload branch (x=468) + FCS stem (x=596) merging at (596, 202) into crcBox center (x=596) -->
+    <path id="crcPayBranch" d="M 468 164 V 202 H 596" fill="none" stroke="#cbd5e1" stroke-width="2" />
+    <line id="crcFcsStem" x1="596" y1="164" x2="596" y2="202" stroke="#cbd5e1" stroke-width="2" />
+    <line id="crcDrop" x1="596" y1="202" x2="596" y2="249" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <circle id="crcJoinDot" cx="596" cy="202" r="3.2" fill="#cbd5e1" />
+
+    <!-- ==================== SYMMETRIC BOTTOM BLOCKS (x = 160..720, exact 160px L/R margins!) ==================== -->
+    <!-- Left: m_tdata Payload Only (x = 160..448, w = 288, center = 304) -->
+    <rect id="axiBox" x="160" y="254" width="288" height="96" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="304" y="294" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">m_tdata · Payload</text>
+    <text id="axiSub" x="304" y="320" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Cut-Through Stream</text>
+
+    <!-- Right: CRC-32 Residue (x = 472..720, w = 248, center = 596) -->
+    <rect id="crcBox" x="472" y="254" width="248" height="96" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="596" y="284" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">CRC-32 Residue</text>
+
+    <rect id="resPill" x="498" y="298" width="196" height="34" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="resTxt" x="596" y="320" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#5f6368">0xFFFFFFFF</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var scanFillSfd = document.getElementById('scanFillSfd');
+      var scanFillPay = document.getElementById('scanFillPay');
+      var scanFillFcs = document.getElementById('scanFillFcs');
+      var scanFillEof = document.getElementById('scanFillEof');
+      var segSfd = document.getElementById('segSfd');
+      var segPay = document.getElementById('segPay');
+      var segFcs = document.getElementById('segFcs');
+      var segEof = document.getElementById('segEof');
+      var payTitle = document.getElementById('payTitle');
+      var paySub = document.getElementById('paySub');
+      var fcsTitle = document.getElementById('fcsTitle');
+      var eofTitle = document.getElementById('eofTitle');
+      var scanLine = document.getElementById('scanLine');
+
+      var axiTap = document.getElementById('axiTap');
+      var axiBox = document.getElementById('axiBox');
+      var axiSub = document.getElementById('axiSub');
+
+      var crcPayBranch = document.getElementById('crcPayBranch');
+      var crcFcsStem = document.getElementById('crcFcsStem');
+      var crcDrop = document.getElementById('crcDrop');
+      var crcJoinDot = document.getElementById('crcJoinDot');
+      var crcBox = document.getElementById('crcBox');
+      var resPill = document.getElementById('resPill');
+      var resTxt = document.getElementById('resTxt');
+
+      var ROLLING_CRC = [
+        '0xFFFFFFFF',
+        '0x9C41B207',
+        '0x3E8A14D9',
+        '0x7A4C91B2',
+        '0x11F08C64',
+        '0x58D2E31A'
+      ];
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+      function render(prog) {
+        // Scan x moves smoothly across 64 .. 816 over prog = [0 .. 0.88]:
+        // At p = 0.50 (mid.png): scanX = 491 -> inside Payload (192..540), BEFORE FCS (548..688)!
+        // At p = 1.00 (end.png): scanX = 816 -> /T/ reached, FCS stripped, residue == 0xDEBB20E3 ✓!
+        var scanX = 64 + Math.min(1, prog / 0.88) * 752;
+        var done = prog >= 0.86;
+
+        scanLine.setAttribute('x1', scanX.toFixed(1));
+        scanLine.setAttribute('x2', scanX.toFixed(1));
+        scanLine.setAttribute('opacity', prog >= 0.90 ? '0' : '1');
+
+        // Clipped progressive fills inside each segment
+        scanFillSfd.setAttribute('width', clamp(scanX - 64, 0, 120).toFixed(1));
+        scanFillPay.setAttribute('width', clamp(scanX - 192, 0, 348).toFixed(1));
+        scanFillFcs.setAttribute('width', clamp(scanX - 548, 0, 140).toFixed(1));
+        scanFillEof.setAttribute('width', clamp(scanX - 696, 0, 120).toFixed(1));
+        scanFillPay.setAttribute('fill', done ? '#e6f4ea' : '#e8f0fe');
+
+        var inPay = scanX >= 196;
+        var inFcs = scanX >= 552;
+
+        segSfd.setAttribute('stroke', scanX >= 68 ? '#9aa0a6' : '#dadce0');
+        segPay.setAttribute('stroke', done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#dadce0'));
+        payTitle.setAttribute('fill', done ? '#137333' : (inPay ? '#174ea6' : '#202124'));
+        paySub.setAttribute('fill', done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#5f6368'));
+
+        segFcs.setAttribute('stroke', inFcs ? '#f59e0b' : '#dadce0');
+        fcsTitle.setAttribute('fill', inFcs ? '#b45309' : '#5f6368');
+
+        segEof.setAttribute('stroke', done ? '#1e8e3e' : '#dadce0');
+        eofTitle.setAttribute('fill', done ? '#137333' : '#5f6368');
+
+        // Path A: Cut-through AXI-Stream output
+        axiTap.setAttribute('stroke', done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#cbd5e1'));
+        axiTap.setAttribute('marker-end', done ? 'url(#arrGreen)' : (inPay ? 'url(#arrBlue)' : 'url(#arrGray)'));
+        axiBox.setAttribute('fill', done ? '#e6f4ea' : (inPay ? '#e8f0fe' : '#f8f9fa'));
+        axiBox.setAttribute('stroke', done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#dadce0'));
+        axiSub.textContent = done ? 'm_tlast · FCS Stripped' : 'Cut-Through Stream';
+        axiSub.setAttribute('fill', done ? '#137333' : (inPay ? '#1a73e8' : '#5f6368'));
+
+        // Path B: Independent Payload & FCS CRC branches (FCS stem stays gray until scanX >= 552!)
+        var mainCrcCol = done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#cbd5e1');
+        var fcsStemCol = done ? '#1e8e3e' : (inFcs ? '#f59e0b' : '#cbd5e1');
+        crcPayBranch.setAttribute('stroke', mainCrcCol);
+        crcFcsStem.setAttribute('stroke', fcsStemCol);
+        crcDrop.setAttribute('stroke', mainCrcCol);
+        crcDrop.setAttribute('marker-end', done ? 'url(#arrGreen)' : (inPay ? 'url(#arrBlue)' : 'url(#arrGray)'));
+        crcJoinDot.setAttribute('fill', mainCrcCol);
+
+        crcBox.setAttribute('fill', done ? '#e6f4ea' : (inPay ? '#e8f0fe' : '#f8f9fa'));
+        crcBox.setAttribute('stroke', done ? '#1e8e3e' : (inPay ? '#1a73e8' : '#dadce0'));
+
+        if (done) {
+          resPill.setAttribute('stroke', '#1e8e3e');
+          resTxt.textContent = '0xDEBB20E3 ✓';
+          resTxt.setAttribute('fill', '#137333');
+        } else if (inPay) {
+          var idx = Math.min(ROLLING_CRC.length - 1, Math.max(1, Math.floor(((scanX - 192) / 496) * ROLLING_CRC.length)));
+          resPill.setAttribute('stroke', '#1a73e8');
+          resTxt.textContent = ROLLING_CRC[idx];
+          resTxt.setAttribute('fill', '#1a73e8');
+        } else {
+          resPill.setAttribute('stroke', '#dadce0');
+          resTxt.textContent = '0xFFFFFFFF';
+          resTxt.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

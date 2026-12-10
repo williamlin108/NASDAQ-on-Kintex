@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Streaming Gzip ITCH Ticker Filter (itch_file.c)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="itch_file.c streaming 4 MB zlib gzread chunks over a multi-gigabyte NASDAQ day file, learning QQQ locate on R, and packing 450,502 records into RAM for DPDK replay">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-STAGE STREAMING FILTER FUNNEL ====================
+         Outer L/R: x = 48..832 (48px L/R margins, 4 * 166 + 3 * 40 = 784px)
+         Outer T/B: y = 105..325 (105px T/B margins around center y = 215, 24px step taper:
+                    Stage 0: h = 220 (105..325)
+                    Stage 1: h = 196 (117..313)
+                    Stage 2: h = 172 (129..301)
+                    Stage 3: h = 148 (141..289)
+                    All four stages & rate pills centered on y = 215!) -->
+
+    <!-- Flush inter-stage arrows on y = 215 -->
+    <g stroke-width="2.2">
+      <line id="fw0" x1="214.9" y1="215" x2="252.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="fw1" x1="420.9" y1="215" x2="458.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+      <line id="fw2" x1="626.9" y1="215" x2="664.25" y2="215" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- Stage 0: Raw Market .itch.gz (x = 48..214, y = 105..325, h = 220) -->
+    <rect id="fc0" x="48" y="105" width="166" height="220" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="131" y="144" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Day .itch.gz</text>
+    <text id="fs0" x="131" y="166" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">~8,900 Symbols</text>
+    <rect id="fp0" x="66" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fv0" x="131" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">~10 GB Raw</text>
+    <text x="131" y="270" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Full Market</text>
+    <text x="131" y="290" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">ITCH 5.0 Feed</text>
+
+    <!-- Stage 1: zlib gzread Stream (x = 254..420, y = 117..313, h = 196) -->
+    <rect id="fc1" x="254" y="117" width="166" height="196" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="337" y="154" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">zlib gzread()</text>
+    <text id="fs1" x="337" y="176" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Streaming Inflate</text>
+    <rect id="fp1" x="272" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fv1" x="337" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">4 MB Chunks</text>
+    <text x="337" y="266" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">2 B Len Framing</text>
+    <text x="337" y="286" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">0 Temp Files</text>
+
+    <!-- Stage 2: keep_record() Locate Filter (x = 460..626, y = 129..301, h = 172) -->
+    <rect id="fc2" x="460" y="129" width="166" height="172" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="543" y="162" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">keep_record()</text>
+    <text id="fs2" x="543" y="183" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Learn 'R' Locate</text>
+    <rect id="fp2" x="478" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fv2" x="543" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">'S' + QQQ Only</text>
+    <text x="543" y="270" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">Drop ~99.8%</text>
+
+    <!-- Stage 3: itch_buf in RAM (x = 666..832, y = 141..289, h = 148) -->
+    <rect id="fc3" x="666" y="141" width="166" height="148" rx="11" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="749" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">itch_buf</text>
+    <text id="fs3" x="749" y="186" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">~15 MB in RAM</text>
+    <rect id="fp3" x="684" y="199" width="130" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="fv3" x="749" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">450,502 Msgs</text>
+    <text x="749" y="264" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">0 Disk I/O TX</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var s = Math.min(1, prog / 0.86) * 4.0;
+
+        for (var i = 0; i < 4; i++) {
+          var card = document.getElementById('fc' + i);
+          var sub  = document.getElementById('fs' + i);
+          var pill = document.getElementById('fp' + i);
+          var val  = document.getElementById('fv' + i);
+
+          var isGreen   = i === 3;
+          var isAmber   = i === 2;
+          var strokeCol = isGreen ? '#1e8e3e' : (isAmber ? '#d97706' : '#1a73e8');
+          var textCol   = isGreen ? '#137333' : (isAmber ? '#92400e' : '#174ea6');
+          var softBg    = isGreen ? '#e6f4ea' : (isAmber ? '#fef7e0' : '#e8f0fe');
+
+          if (s < i) {
+            card.setAttribute('fill', '#f8f9fa');
+            card.setAttribute('stroke', '#94a3b8');
+            card.setAttribute('stroke-width', '1.8');
+            sub.setAttribute('fill', '#5f6368');
+            pill.setAttribute('fill', '#ffffff');
+            pill.setAttribute('stroke', '#94a3b8');
+            val.setAttribute('fill', '#3c4043');
+          } else if (s < i + 1) {
+            card.setAttribute('fill', '#ffffff');
+            card.setAttribute('stroke', strokeCol);
+            card.setAttribute('stroke-width', '2.4');
+            sub.setAttribute('fill', textCol);
+            pill.setAttribute('fill', softBg);
+            pill.setAttribute('stroke', strokeCol);
+            val.setAttribute('fill', textCol);
+          } else {
+            card.setAttribute('fill', softBg);
+            card.setAttribute('stroke', strokeCol);
+            card.setAttribute('stroke-width', '1.8');
+            sub.setAttribute('fill', textCol);
+            pill.setAttribute('fill', '#ffffff');
+            pill.setAttribute('stroke', strokeCol);
+            val.setAttribute('fill', textCol);
+          }
+
+          if (i < 3) {
+            var fw = document.getElementById('fw' + i);
+            var passed = s >= i + 1;
+            if (!passed) {
+              fw.setAttribute('stroke', '#64748b');
+              fw.setAttribute('marker-end', 'url(#arrGray)');
+            } else if (i === 2) {
+              fw.setAttribute('stroke', '#1e8e3e');
+              fw.setAttribute('marker-end', 'url(#arrGreen)');
+            } else if (i === 1) {
+              fw.setAttribute('stroke', '#d97706');
+              fw.setAttribute('marker-end', 'url(#arrAmber)');
+            } else {
+              fw.setAttribute('stroke', '#1a73e8');
+              fw.setAttribute('marker-end', 'url(#arrBlue)');
+            }
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

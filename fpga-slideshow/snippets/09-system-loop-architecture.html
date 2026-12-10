@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Closed-Loop System Topology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="The dashboard drives a DPDK host with an NVIDIA Mellanox ConnectX-4 Lx dual-port NIC. Port 0 streams market data to the Kintex FPGA and port 1 carries orders, telemetry and replies.">
+    <defs>
+      <marker id="sysBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#1a73e8" />
+      </marker>
+      <marker id="sysGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="sysAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#d97706" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- Keep each caption visible while its packet crosses the diagram. -->
+    <g aria-live="polite" font-family="'Plus Jakarta Sans', sans-serif">
+      <text id="phaseTitle" x="56" y="55" font-size="22" font-weight="700" fill="#202124">Market data goes in</text>
+      <text id="phaseDetail" x="56" y="84" font-size="16" fill="#5f6368">The host replays ITCH market data into the FPGA over SFP 1.</text>
+    </g>
+
+    <!-- ==================== 3 SYSTEM NODES (Centered on exact y=218 axis, symmetric 56px L/R margins) ==================== -->
+    <!-- Node 1: Dashboard (x=56..228, y=151..285) -->
+    <rect x="56" y="151" width="172" height="134" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" id="dashBox" />
+    <text x="142" y="211" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700" fill="#202124">Dashboard</text>
+    <text x="142" y="235" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="500" fill="#5f6368">Web UI</text>
+
+    <!-- Node 2: DPDK Host (x=320..512, y=129..307) -->
+    <rect x="320" y="129" width="192" height="178" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" id="hostBox" />
+    <text x="416" y="180" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700" fill="#202124">DPDK Host</text>
+    <g text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#5f6368">
+      <text x="416" y="207">itch-replay</text>
+      <text x="416" y="224" font-size="12">Replay + exchange</text>
+      <text x="416" y="241" fill="#174ea6">NVIDIA Mellanox</text>
+      <text x="416" y="264" fill="#174ea6">ConnectX-4 Lx</text>
+    </g>
+
+    <!-- Node 3: Kintex FPGA (x=632..824, y=129..307) -->
+    <rect x="632" y="129" width="192" height="178" rx="12" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2" id="fpgaBox" />
+    <text x="728" y="211" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700" fill="#174ea6" id="fpgaTitle">Kintex FPGA</text>
+    <text x="728" y="235" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#1a73e8" id="fpgaSub">AS02MC04 · XCKU3P</text>
+
+    <!-- ==================== LINKS & LABELS (Equal 57px spacing: y=161, 218, 275; flush attach points!) ==================== -->
+    <!-- Dashboard <-> Host Unix Socket (dead-straight horizontal axis y=218) -->
+    <line x1="229" y1="218" x2="319" y2="218" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4" />
+    <text x="274" y="204" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#5f6368">JSON</text>
+
+    <!-- SFP 1: Host -> FPGA ITCH (y=161) -->
+    <line x1="513" y1="161" x2="630.5" y2="161" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#sysBlue)" />
+    <text x="572" y="147" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#1a73e8">ITCH → SFP 1</text>
+
+    <!-- SFP 2 TX: FPGA -> Host OUCH (y=218, collinear with JSON!) -->
+    <line x1="631" y1="218" x2="513.5" y2="218" stroke="#1e8e3e" stroke-width="2.2" marker-end="url(#sysGreen)" />
+    <text x="572" y="204" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#1e8e3e">OUCH + stats</text>
+
+    <!-- SFP 2 RX: Host -> FPGA Ack / Control (y=275) -->
+    <line x1="513" y1="275" x2="630.5" y2="275" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#sysAmber)" />
+    <text x="572" y="261" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#b45309">Ack + control</text>
+
+    <!-- ==================== ANIMATED IN-FLIGHT PACKETS WITH PROJECTOR HALOS ==================== -->
+    <g id="pktItch1" transform="translate(520, 161)">
+      <circle cx="0" cy="0" r="9.5" fill="#1a73e8" fill-opacity="0.20" />
+      <circle cx="0" cy="0" r="5"   fill="#1a73e8" />
+    </g>
+    <g id="pktOuch1" transform="translate(622, 218)" opacity="0">
+      <circle cx="0" cy="0" r="9.5" fill="#1e8e3e" fill-opacity="0.20" />
+      <circle cx="0" cy="0" r="5"   fill="#1e8e3e" />
+    </g>
+    <g id="pktAck1" transform="translate(520, 275)" opacity="0">
+      <circle cx="0" cy="0" r="9.5" fill="#d97706" fill-opacity="0.20" />
+      <circle cx="0" cy="0" r="5"   fill="#d97706" />
+    </g>
+    <g id="pktJson1" transform="translate(310, 218)" opacity="0">
+      <circle cx="0" cy="0" r="9"   fill="#5f6368" fill-opacity="0.18" />
+      <circle cx="0" cy="0" r="4.5" fill="#5f6368" />
+    </g>
+
+    <!-- Bottom Minimal Link Spec -->
+    <text x="56"  y="368" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368">Dual 10 GbE · mlx5 · NIC ports 0 / 1</text>
+    <text x="824" y="368" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#5f6368" id="loopStatus">156.25 MHz</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var phases = [
+        { packet: 'pktItch1', from: 522, to: 622, y: 161, title: 'Market data goes in',
+          detail: 'The host replays ITCH market data into the FPGA over SFP 1.' },
+        { packet: 'pktOuch1', from: 622, to: 522, y: 218, title: 'The FPGA sends orders',
+          detail: 'The FPGA sends OUCH orders and telemetry back to the host over SFP 2.' },
+        { packet: 'pktAck1', from: 522, to: 622, y: 275, title: 'The host replies',
+          detail: 'The host plays the exchange and sends acknowledgments and fills back over SFP 2.' },
+        { packet: 'pktJson1', from: 310, to: 238, y: 218, title: 'The dashboard updates',
+          detail: 'The host sends trade and status updates to the dashboard.' }
+      ];
+      var phaseTitle = document.getElementById('phaseTitle');
+      var phaseDetail = document.getElementById('phaseDetail');
+      var fpgaBox = document.getElementById('fpgaBox');
+      var fpgaTitle = document.getElementById('fpgaTitle');
+      var fpgaSub = document.getElementById('fpgaSub');
+      var dashBox = document.getElementById('dashBox');
+      var loopStatus = document.getElementById('loopStatus');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+      var activePhase = -1;
+
+      // Move the active packet early in each stage and leave the rest for reading.
+      function render(prog) {
+        var stageProgress = prog * phases.length;
+        var stageIndex = Math.min(phases.length - 1, Math.floor(stageProgress));
+        var stage = phases[stageIndex];
+
+        if (stageIndex !== activePhase) {
+          activePhase = stageIndex;
+          phaseTitle.textContent = stage.title;
+          phaseDetail.textContent = stage.detail;
+          phases.forEach(function (phase, index) {
+            document.getElementById(phase.packet).setAttribute('opacity', index === stageIndex ? '1' : '0');
+          });
+        }
+
+        var travel = Math.min(1, (stageProgress - stageIndex) / 0.24);
+        var x = stage.from + travel * (stage.to - stage.from);
+        document.getElementById(stage.packet).setAttribute('transform', 'translate(' + x.toFixed(1) + ', ' + stage.y + ')');
+
+        var done = prog >= 1;
+        fpgaBox.setAttribute('fill', done ? '#e6f4ea' : '#e8f0fe');
+        fpgaBox.setAttribute('stroke', done ? '#1e8e3e' : '#1a73e8');
+        fpgaTitle.setAttribute('fill', done ? '#137333' : '#174ea6');
+        fpgaSub.setAttribute('fill', done ? '#1e8e3e' : '#1a73e8');
+        dashBox.setAttribute('stroke', done ? '#1e8e3e' : '#dadce0');
+        loopStatus.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 32000);
+          if (p >= 1) hold = 1600;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

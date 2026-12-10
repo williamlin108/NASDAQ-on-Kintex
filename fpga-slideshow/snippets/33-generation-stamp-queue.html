@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16-Bit Generation Stamp O(1) Queue Partition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="16-bit generation counter gen_cur incrementing from 7 to 8 at claim and stamping entries behind our order via setgen so cancellations partition Ahead vs Behind in O(1) without linked lists">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrSlate" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 5-SLOT QUEUE + GENERATION COUNTER (56px L/R, 64px T/B margins!) ==================== -->
+
+    <!-- TOP: Generation Counter Register (centered on x = 440, y = 64..116) -->
+    <rect id="genBox" x="332" y="64" width="216" height="52" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="86" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">Generation Counter</text>
+    <text id="genVal" x="440" y="106" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#5f6368">gen_cur = 7</text>
+
+    <!-- setgen retroactive stamp arrows from genBox (x=548) into Slots 3 & 4 (centers 597, 754) -->
+    <path id="sg3" d="M 548 90 H 597 V 161.5" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <path id="sg4" d="M 597 90 H 754 V 161.5" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <circle id="sgDot" cx="597" cy="90" r="3" fill="#94a3b8" />
+
+    <!-- MIDDLE: 5 Contiguous FIFO Queue Slots across x = 56..824 (y = 166..256, h = 90) -->
+    <g id="queueRow">
+      <!-- Subtle FIFO queue connectors between the 5 slots -->
+      <path d="M 196 211 H 213 M 353 211 H 370 M 510 211 H 527 M 667 211 H 684" fill="none" stroke="#cbd5e1" stroke-width="2" />
+
+      <!-- Slot 0: Ahead #880 -->
+      <rect id="qs0" x="56"  y="166" width="140" height="90" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="126" y="196" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Order #880</text>
+      <rect id="qp0" x="76"  y="210" width="100" height="30" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="qt0" x="126" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">gen = 7</text>
+
+      <!-- Slot 1: Ahead #895 -->
+      <rect id="qs1" x="213" y="166" width="140" height="90" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="283" y="196" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Order #895</text>
+      <rect id="qp1" x="233" y="210" width="100" height="30" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="qt1" x="283" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">gen = 7</text>
+
+      <!-- Slot 2 (CENTER x=440): OUR ORDER #902 -->
+      <rect id="qs2" x="370" y="166" width="140" height="90" rx="9" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="2" />
+      <text x="440" y="196" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#137333">Ours #902</text>
+      <rect x="390" y="210" width="100" height="30" rx="5" fill="#ffffff" stroke="#1e8e3e" stroke-width="1.4" />
+      <text x="440" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#137333">Pivot</text>
+
+      <!-- Slot 3: Behind #903 -->
+      <rect id="qs3" x="527" y="166" width="140" height="90" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="597" y="196" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Order #903</text>
+      <rect id="qp3" x="547" y="210" width="100" height="30" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="qt3" x="597" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">gen = 7</text>
+
+      <!-- Slot 4: Behind #904 -->
+      <rect id="qs4" x="684" y="166" width="140" height="90" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="754" y="196" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Order #904</text>
+      <rect id="qp4" x="704" y="210" width="100" height="30" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+      <text id="qt4" x="754" y="229" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">gen = 7</text>
+    </g>
+
+    <!-- BOTTOM: Symmetric O(1) Partition Brackets & Counters (y = 268..366, exact 64px bottom margin!) -->
+    <path id="brkBefore" d="M 76 268 V 284 H 333 V 268 M 204.5 284 V 301.5" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <rect id="boxBefore" x="84.5" y="306" width="240" height="60" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+    <text x="204.5" y="331" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">shares_before</text>
+    <text id="subBefore" x="204.5" y="352" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">gen &lt; 8 · O(1)</text>
+
+    <path id="brkAfter" d="M 547 268 V 284 H 804 V 268 M 675.5 284 V 301.5" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrGray)" />
+    <rect id="boxAfter" x="555.5" y="306" width="240" height="60" rx="9" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+    <text x="675.5" y="331" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">shares_after</text>
+    <text id="subAfter" x="675.5" y="352" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">gen == 8 · O(1)</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var genBox = document.getElementById('genBox');
+      var genVal = document.getElementById('genVal');
+      var sg3 = document.getElementById('sg3');
+      var sg4 = document.getElementById('sg4');
+      var sgDot = document.getElementById('sgDot');
+
+      var qs0 = document.getElementById('qs0'), qp0 = document.getElementById('qp0'), qt0 = document.getElementById('qt0');
+      var qs1 = document.getElementById('qs1'), qp1 = document.getElementById('qp1'), qt1 = document.getElementById('qt1');
+      var qs3 = document.getElementById('qs3'), qp3 = document.getElementById('qp3'), qt3 = document.getElementById('qt3');
+      var qs4 = document.getElementById('qs4'), qp4 = document.getElementById('qp4'), qt4 = document.getElementById('qt4');
+
+      var brkBefore = document.getElementById('brkBefore');
+      var boxBefore = document.getElementById('boxBefore');
+      var subBefore = document.getElementById('subBefore');
+
+      var brkAfter = document.getElementById('brkAfter');
+      var boxAfter = document.getElementById('boxAfter');
+      var subAfter = document.getElementById('subAfter');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var bumped = prog >= 0.20;
+        var stamp3 = prog >= 0.34;
+        var stamp4 = prog >= 0.62;
+        var live   = prog >= 0.72;
+
+        if (!bumped) {
+          genBox.setAttribute('fill', '#f8f9fa'); genBox.setAttribute('stroke', '#cbd5e1');
+          genVal.textContent = 'gen_cur = 7'; genVal.setAttribute('fill', '#5f6368');
+        } else if (!live) {
+          genBox.setAttribute('fill', '#fef7e0'); genBox.setAttribute('stroke', '#f59e0b');
+          genVal.textContent = 'gen_cur = 8 (+1)'; genVal.setAttribute('fill', '#b45309');
+        } else {
+          genBox.setAttribute('fill', '#e8f0fe'); genBox.setAttribute('stroke', '#1a73e8');
+          genVal.textContent = 'gen_cur = 8'; genVal.setAttribute('fill', '#174ea6');
+        }
+
+        sg3.setAttribute('stroke', stamp3 ? (live ? '#1a73e8' : '#f59e0b') : '#94a3b8');
+        sg3.setAttribute('marker-end', stamp3 ? (live ? 'url(#arrBlue)' : 'url(#arrAmber)') : 'url(#arrGray)');
+        sg4.setAttribute('stroke', stamp4 ? (live ? '#1a73e8' : '#f59e0b') : '#94a3b8');
+        sg4.setAttribute('marker-end', stamp4 ? (live ? 'url(#arrBlue)' : 'url(#arrAmber)') : 'url(#arrGray)');
+        sgDot.setAttribute('fill', stamp3 ? (live ? '#1a73e8' : '#f59e0b') : '#94a3b8');
+
+        // Slots 0 & 1 (Ahead: active cool-slate when live!)
+        qs0.setAttribute('fill', live ? '#f1f5f9' : '#f8f9fa');
+        qs0.setAttribute('stroke', live ? '#475569' : '#cbd5e1');
+        qp0.setAttribute('stroke', live ? '#64748b' : '#cbd5e1');
+        qt0.setAttribute('fill', live ? '#1e293b' : '#3c4043');
+
+        qs1.setAttribute('fill', live ? '#f1f5f9' : '#f8f9fa');
+        qs1.setAttribute('stroke', live ? '#475569' : '#cbd5e1');
+        qp1.setAttribute('stroke', live ? '#64748b' : '#cbd5e1');
+        qt1.setAttribute('fill', live ? '#1e293b' : '#3c4043');
+
+        // Slot 3
+        if (!stamp3) {
+          qs3.setAttribute('fill', '#f8f9fa'); qs3.setAttribute('stroke', '#cbd5e1');
+          qp3.setAttribute('stroke', '#cbd5e1'); qt3.textContent = 'gen = 7'; qt3.setAttribute('fill', '#3c4043');
+        } else if (!live) {
+          qs3.setAttribute('fill', '#fef7e0'); qs3.setAttribute('stroke', '#f59e0b');
+          qp3.setAttribute('stroke', '#f59e0b'); qt3.textContent = 'setgen = 8'; qt3.setAttribute('fill', '#b45309');
+        } else {
+          qs3.setAttribute('fill', '#e8f0fe'); qs3.setAttribute('stroke', '#1a73e8');
+          qp3.setAttribute('stroke', '#1a73e8'); qt3.textContent = 'gen = 8'; qt3.setAttribute('fill', '#174ea6');
+        }
+
+        // Slot 4
+        if (!stamp4) {
+          qs4.setAttribute('fill', '#f8f9fa'); qs4.setAttribute('stroke', '#cbd5e1');
+          qp4.setAttribute('stroke', '#cbd5e1'); qt4.textContent = 'gen = 7'; qt4.setAttribute('fill', '#3c4043');
+        } else if (!live) {
+          qs4.setAttribute('fill', '#fef7e0'); qs4.setAttribute('stroke', '#f59e0b');
+          qp4.setAttribute('stroke', '#f59e0b'); qt4.textContent = 'setgen = 8'; qt4.setAttribute('fill', '#b45309');
+        } else {
+          qs4.setAttribute('fill', '#e8f0fe'); qs4.setAttribute('stroke', '#1a73e8');
+          qp4.setAttribute('stroke', '#1a73e8'); qt4.textContent = 'gen = 8'; qt4.setAttribute('fill', '#174ea6');
+        }
+
+        if (live) {
+          brkBefore.setAttribute('stroke', '#475569');
+          brkBefore.setAttribute('marker-end', 'url(#arrSlate)');
+          boxBefore.setAttribute('fill', '#f1f5f9');
+          boxBefore.setAttribute('stroke', '#475569');
+          subBefore.setAttribute('fill', '#1e293b');
+
+          brkAfter.setAttribute('stroke', '#1a73e8');
+          brkAfter.setAttribute('marker-end', 'url(#arrBlue)');
+          boxAfter.setAttribute('fill', '#e8f0fe');
+          boxAfter.setAttribute('stroke', '#1a73e8');
+          subAfter.setAttribute('fill', '#174ea6');
+        } else {
+          brkBefore.setAttribute('stroke', '#94a3b8');
+          brkBefore.setAttribute('marker-end', 'url(#arrGray)');
+          boxBefore.setAttribute('fill', '#f8f9fa');
+          boxBefore.setAttribute('stroke', '#cbd5e1');
+          subBefore.setAttribute('fill', '#5f6368');
+
+          brkAfter.setAttribute('stroke', '#94a3b8');
+          brkAfter.setAttribute('marker-end', 'url(#arrGray)');
+          boxAfter.setAttribute('fill', '#f8f9fa');
+          boxAfter.setAttribute('stroke', '#cbd5e1');
+          subAfter.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

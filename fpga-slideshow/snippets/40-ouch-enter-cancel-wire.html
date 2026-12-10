@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OUCH Enter vs Cancel Wire Frame Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    background: #ffffff !important;
+    color: #202124;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg {
+    width: 100%;
+    max-width: 1280px;
+    height: auto;
+    display: block;
+    background: #ffffff;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 880 430" role="img" aria-label="Proportional Ethernet wire frame layout built by sfp2_tx for 93-byte OUCH Enter O versus 64-byte padded OUCH Cancel X">
+  <defs>
+    <clipPath id="enterClip">
+      <rect x="68" y="88" width="744" height="58" rx="10" />
+    </clipPath>
+    <clipPath id="cancelClip">
+      <rect x="68" y="218" width="512" height="58" rx="10" />
+    </clipPath>
+    <pattern id="padHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#e2e8f0" stroke-width="1.5" />
+    </pattern>
+    <marker id="arrStep" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+    </marker>
+    <marker id="arrStepAct" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+    </marker>
+  </defs>
+
+  <!-- Pure Light Mode Canvas -->
+  <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+  <!-- =========================================================
+       OUTER SYMMETRY:
+       Left/Right: x = 68..812 (744 px = 93 B * 8 px/B, 68 px L/R margins)
+       Top/Bottom: y = 66..364 (66 px T/B margins around center y = 215)
+       ========================================================= -->
+
+  <!-- ROW 1: OUCH Enter 'O' (93 B = 744 px, x = 68..812) -->
+  <text x="68" y="76" font-size="13.5" font-weight="700" fill="#202124">OUCH Enter 'O'</text>
+  <text id="enterMeta" x="812" y="76" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="#5f6368">93 B · 13 XGMII Words</text>
+
+  <!-- Base frame track -->
+  <rect x="68" y="88" width="744" height="58" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+
+  <g clip-path="url(#enterClip)">
+    <!-- Step 1: Load Buffer segments (Eth + IPv4 + UDP + 47B Payload) -->
+    <g id="enterLoadGrp" opacity="0">
+      <rect x="68"  y="88" width="112" height="58" fill="#f1f3f4" />
+      <rect id="enterIpBg" x="180" y="88" width="160" height="58" fill="#f1f3f4" />
+      <rect x="340" y="88" width="64"  height="58" fill="#f1f3f4" />
+      <rect x="404" y="88" width="376" height="58" fill="#e8f0fe" />
+
+      <g stroke="#cbd5e1" stroke-width="1.25">
+        <line x1="180" y1="88" x2="180" y2="146" />
+        <line x1="340" y1="88" x2="340" y2="146" />
+        <line x1="404" y1="88" x2="404" y2="146" />
+      </g>
+
+      <text x="124" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">Eth II</text>
+      <text x="124" y="132" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">14 B</text>
+
+      <text id="enterIpTop" x="260" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">IPv4 + HW Csum</text>
+      <text id="enterIpBot" x="260" y="132" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#5f6368">20 B</text>
+
+      <text x="372" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">UDP</text>
+      <text x="372" y="132" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">8 B</text>
+
+      <text x="592" y="114" text-anchor="middle" font-size="12.5" font-weight="700" fill="#174ea6">'O' · Token · Side · Qty · Price</text>
+      <text x="592" y="132" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#174ea6">47 B Payload</text>
+    </g>
+
+    <!-- Step 3: CRC-32 FCS segment (4 B = 32 px, 780..812) -->
+    <g id="enterCrcGrp" opacity="0">
+      <rect x="780" y="88" width="32" height="58" fill="#e6f4ea" />
+      <line x1="780" y1="88" x2="780" y2="146" stroke="#94a3b8" stroke-width="1.25" />
+      <text x="796" y="114" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#137333">FCS</text>
+      <text x="796" y="132" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#137333">4 B</text>
+    </g>
+  </g>
+  <rect id="enterBorder" x="68" y="88" width="744" height="58" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+
+  <!-- Clean horizontal bracket between Row 1 and Row 2 for Shared 42 B Header -->
+  <g stroke="#64748b" stroke-width="1.3">
+    <line x1="68"  y1="156" x2="68"  y2="176" />
+    <line x1="404" y1="156" x2="404" y2="176" />
+    <line x1="68"  y1="166" x2="158" y2="166" />
+    <line x1="314" y1="166" x2="404" y2="166" />
+  </g>
+  <text x="236" y="170" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#3c4043">Shared 42 B Header</text>
+
+  <!-- ROW 2: OUCH Cancel 'X' (64 B = 512 px, x = 68..580) -->
+  <text x="68" y="206" font-size="13.5" font-weight="700" fill="#202124">OUCH Cancel 'X'</text>
+  <text id="cancelMeta" x="580" y="206" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="#5f6368">64 B Min · 10 XGMII Words</text>
+
+  <!-- Base frame track -->
+  <rect x="68" y="218" width="512" height="58" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+
+  <g clip-path="url(#cancelClip)">
+    <!-- Step 1: Load Buffer segments (Eth + IPv4 + UDP + 11B Cancel + 7B Zero-Pad) -->
+    <g id="cancelLoadGrp" opacity="0">
+      <rect x="68"  y="218" width="112" height="58" fill="#f1f3f4" />
+      <rect id="cancelIpBg" x="180" y="218" width="160" height="58" fill="#f1f3f4" />
+      <rect x="340" y="218" width="64"  height="58" fill="#f1f3f4" />
+      <rect x="404" y="218" width="88"  height="58" fill="#fce8e6" />
+      <rect x="492" y="218" width="56"  height="58" fill="#f8f9fa" />
+      <rect x="492" y="218" width="56"  height="58" fill="url(#padHatch)" />
+
+      <g stroke="#cbd5e1" stroke-width="1.25">
+        <line x1="180" y1="218" x2="180" y2="276" />
+        <line x1="340" y1="218" x2="340" y2="276" />
+        <line x1="404" y1="218" x2="404" y2="276" />
+        <line x1="492" y1="218" x2="492" y2="276" />
+      </g>
+
+      <text x="124" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">Eth II</text>
+      <text x="124" y="262" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">14 B</text>
+
+      <text id="cancelIpTop" x="260" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">IPv4 + HW Csum</text>
+      <text id="cancelIpBot" x="260" y="262" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#5f6368">20 B</text>
+
+      <text x="372" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">UDP</text>
+      <text x="372" y="262" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">8 B</text>
+
+      <text x="448" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#c5221f">'X' · Tok</text>
+      <text x="448" y="262" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#c5221f">11 B</text>
+
+      <text x="520" y="244" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3c4043">0-Pad</text>
+      <text x="520" y="262" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#3c4043">7 B</text>
+    </g>
+
+    <!-- Step 3: CRC-32 FCS segment (4 B = 32 px, 548..580) -->
+    <g id="cancelCrcGrp" opacity="0">
+      <rect x="548" y="218" width="32" height="58" fill="#e6f4ea" />
+      <line x1="548" y1="218" x2="548" y2="276" stroke="#94a3b8" stroke-width="1.25" />
+      <text x="564" y="244" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#137333">FCS</text>
+      <text x="564" y="262" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#137333">4 B</text>
+    </g>
+  </g>
+  <rect id="cancelBorder" x="68" y="218" width="512" height="58" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+
+  <!-- Right-hand comparison callout (x = 596..812, aligns flush to right margin 812) -->
+  <g id="minCallout" opacity="0">
+    <rect x="596" y="218" width="216" height="58" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.35" stroke-dasharray="4 3" />
+    <text x="704" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#3c4043">IEEE 802.3 64 B Floor</text>
+    <text x="704" y="262" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#137333">53 B + 7 B Pad + 4 B FCS</text>
+  </g>
+
+  <!-- =========================================================
+       BOTTOM ROW: sfp2_tx ~30-Cycle Hardware Frame Builder FSM
+       4 stages spanning x = 68..812 (y = 310..364, 66px bottom margin!)
+       ========================================================= -->
+  <g id="fsmRow">
+    <!-- Stage 0: S_IDLE / Load (68..236) -->
+    <rect id="st0" x="68" y="310" width="168" height="54" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <text x="152" y="333" text-anchor="middle" font-size="12.5" font-weight="700" fill="#202124">1. Load Buffer</text>
+    <text x="152" y="351" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">build() · 1 cyc</text>
+
+    <line id="ar0" x1="236.75" y1="337" x2="258.45" y2="337" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrStep)" />
+
+    <!-- Stage 1: S_SUM + S_FOLD (260..428) -->
+    <rect id="st1" x="260" y="310" width="168" height="54" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <text x="344" y="333" text-anchor="middle" font-size="12.5" font-weight="700" fill="#202124">2. IPv4 Checksum</text>
+    <text x="344" y="351" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">SUM + FOLD · 6 cyc</text>
+
+    <line id="ar1" x1="428.75" y1="337" x2="450.45" y2="337" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrStep)" />
+
+    <!-- Stage 2: S_CRC (452..620) -->
+    <rect id="st2" x="452" y="310" width="168" height="54" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <text x="536" y="333" text-anchor="middle" font-size="12.5" font-weight="700" fill="#202124">3. CRC-32 Pass</text>
+    <text x="536" y="351" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">8 B/cyc · 8–12 cyc</text>
+
+    <line id="ar2" x1="620.75" y1="337" x2="642.45" y2="337" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrStep)" />
+
+    <!-- Stage 3: S_EMIT (644..812) -->
+    <rect id="st3" x="644" y="310" width="168" height="54" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.5" />
+    <text x="728" y="333" text-anchor="middle" font-size="12.5" font-weight="700" fill="#202124">4. Emit XGMII</text>
+    <text x="728" y="351" text-anchor="middle" class="mono" font-size="11" font-weight="500" fill="#5f6368">10–13 cyc</text>
+  </g>
+</svg>
+
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const urlP = params.get('p');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const enterLoadGrp  = document.getElementById('enterLoadGrp');
+  const cancelLoadGrp = document.getElementById('cancelLoadGrp');
+  const enterIpBg     = document.getElementById('enterIpBg');
+  const enterIpTop    = document.getElementById('enterIpTop');
+  const enterIpBot    = document.getElementById('enterIpBot');
+  const cancelIpBg    = document.getElementById('cancelIpBg');
+  const cancelIpTop   = document.getElementById('cancelIpTop');
+  const cancelIpBot   = document.getElementById('cancelIpBot');
+  const enterCrcGrp   = document.getElementById('enterCrcGrp');
+  const cancelCrcGrp  = document.getElementById('cancelCrcGrp');
+  const enterBorder   = document.getElementById('enterBorder');
+  const cancelBorder  = document.getElementById('cancelBorder');
+  const enterMeta     = document.getElementById('enterMeta');
+  const cancelMeta    = document.getElementById('cancelMeta');
+  const minCallout    = document.getElementById('minCallout');
+
+  const stages = [
+    document.getElementById('st0'),
+    document.getElementById('st1'),
+    document.getElementById('st2'),
+    document.getElementById('st3')
+  ];
+  const arrows = [
+    document.getElementById('ar0'),
+    document.getElementById('ar1'),
+    document.getElementById('ar2')
+  ];
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function render(p) {
+    // Stage 0 (0.02..0.18): Load Buffer populates headers, payloads, and 7B zero-pad cleanly
+    const tLoad = easeOutCubic(clamp((p - 0.02) / 0.16, 0, 1));
+    enterLoadGrp.setAttribute('opacity', tLoad.toFixed(3));
+    cancelLoadGrp.setAttribute('opacity', tLoad.toFixed(3));
+
+    // Stage 1 (0.22..0.44): IPv4 Checksum highlights IPv4 header on both frames
+    const ipDone = p >= 0.24;
+    enterIpBg.setAttribute('fill', ipDone ? '#fef7e0' : '#f1f3f4');
+    enterIpTop.setAttribute('fill', ipDone ? '#92400e' : '#3c4043');
+    enterIpBot.setAttribute('fill', ipDone ? '#92400e' : '#5f6368');
+    cancelIpBg.setAttribute('fill', ipDone ? '#fef7e0' : '#f1f3f4');
+    cancelIpTop.setAttribute('fill', ipDone ? '#92400e' : '#3c4043');
+    cancelIpBot.setAttribute('fill', ipDone ? '#92400e' : '#5f6368');
+
+    // Stage 2 (0.36..0.50): CRC-32 Pass locks in 4B FCS on both frames (1.000 at p = 0.50!)
+    const tCrc = easeOutCubic(clamp((p - 0.36) / 0.14, 0, 1));
+    enterCrcGrp.setAttribute('opacity', tCrc.toFixed(3));
+    cancelCrcGrp.setAttribute('opacity', tCrc.toFixed(3));
+
+    // Stage 3 (0.68..0.88): Emit XGMII locks outer borders, word counts, and 64B floor callout
+    const emitDone = p >= 0.70;
+    enterBorder.setAttribute('stroke', emitDone ? '#1a73e8' : '#64748b');
+    enterBorder.setAttribute('stroke-width', emitDone ? '1.75' : '1.5');
+    cancelBorder.setAttribute('stroke', emitDone ? '#1e8e3e' : '#64748b');
+    cancelBorder.setAttribute('stroke-width', emitDone ? '1.75' : '1.5');
+    enterMeta.setAttribute('fill', emitDone ? '#174ea6' : '#5f6368');
+    cancelMeta.setAttribute('fill', emitDone ? '#137333' : '#5f6368');
+    minCallout.setAttribute('opacity', easeOutCubic(clamp((p - 0.68) / 0.20, 0, 1)).toFixed(3));
+
+    // FSM stages step in lockstep with the 4 hardware phases
+    const activeIdx = p < 0.22 ? 0 : (p < 0.44 ? 1 : (p < 0.68 ? 2 : 3));
+    const settled = p >= 0.90;
+    stages.forEach(function (el, idx) {
+      if (settled) {
+        el.setAttribute('fill', idx === 3 ? '#e8f0fe' : '#f8f9fa');
+        el.setAttribute('stroke', idx === 3 ? '#1a73e8' : '#64748b');
+        el.setAttribute('stroke-width', idx === 3 ? '1.75' : '1.5');
+      } else if (idx === activeIdx) {
+        el.setAttribute('fill', '#e8f0fe');
+        el.setAttribute('stroke', '#1a73e8');
+        el.setAttribute('stroke-width', '2');
+      } else if (idx < activeIdx) {
+        el.setAttribute('fill', '#f8f9fa');
+        el.setAttribute('stroke', '#64748b');
+        el.setAttribute('stroke-width', '1.5');
+      } else {
+        el.setAttribute('fill', '#f8f9fa');
+        el.setAttribute('stroke', '#94a3b8');
+        el.setAttribute('stroke-width', '1.5');
+      }
+    });
+    arrows.forEach(function (ar, idx) {
+      const done = settled || idx < activeIdx;
+      ar.setAttribute('stroke', done ? '#1a73e8' : '#64748b');
+      ar.setAttribute('marker-end', done ? 'url(#arrStepAct)' : 'url(#arrStep)');
+    });
+  }
+
+  let startTs = null;
+  const DURATION = 3800;
+
+  function tick(ts) {
+    if (typeof window.__FIXED_P === 'number') {
+      render(clamp(window.__FIXED_P, 0, 1));
+      return;
+    }
+    if (urlP !== null) {
+      render(clamp(parseFloat(urlP) || 0, 0, 1));
+      return;
+    }
+    if (reduced) {
+      render(1);
+      return;
+    }
+    if (startTs === null) startTs = ts;
+    const p = clamp((ts - startTs) / DURATION, 0, 1);
+    render(p);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+
+  document.body.addEventListener('click', function () {
+    if (typeof window.__FIXED_P === 'number' || urlP !== null) return;
+    startTs = null;
+    requestAnimationFrame(tick);
+  });
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

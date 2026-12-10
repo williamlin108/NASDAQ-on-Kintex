@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipelined DSP48E2 Fill-Limit Threshold</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="decision.sv pipelined 2x DSP48E2 64-bit multiplier registering fill_limit = FILL_K * last off the critical path to feed entry and cancel comparators">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-COLUMN DSP48E2 PIPELINE ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 85..345 (85px T/B margins, exact center y = 215)
+         Col 0 (Inputs, x = 48..212, w = 164):
+           - Top: last_volume[31:0] (y = 85..195, h = 110, center y = 140)
+           - Bot: FILL_K[31:0]      (y = 235..345, h = 110, center y = 290)
+         Col 1 (2x DSP48E2 Slice, x = 252..424, w = 172, y = 125..305, h = 180, center y = 215)
+         Col 2 (fill_limit[63:0] Reg, x = 464..628, w = 164, y = 125..305, h = 180, center y = 215)
+         Col 3 (Fast Comparators, x = 668..832, w = 164):
+           - Top: Entry Gate  (y = 85..195, h = 110, center y = 140)
+           - Bot: Cancel Gate (y = 235..345, h = 110, center y = 290) -->
+
+    <!-- Wires Col 0 -> Col 1 -->
+    <path id="wInTop" d="M 212.8 140 L 232 140 L 232 185 L 250.25 185" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <path id="wInBot" d="M 212.8 290 L 232 290 L 232 245 L 250.25 245" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Wire Col 1 -> Col 2 -->
+    <line id="wMid" x1="424.9" y1="215" x2="462.25" y2="215" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Fork Wires Col 2 -> Col 3 -->
+    <path id="wOutTop" d="M 628.9 215 L 648 215 L 648 140 L 666.25 140" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <path id="wOutBot" d="M 628.9 215 L 648 215 L 648 290 L 666.25 290" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- COL 0 TOP: last_volume[31:0] -->
+    <rect id="inTopBox" x="48" y="85" width="164" height="110" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="130" y="114" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">last_volume</text>
+    <text x="130" y="135" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">32b Interval Sum</text>
+    <rect id="inTopPill" x="66" y="150" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="inTopVal" x="130" y="169" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">1,450 sh</text>
+
+    <!-- COL 0 BOT: FILL_K[31:0] -->
+    <rect id="inBotBox" x="48" y="235" width="164" height="110" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="130" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">FILL_K</text>
+    <text x="130" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">32b Parameter</text>
+    <rect id="inBotPill" x="66" y="300" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="inBotVal" x="130" y="319" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">K = 4</text>
+
+    <!-- COL 1: 2x DSP48E2 Hard Multiplier -->
+    <rect id="dspBox" x="252" y="125" width="172" height="180" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="338" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">2x DSP48E2</text>
+    <text id="dspSub" x="338" y="180" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Hard Silicon</text>
+    <rect id="dspPill" x="270" y="199" width="136" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="dspVal" x="338" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#3c4043">32b x 32b</text>
+    <text x="338" y="262" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">0 Fabric LUTs</text>
+    <text x="338" y="282" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Dedicated Cascade</text>
+
+    <!-- COL 2: Registered fill_limit[63:0] Pipeline Barrier -->
+    <rect id="regBox" x="464" y="125" width="164" height="180" rx="12" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.8" />
+    <text x="546" y="158" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">fill_limit[63:0]</text>
+    <text id="regSub" x="546" y="180" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1-Cycle FF Barrier</text>
+    <rect id="regPill" x="480" y="199" width="132" height="32" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+    <text id="regVal" x="546" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">5,800 sh</text>
+    <text x="546" y="262" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Off Critical Path</text>
+    <text x="546" y="282" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">+0.139 ns WNS</text>
+
+    <!-- COL 3 TOP: S_IDLE Entry Comparator -->
+    <rect id="cmpTopBox" x="668" y="85" width="164" height="110" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="750" y="114" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Entry Check</text>
+    <text x="750" y="135" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">bid_sh &lt; limit</text>
+    <rect id="cmpTopPill" x="686" y="150" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="cmpTopVal" x="750" y="169" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">600 &lt; 5,800</text>
+
+    <!-- COL 3 BOT: S_BUY_WORKING Cancel Comparator -->
+    <rect id="cmpBotBox" x="668" y="235" width="164" height="110" rx="10" fill="#f8f9fa" stroke="#94a3b8" stroke-width="1.6" />
+    <text x="750" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Queue Check</text>
+    <text x="750" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">before &gt; limit</text>
+    <rect id="cmpBotPill" x="686" y="300" width="128" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+    <text id="cmpBotVal" x="750" y="319" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#3c4043">Fast Carry8</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var inTopBox = document.getElementById('inTopBox');
+      var inTopPill = document.getElementById('inTopPill');
+      var inTopVal = document.getElementById('inTopVal');
+      var inBotBox = document.getElementById('inBotBox');
+      var inBotPill = document.getElementById('inBotPill');
+      var inBotVal = document.getElementById('inBotVal');
+
+      var wInTop = document.getElementById('wInTop');
+      var wInBot = document.getElementById('wInBot');
+      var dspBox = document.getElementById('dspBox');
+      var dspSub = document.getElementById('dspSub');
+      var dspPill = document.getElementById('dspPill');
+      var dspVal = document.getElementById('dspVal');
+
+      var wMid = document.getElementById('wMid');
+      var regBox = document.getElementById('regBox');
+      var regSub = document.getElementById('regSub');
+      var regPill = document.getElementById('regPill');
+      var regVal = document.getElementById('regVal');
+
+      var wOutTop = document.getElementById('wOutTop');
+      var wOutBot = document.getElementById('wOutBot');
+      var cmpTopBox = document.getElementById('cmpTopBox');
+      var cmpTopPill = document.getElementById('cmpTopPill');
+      var cmpTopVal = document.getElementById('cmpTopVal');
+      var cmpBotBox = document.getElementById('cmpBotBox');
+      var cmpBotPill = document.getElementById('cmpBotPill');
+      var cmpBotVal = document.getElementById('cmpBotVal');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // Stage 0 (>= 0.06): Inputs drive 2x DSP48E2
+        // Stage 1 (>= 0.34, visible in mid.png p=0.5): DSP48E2 computes 1,450 * 4 & registers fill_limit = 5,800
+        // Stage 2 (>= 0.68, visible in end.png p=1.0): Registered fill_limit drives single-cycle Entry & Queue comparators
+        var s0 = prog >= 0.06;
+        var s1 = prog >= 0.34;
+        var s2 = prog >= 0.68;
+
+        inTopBox.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        inTopPill.setAttribute('fill', s0 ? '#e8f0fe' : '#ffffff');
+        inTopPill.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        inTopVal.setAttribute('fill', s0 ? '#174ea6' : '#3c4043');
+
+        inBotBox.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        inBotPill.setAttribute('fill', s0 ? '#e8f0fe' : '#ffffff');
+        inBotPill.setAttribute('stroke', s0 ? '#1a73e8' : '#94a3b8');
+        inBotVal.setAttribute('fill', s0 ? '#174ea6' : '#3c4043');
+
+        wInTop.setAttribute('stroke', s0 ? '#1a73e8' : '#64748b');
+        wInTop.setAttribute('marker-end', s0 ? 'url(#arrBlue)' : 'url(#arrGray)');
+        wInBot.setAttribute('stroke', s0 ? '#1a73e8' : '#64748b');
+        wInBot.setAttribute('marker-end', s0 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        dspBox.setAttribute('fill', s1 ? '#fef7e0' : '#f8f9fa');
+        dspBox.setAttribute('stroke', s1 ? '#d97706' : '#94a3b8');
+        dspSub.setAttribute('fill', s1 ? '#92400e' : '#5f6368');
+        dspPill.setAttribute('fill', '#ffffff');
+        dspPill.setAttribute('stroke', s1 ? '#d97706' : '#94a3b8');
+        dspVal.setAttribute('fill', s1 ? '#92400e' : '#3c4043');
+
+        wMid.setAttribute('stroke', s1 ? '#1a73e8' : '#64748b');
+        wMid.setAttribute('marker-end', s1 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        regBox.setAttribute('fill', s1 ? '#e8f0fe' : '#f8f9fa');
+        regBox.setAttribute('stroke', s1 ? '#1a73e8' : '#94a3b8');
+        regSub.setAttribute('fill', s1 ? '#174ea6' : '#5f6368');
+        regPill.setAttribute('fill', '#ffffff');
+        regPill.setAttribute('stroke', s1 ? '#1a73e8' : '#94a3b8');
+        regVal.setAttribute('fill', s1 ? '#174ea6' : '#3c4043');
+
+        wOutTop.setAttribute('stroke', s2 ? '#1e8e3e' : '#64748b');
+        wOutTop.setAttribute('marker-end', s2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+        wOutBot.setAttribute('stroke', s2 ? '#1e8e3e' : '#64748b');
+        wOutBot.setAttribute('marker-end', s2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        cmpTopBox.setAttribute('fill', s2 ? '#e6f4ea' : '#f8f9fa');
+        cmpTopBox.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        cmpTopPill.setAttribute('fill', '#ffffff');
+        cmpTopPill.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        cmpTopVal.setAttribute('fill', s2 ? '#137333' : '#3c4043');
+
+        cmpBotBox.setAttribute('fill', s2 ? '#e6f4ea' : '#f8f9fa');
+        cmpBotBox.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        cmpBotPill.setAttribute('fill', '#ffffff');
+        cmpBotPill.setAttribute('stroke', s2 ? '#1e8e3e' : '#94a3b8');
+        cmpBotVal.setAttribute('fill', s2 ? '#137333' : '#3c4043');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dividerless Tick Indexing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Comparison between a 20-cycle hardware integer divider and a 1-cycle fixed-point multiply-shift price index datapath">
+    <defs>
+      <clipPath id="slowClip"><rect x="236" y="100" width="480" height="38" rx="6" /></clipPath>
+      <clipPath id="fastClip"><rect x="236" y="186" width="24"  height="38" rx="6" /></clipPath>
+      <marker id="dpGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+      <marker id="dpBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="dpGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== ROW 1: BASELINE 20-CYCLE HARDWARE DIVIDER (y=100..138, 100px top margin!) ==================== -->
+    <text x="216" y="125" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="600" fill="#5f6368">Integer ÷ 100</text>
+    <rect x="236" y="100" width="480" height="38" rx="6" fill="#f8f9fa" stroke="#e2e8f0" />
+    <rect id="slowBar" x="236" y="100" width="0" height="38" fill="#cbd5e1" clip-path="url(#slowClip)" />
+    <!-- Exact 16px gap right of x=716! -->
+    <text x="732" y="125" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">20 cyc</text>
+
+    <!-- ==================== ROW 2: 1-CYCLE MULTIPLY-SHIFT (y=186..224, exact 1:20 scale = 24px!) ==================== -->
+    <text x="216" y="211" text-anchor="end" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="700" fill="#202124">Multiply-Shift</text>
+    <rect x="236" y="186" width="24" height="38" rx="6" fill="#f1f3f4" stroke="#dadce0" />
+    <rect id="fastBar" x="236" y="186" width="0" height="38" fill="#1e8e3e" clip-path="url(#fastClip)" />
+    <!-- Exact 16px gap right of x=260! -->
+    <text id="fastLbl" x="276" y="211" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="700" fill="#1e8e3e">1 cyc · 6.4 ns</text>
+
+    <!-- ==================== ROW 3: 3-STAGE COMBINATIONAL DATAPATH (y=282..330, 100px bottom margin, centered on x=440!) ==================== -->
+    <rect id="sBox0" x="128" y="282" width="172" height="48" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="214" y="311" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#202124">p − OPEN</text>
+
+    <line id="arr01" x1="308" y1="306" x2="346" y2="306" stroke="#94a3b8" stroke-width="2" marker-end="url(#dpGray)" />
+
+    <rect id="sBox1" x="354" y="282" width="172" height="48" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="440" y="311" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#202124">× 5243</text>
+
+    <line id="arr12" x1="534" y1="306" x2="572" y2="306" stroke="#94a3b8" stroke-width="2" marker-end="url(#dpGray)" />
+
+    <rect id="sBox2" x="580" y="282" width="172" height="48" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.6" />
+    <text x="666" y="311" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600" fill="#202124">&gt;&gt; 19 → idx</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var fastBar = document.getElementById('fastBar');
+      var slowBar = document.getElementById('slowBar');
+      var fastLbl = document.getElementById('fastLbl');
+      var sBox0 = document.getElementById('sBox0');
+      var sBox1 = document.getElementById('sBox1');
+      var sBox2 = document.getElementById('sBox2');
+      var arr01 = document.getElementById('arr01');
+      var arr12 = document.getElementById('arr12');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+      function render(prog) {
+        // 1-cycle multiply-shift finishes at prog = 0.05 (exact 1/20th of the 20-cycle divider!)
+        var pFast = clamp01(prog / 0.05);
+        fastBar.setAttribute('width', (pFast * 24).toFixed(1));
+        fastLbl.setAttribute('opacity', prog >= 0.05 ? '1' : '0.35');
+
+        slowBar.setAttribute('width', (prog * 480).toFixed(1));
+
+        var b0 = prog >= 0.015;
+        var b1 = prog >= 0.032;
+        var b2 = prog >= 0.050;
+
+        sBox0.setAttribute('stroke', b0 ? '#1a73e8' : '#dadce0');
+        sBox0.setAttribute('fill',   b0 ? '#e8f0fe' : '#f8f9fa');
+
+        arr01.setAttribute('stroke', b1 ? '#1a73e8' : '#94a3b8');
+        arr01.setAttribute('marker-end', b1 ? 'url(#dpBlue)' : 'url(#dpGray)');
+
+        sBox1.setAttribute('stroke', b1 ? '#1a73e8' : '#dadce0');
+        sBox1.setAttribute('fill',   b1 ? '#e8f0fe' : '#f8f9fa');
+
+        arr12.setAttribute('stroke', b2 ? '#1e8e3e' : '#94a3b8');
+        arr12.setAttribute('marker-end', b2 ? 'url(#dpGreen)' : 'url(#dpGray)');
+
+        sBox2.setAttribute('stroke', b2 ? '#1e8e3e' : '#dadce0');
+        sBox2.setAttribute('fill',   b2 ? '#e6f4ea' : '#f8f9fa');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3400);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
