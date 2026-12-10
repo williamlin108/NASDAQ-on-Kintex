@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-ARP Host Learning &amp; Reset Survival</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="ARP-free SFP 2 host address learning on HELLO preserved across user RESET via separate rst_link and user_rst domains">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== 100% SYMMETRIC 3-COLUMN FORK-JOIN AROUND (440, 215) ==================== -->
+
+    <!-- COLUMN 1 (LEFT): DPDK Host (x = 64..248, w = 184, y = 138..292, h = 154, center y = 215!) -->
+    <rect id="hostBox" x="64" y="138" width="184" height="154" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="156" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">DPDK Host</text>
+    <text x="156" y="187" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="500" fill="#5f6368">192.168.10.1</text>
+
+    <rect id="helloPill" x="84" y="200" width="144" height="30" rx="6" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4" />
+    <text id="helloTxt"  x="156" y="219" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">HELLO :4003</text>
+
+    <rect id="rstPill" x="84" y="242" width="144" height="30" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="rstTxt"  x="156" y="261" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#80868b">RESET :4003</text>
+
+    <!-- Symmetric orthogonal fork wires (80px channel x = 248..328) -->
+    <path id="wHello" d="M 248 215 H 288 V 155 H 323" fill="none" stroke="#1a73e8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)" />
+    <path id="wReset" d="M 248 257 H 288 V 275 H 323" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+
+    <!-- COLUMN 2 (CENTER): Split Reset Domains (x = 328..552, w = 224, centered on x = 440, y = 104..326!) -->
+    <!-- Top Box: Host Latch in rst_link domain (y = 104..206, h = 102, center y = 155) -->
+    <rect id="latchBox" x="328" y="104" width="224" height="102" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="440" y="133" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Host Latch · 0 ARP</text>
+    <text id="latchDom" x="440" y="154" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#1a73e8">rst_link Only</text>
+    <rect id="latchPill" x="354" y="165" width="172" height="28" rx="5" fill="#ffffff" stroke="#1a73e8" stroke-width="1.3" />
+    <text id="latchVal"  x="440" y="183" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">MAC + 192.168.10.1</text>
+
+    <!-- Bottom Box: Tracker Core in user_rst domain (y = 224..326, h = 102, center y = 275) -->
+    <rect id="coreBox" x="328" y="224" width="224" height="102" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="440" y="253" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Tracker Book</text>
+    <text id="coreDom" x="440" y="274" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">user_rst Domain</text>
+    <rect id="corePill" x="354" y="285" width="172" height="28" rx="5" fill="#ffffff" stroke="#dadce0" stroke-width="1.3" />
+    <text id="coreVal"  x="440" y="303" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#80868b">Idle</text>
+
+    <!-- Symmetric orthogonal join wires (80px channel x = 552..632) -->
+    <path id="wGate" d="M 552 155 H 592 V 196 H 627" fill="none" stroke="#1a73e8" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)" />
+    <path id="wReq"  d="M 552 275 H 592 V 234 H 627" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)" />
+
+    <!-- Active signal puck moving along active wire -->
+    <circle id="sigPuck" cx="288" cy="275" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.8" opacity="0" />
+
+    <!-- COLUMN 3 (RIGHT): sfp2_tx Output Gate (x = 632..816, w = 184, y = 154..276, exact mirror of Column 1!) -->
+    <rect id="txBox" x="632" y="154" width="184" height="122" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="724" y="188" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="700" fill="#202124">sfp2_tx</text>
+    <text id="txSub" x="724" y="210" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#1a73e8">host_valid = 1</text>
+    <rect id="txPill" x="650" y="224" width="148" height="32" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="txVal"  x="724" y="244" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">Armed</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var helloPill = document.getElementById('helloPill');
+      var helloTxt = document.getElementById('helloTxt');
+      var rstPill = document.getElementById('rstPill');
+      var rstTxt = document.getElementById('rstTxt');
+      var wHello = document.getElementById('wHello');
+      var wReset = document.getElementById('wReset');
+
+      var coreBox = document.getElementById('coreBox');
+      var coreDom = document.getElementById('coreDom');
+      var corePill = document.getElementById('corePill');
+      var coreVal = document.getElementById('coreVal');
+
+      var wReq = document.getElementById('wReq');
+      var sigPuck = document.getElementById('sigPuck');
+      var txBox = document.getElementById('txBox');
+      var txSub = document.getElementById('txSub');
+      var txPill = document.getElementById('txPill');
+      var txVal = document.getElementById('txVal');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function followOrtho(pts, t) {
+        var segs = [], total = 0;
+        for (var i = 0; i < pts.length - 1; i++) {
+          var dx = pts[i + 1][0] - pts[i][0];
+          var dy = pts[i + 1][1] - pts[i][1];
+          var len = Math.sqrt(dx * dx + dy * dy);
+          segs.push(len);
+          total += len;
+        }
+        var d = Math.max(0, Math.min(1, t)) * total;
+        for (var j = 0; j < segs.length; j++) {
+          if (d <= segs[j] || j === segs.length - 1) {
+            var f = segs[j] > 0 ? d / segs[j] : 0;
+            return [
+              pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f,
+              pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f
+            ];
+          }
+          d -= segs[j];
+        }
+        return pts[pts.length - 1];
+      }
+
+      function render(prog) {
+        if (prog < 0.34) {
+          helloPill.setAttribute('fill', '#e8f0fe'); helloPill.setAttribute('stroke', '#1a73e8'); helloTxt.setAttribute('fill', '#174ea6');
+          rstPill.setAttribute('fill', '#ffffff');   rstPill.setAttribute('stroke', '#dadce0');   rstTxt.setAttribute('fill', '#80868b');
+          wHello.setAttribute('stroke', '#1a73e8');  wHello.setAttribute('marker-end', 'url(#arrBlue)');
+          wReset.setAttribute('stroke', '#cbd5e1');  wReset.setAttribute('marker-end', 'url(#arrGray)');
+
+          coreBox.setAttribute('fill', '#f8f9fa');   coreBox.setAttribute('stroke', '#dadce0');
+          coreDom.setAttribute('fill', '#5f6368');
+          corePill.setAttribute('stroke', '#dadce0');
+          coreVal.textContent = 'Idle'; coreVal.setAttribute('fill', '#80868b');
+
+          wReq.setAttribute('stroke', '#cbd5e1');    wReq.setAttribute('marker-end', 'url(#arrGray)');
+
+          txBox.setAttribute('fill', '#e8f0fe');     txBox.setAttribute('stroke', '#1a73e8');
+          txSub.textContent = 'host_valid = 1';      txSub.setAttribute('fill', '#1a73e8');
+          txPill.setAttribute('stroke', '#1a73e8');
+          txVal.textContent = 'Host Learned';        txVal.setAttribute('fill', '#174ea6');
+
+          if (prog >= 0.04 && prog <= 0.26) {
+            var xy0 = followOrtho([[248, 215], [288, 215], [288, 155], [312, 155]], (prog - 0.04) / 0.22);
+            sigPuck.setAttribute('cx', xy0[0].toFixed(1));
+            sigPuck.setAttribute('cy', xy0[1].toFixed(1));
+            sigPuck.setAttribute('fill', '#1a73e8');
+            sigPuck.setAttribute('opacity', '1');
+          } else {
+            sigPuck.setAttribute('opacity', '0');
+          }
+        } else if (prog < 0.68) {
+          // RESET wipes Tracker Book while Host Latch keeps MAC + 192.168.10.1 invariant!
+          helloPill.setAttribute('fill', '#ffffff'); helloPill.setAttribute('stroke', '#dadce0'); helloTxt.setAttribute('fill', '#80868b');
+          rstPill.setAttribute('fill', '#fef7e0');   rstPill.setAttribute('stroke', '#f59e0b');   rstTxt.setAttribute('fill', '#b45309');
+          wHello.setAttribute('stroke', '#cbd5e1');  wHello.setAttribute('marker-end', 'url(#arrGray)');
+          wReset.setAttribute('stroke', '#f59e0b');  wReset.setAttribute('marker-end', 'url(#arrAmber)');
+
+          coreBox.setAttribute('fill', '#fef7e0');   coreBox.setAttribute('stroke', '#f59e0b');
+          coreDom.setAttribute('fill', '#b45309');
+          corePill.setAttribute('stroke', '#f59e0b');
+          coreVal.textContent = 'Clearing 16K';      coreVal.setAttribute('fill', '#b45309');
+
+          wReq.setAttribute('stroke', '#cbd5e1');    wReq.setAttribute('marker-end', 'url(#arrGray)');
+
+          txBox.setAttribute('fill', '#f8f9fa');     txBox.setAttribute('stroke', '#1a73e8');
+          txSub.textContent = 'host_valid = 1';      txSub.setAttribute('fill', '#1a73e8');
+          txPill.setAttribute('stroke', '#1a73e8');
+          txVal.textContent = 'Stays Armed';         txVal.setAttribute('fill', '#174ea6');
+
+          if (prog >= 0.36 && prog <= 0.56) {
+            var xy1 = followOrtho([[248, 257], [288, 257], [288, 275], [312, 275]], (prog - 0.36) / 0.20);
+            sigPuck.setAttribute('cx', xy1[0].toFixed(1));
+            sigPuck.setAttribute('cy', xy1[1].toFixed(1));
+            sigPuck.setAttribute('fill', '#f59e0b');
+            sigPuck.setAttribute('opacity', '1');
+          } else {
+            sigPuck.setAttribute('opacity', '0');
+          }
+        } else {
+          helloPill.setAttribute('fill', '#ffffff'); helloPill.setAttribute('stroke', '#dadce0'); helloTxt.setAttribute('fill', '#80868b');
+          rstPill.setAttribute('fill', '#ffffff');   rstPill.setAttribute('stroke', '#dadce0');   rstTxt.setAttribute('fill', '#80868b');
+          wHello.setAttribute('stroke', '#cbd5e1');  wHello.setAttribute('marker-end', 'url(#arrGray)');
+          wReset.setAttribute('stroke', '#cbd5e1');  wReset.setAttribute('marker-end', 'url(#arrGray)');
+
+          coreBox.setAttribute('fill', '#e6f4ea');   coreBox.setAttribute('stroke', '#1e8e3e');
+          coreDom.setAttribute('fill', '#137333');
+          corePill.setAttribute('stroke', '#1e8e3e');
+          coreVal.textContent = 'Trading Ready';     coreVal.setAttribute('fill', '#137333');
+
+          wReq.setAttribute('stroke', '#1e8e3e');    wReq.setAttribute('marker-end', 'url(#arrGreen)');
+
+          txBox.setAttribute('fill', '#e6f4ea');     txBox.setAttribute('stroke', '#1e8e3e');
+          txSub.textContent = 'OUCH :4001';          txSub.setAttribute('fill', '#137333');
+          txPill.setAttribute('stroke', '#1e8e3e');
+          txVal.textContent = 'Sent · 0 ARP';        txVal.setAttribute('fill', '#137333');
+          // Avoid IBM Plex Mono lopsided middle-dot:
+          txVal.textContent = 'Sent (0 ARP)';
+
+          if (prog >= 0.70 && prog <= 0.88) {
+            var xy2 = followOrtho([[552, 275], [592, 275], [592, 234], [614, 234]], (prog - 0.70) / 0.18);
+            sigPuck.setAttribute('cx', xy2[0].toFixed(1));
+            sigPuck.setAttribute('cy', xy2[1].toFixed(1));
+            sigPuck.setAttribute('fill', '#1e8e3e');
+            sigPuck.setAttribute('opacity', '1');
+          } else {
+            sigPuck.setAttribute('opacity', '0');
+          }
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
