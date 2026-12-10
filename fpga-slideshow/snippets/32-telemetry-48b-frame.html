@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>48-Byte Hardware Telemetry Frame Packing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Five internal FPGA hardware state registers latching in parallel into contiguous slices (16+12+8+8+4 = 48 bytes) of a UDP 4002 telemetry frame">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="5.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="5.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="5.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== 5 CONTIGUOUS HARDWARE SLICES -> 48-BYTE PACKED DATAGRAM (44px outer, 76px T/B margins!) ==================== -->
+    <!-- Exact 1:1 vertical alignment:
+         Top sources & packed segments share x = [56, 213, 370, 527, 684], width = 140 (centers: [126, 283, 440, 597, 754]).
+         pktOuter wraps them at x = 44..836 (width = 792), y = 198..284 (height = 86) -> exact 12px padding on ALL 4 SIDES!
+         True protocol.md wire slices: 16 B [0..15] + 12 B [16..27] + 8 B [28..35] + 8 B [36..43] + 4 B [44..47] = 48 B! -->
+
+    <!-- TOP ROW: 5 Live RTL State Sources (y = 76..148, h = 72) -->
+    <g id="srcRow">
+      <rect id="sr0" x="56"  y="76" width="140" height="72" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="126" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Header + FSM</text>
+      <text id="ss0" x="126" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Seq · TS · State</text>
+
+      <rect id="sr1" x="213" y="76" width="140" height="72" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="283" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Level Book</text>
+      <text id="ss1" x="283" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Bid · Ask · Sprd</text>
+
+      <rect id="sr2" x="370" y="76" width="140" height="72" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="440" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Queue Pos</text>
+      <text id="ss2" x="440" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Ahead · Behind</text>
+
+      <rect id="sr3" x="527" y="76" width="140" height="72" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="597" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Position</text>
+      <text id="ss3" x="597" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Shares · Volume</text>
+
+      <rect id="sr4" x="684" y="76" width="140" height="72" rx="8" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.6" />
+      <text x="754" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Link Health</text>
+      <text id="ss4" x="754" y="128" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Drops · Bad Rx</text>
+    </g>
+
+    <!-- 5 Parallel Vertical Capture Stems (y = 152 -> 191.6, 4px clear on both ends!) -->
+    <g stroke-width="2">
+      <line id="st0" x1="126" y1="152" x2="126" y2="191.6" stroke="#94a3b8" marker-end="url(#arrGray)" />
+      <line id="st1" x1="283" y1="152" x2="283" y2="191.6" stroke="#94a3b8" marker-end="url(#arrGray)" />
+      <line id="st2" x1="440" y1="152" x2="440" y2="191.6" stroke="#94a3b8" marker-end="url(#arrGray)" />
+      <line id="st3" x1="597" y1="152" x2="597" y2="191.6" stroke="#94a3b8" marker-end="url(#arrGray)" />
+      <line id="st4" x1="754" y1="152" x2="754" y2="191.6" stroke="#94a3b8" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- MIDDLE: Packed 48-Byte Binary Telemetry Frame (x = 44..836, y = 198..284, exact 12px 4-sided padding!) -->
+    <rect id="pktOuter" x="44" y="198" width="792" height="86" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+
+    <g id="pktSegs" font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <rect id="ps0" x="56"  y="210" width="140" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="pt0" x="126" y="236" font-size="11.5" font-weight="600" fill="#3c4043">'T' v1 + State</text>
+      <text id="pb0" x="126" y="256" font-size="11"   font-weight="500" fill="#5f6368">16 B · [0..15]</text>
+
+      <rect id="ps1" x="213" y="210" width="140" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="pt1" x="283" y="236" font-size="11.5" font-weight="600" fill="#3c4043">BBO + Spread</text>
+      <text id="pb1" x="283" y="256" font-size="11"   font-weight="500" fill="#5f6368">12 B · [16..27]</text>
+
+      <rect id="ps2" x="370" y="210" width="140" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="pt2" x="440" y="236" font-size="11.5" font-weight="600" fill="#3c4043">Queue Shares</text>
+      <text id="pb2" x="440" y="256" font-size="11"   font-weight="500" fill="#5f6368">8 B · [28..35]</text>
+
+      <rect id="ps3" x="527" y="210" width="140" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="pt3" x="597" y="236" font-size="11.5" font-weight="600" fill="#3c4043">Pos + Volume</text>
+      <text id="pb3" x="597" y="256" font-size="11"   font-weight="500" fill="#5f6368">8 B · [36..43]</text>
+
+      <rect id="ps4" x="684" y="210" width="140" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="pt4" x="754" y="236" font-size="11.5" font-weight="600" fill="#3c4043">Drops + Bad</text>
+      <text id="pb4" x="754" y="256" font-size="11"   font-weight="500" fill="#5f6368">4 B · [44..47]</text>
+    </g>
+
+    <!-- BOTTOM OUTPUT PILL (Centered at x = 440, y = 320..354, exact 76px bottom margin!) -->
+    <line id="outStem" x1="440" y1="288" x2="440" y2="313.6" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrGray)" />
+    <rect id="outPill" x="320" y="320" width="240" height="34" rx="7" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.5" />
+    <text id="outTxt"  x="440" y="342" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#5f6368">UDP :4002 · 48 B</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var pktOuter = document.getElementById('pktOuter');
+      var outStem = document.getElementById('outStem');
+      var outPill = document.getElementById('outPill');
+      var outTxt = document.getElementById('outTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var packCursor = (Math.min(1, prog / 0.80)) * 5.0;
+        var sent = prog >= 0.82;
+
+        pktOuter.setAttribute('stroke', sent ? '#1e8e3e' : (prog >= 0.12 ? '#1a73e8' : '#cbd5e1'));
+
+        for (var i = 0; i < 5; i++) {
+          var sr = document.getElementById('sr' + i);
+          var ss = document.getElementById('ss' + i);
+          var st = document.getElementById('st' + i);
+          var ps = document.getElementById('ps' + i);
+          var pt = document.getElementById('pt' + i);
+          var pb = document.getElementById('pb' + i);
+
+          var latched = prog >= 0.10;
+          var packed  = packCursor >= i + 0.25;
+
+          if (sent) {
+            sr.setAttribute('fill', '#e6f4ea'); sr.setAttribute('stroke', '#1e8e3e');
+            ss.setAttribute('fill', '#137333');
+            st.setAttribute('stroke', '#1e8e3e'); st.setAttribute('marker-end', 'url(#arrGreen)');
+            ps.setAttribute('fill', '#e6f4ea'); ps.setAttribute('stroke', '#1e8e3e');
+            pt.setAttribute('fill', '#137333'); pb.setAttribute('fill', '#1e8e3e');
+          } else if (packed) {
+            sr.setAttribute('fill', '#e8f0fe'); sr.setAttribute('stroke', '#1a73e8');
+            ss.setAttribute('fill', '#174ea6');
+            st.setAttribute('stroke', '#1a73e8'); st.setAttribute('marker-end', 'url(#arrBlue)');
+            ps.setAttribute('fill', '#e8f0fe'); ps.setAttribute('stroke', '#1a73e8');
+            pt.setAttribute('fill', '#174ea6'); pb.setAttribute('fill', '#1a73e8');
+          } else if (latched) {
+            sr.setAttribute('fill', '#e8f0fe'); sr.setAttribute('stroke', '#1a73e8');
+            ss.setAttribute('fill', '#174ea6');
+            st.setAttribute('stroke', '#94a3b8'); st.setAttribute('marker-end', 'url(#arrGray)');
+            ps.setAttribute('fill', '#ffffff'); ps.setAttribute('stroke', '#cbd5e1');
+            pt.setAttribute('fill', '#3c4043'); pb.setAttribute('fill', '#5f6368');
+          } else {
+            sr.setAttribute('fill', '#f8f9fa'); sr.setAttribute('stroke', '#cbd5e1');
+            ss.setAttribute('fill', '#5f6368');
+            st.setAttribute('stroke', '#94a3b8'); st.setAttribute('marker-end', 'url(#arrGray)');
+            ps.setAttribute('fill', '#ffffff'); ps.setAttribute('stroke', '#cbd5e1');
+            pt.setAttribute('fill', '#3c4043'); pb.setAttribute('fill', '#5f6368');
+          }
+        }
+
+        if (sent) {
+          outStem.setAttribute('stroke', '#1e8e3e');
+          outStem.setAttribute('marker-end', 'url(#arrGreen)');
+          outPill.setAttribute('fill', '#e6f4ea');
+          outPill.setAttribute('stroke', '#1e8e3e');
+          outTxt.textContent = 'UDP :4002 · 48 B Sent';
+          outTxt.setAttribute('fill', '#137333');
+        } else {
+          outStem.setAttribute('stroke', '#94a3b8');
+          outStem.setAttribute('marker-end', 'url(#arrGray)');
+          outPill.setAttribute('fill', '#f8f9fa');
+          outPill.setAttribute('stroke', '#cbd5e1');
+          outTxt.textContent = 'UDP :4002 · 48 B';
+          outTxt.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
