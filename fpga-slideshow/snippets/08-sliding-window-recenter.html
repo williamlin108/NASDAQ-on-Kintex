@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>32-Tick Sliding Window Auto-Recenter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Animated 32-tick register window aligned to a 15px tick grid detecting price drift into the 4-tick edge guard and shifting in 1 cycle to recenter">
+    <defs>
+      <clipPath id="winClip">
+        <rect x="0" y="0" width="480" height="204" rx="10" />
+      </clipPath>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== FULL BRAM PRICE AXIS (x=64..816, 48 slots k=0..47 spanning x=80..800 at exact 15px pitch) ==================== -->
+    <line x1="64" y1="296" x2="816" y2="296" stroke="#cbd5e1" stroke-width="1.8" />
+
+    <!-- 48 BRAM tick slots (x = 83 + 15*k, w=9, y=286, h=9) -->
+    <g id="bgTicks" fill="#e8eaed"></g>
+
+    <!-- ==================== SLIDING 32-TICK WINDOW BACKGROUND & GUARDS (winX: 125 -> 275, exact slot boundaries!) ==================== -->
+    <g id="winBgGroup" transform="translate(125, 92)">
+      <g clip-path="url(#winClip)">
+        <rect x="0"   y="0" width="480" height="204" fill="#f8f9fa" fill-opacity="0.78" />
+        <rect x="0"   y="0" width="60"  height="204" fill="#fef7e0" id="guardL" />
+        <rect x="420" y="0" width="60"  height="204" fill="#fef7e0" id="guardR" />
+      </g>
+      <!-- Guard boundary lines fall strictly BETWEEN tick slots (x=60 -> global 185/335; x=420 -> global 545/695) -->
+      <line x1="60"  y1="6" x2="60"  y2="198" stroke="#f9ab00" stroke-width="1.3" stroke-dasharray="4 4" />
+      <line x1="420" y1="6" x2="420" y2="198" stroke="#f9ab00" stroke-width="1.3" stroke-dasharray="4 4" />
+
+      <text id="winTitle" x="240" y="-16" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="700" fill="#1a73e8">32-Tick Window</text>
+      <text x="30"  y="24" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#b45309">4t</text>
+      <text x="450" y="24" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#b45309">4t</text>
+    </g>
+
+    <!-- ==================== SOLID OPAQUE BID & ASK DEPTH BARS ==================== -->
+    <g id="bookBars"></g>
+
+    <!-- Foreground Window Border Overlay (unbroken along bottom y=296!) -->
+    <g id="winStrokeGroup" transform="translate(125, 92)">
+      <rect id="winRect" x="0" y="0" width="480" height="204" rx="10" fill="none" stroke="#1a73e8" stroke-width="2" />
+    </g>
+
+    <!-- Labels for Bid & Ask clusters -->
+    <text id="bidLbl" x="350" y="330" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#1e8e3e">Bid</text>
+    <text id="askLbl" x="380" y="330" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#d93025">Ask</text>
+
+    <!-- Bottom Minimal Status Axis -->
+    <text x="64"  y="374" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#5f6368">BRAM · 1,024 ticks</text>
+    <text x="816" y="374" text-anchor="end"   font-family="'IBM Plex Mono', monospace" font-size="14.5" font-weight="600" fill="#5f6368" id="shiftLbl">1-cycle shift</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var bgTicks = document.getElementById('bgTicks');
+      for (var i = 0; i < 48; i++) {
+        var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', (83 + i * 15).toString());
+        r.setAttribute('y', '286');
+        r.setAttribute('width', '9');
+        r.setAttribute('height', '9');
+        r.setAttribute('rx', '2');
+        bgTicks.appendChild(r);
+      }
+
+      // Solid opaque Material shades (zero muddy bgTick bleed!) centered on exact 15px slot centers
+      var bookBars = document.getElementById('bookBars');
+      var BIDS = [
+        { dx: -67.5, h: 48,  c: '#81c995' },
+        { dx: -52.5, h: 76,  c: '#5bb974' },
+        { dx: -37.5, h: 108, c: '#34a853' },
+        { dx: -22.5, h: 142, c: '#1e8e3e' }
+      ];
+      var ASKS = [
+        { dx: 22.5, h: 148, c: '#d93025' },
+        { dx: 37.5, h: 112, c: '#e44d42' },
+        { dx: 52.5, h: 82,  c: '#ee675c' },
+        { dx: 67.5, h: 52,  c: '#f28b82' }
+      ];
+
+      var bidEls = BIDS.map(function (b) {
+        var el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        el.setAttribute('width', '10');
+        el.setAttribute('height', b.h.toString());
+        el.setAttribute('y', (295 - b.h).toString());
+        el.setAttribute('rx', '3');
+        el.setAttribute('fill', b.c);
+        bookBars.appendChild(el);
+        return el;
+      });
+      var askEls = ASKS.map(function (a) {
+        var el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        el.setAttribute('width', '10');
+        el.setAttribute('height', a.h.toString());
+        el.setAttribute('y', (295 - a.h).toString());
+        el.setAttribute('rx', '3');
+        el.setAttribute('fill', a.c);
+        bookBars.appendChild(el);
+        return el;
+      });
+
+      var winBgGroup = document.getElementById('winBgGroup');
+      var winStrokeGroup = document.getElementById('winStrokeGroup');
+      var winRect = document.getElementById('winRect');
+      var winTitle = document.getElementById('winTitle');
+      var guardR = document.getElementById('guardR');
+      var bidLbl = document.getElementById('bidLbl');
+      var askLbl = document.getElementById('askLbl');
+      var shiftLbl = document.getElementById('shiftLbl');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+      function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+      function render(prog) {
+        // Phase 1 (0..0.46): Spread midpoint drifts +150px (+10 exact slots) from 365 to 515
+        var pDrift = easeInOut(clamp01(prog / 0.46));
+        var midX = 365 + pDrift * 150;
+
+        // Phase 2 (0.56..0.72): Crisp 1-cycle window snap (+150px) from winX=125 to winX=275!
+        var pShift = easeInOut(clamp01((prog - 0.56) / 0.16));
+        var winX = 125 + pShift * 150;
+
+        var tr = 'translate(' + winX.toFixed(1) + ', 92)';
+        winBgGroup.setAttribute('transform', tr);
+        winStrokeGroup.setAttribute('transform', tr);
+
+        for (var i = 0; i < BIDS.length; i++) {
+          bidEls[i].setAttribute('x', (midX + BIDS[i].dx - 5).toFixed(1));
+        }
+        for (var j = 0; j < ASKS.length; j++) {
+          askEls[j].setAttribute('x', (midX + ASKS[j].dx - 5).toFixed(1));
+        }
+
+        bidLbl.setAttribute('x', (midX - 15).toFixed(1));
+        askLbl.setAttribute('x', (midX + 15).toFixed(1));
+
+        var inGuard = prog >= 0.42 && prog < 0.66;
+        var done = prog >= 0.74;
+
+        if (done) {
+          winRect.setAttribute('stroke', '#1e8e3e');
+          winTitle.setAttribute('fill', '#1e8e3e');
+          guardR.setAttribute('fill', '#fef7e0');
+          shiftLbl.setAttribute('fill', '#1e8e3e');
+        } else if (inGuard) {
+          winRect.setAttribute('stroke', '#d97706');
+          winTitle.setAttribute('fill', '#d97706');
+          guardR.setAttribute('fill', '#fde68a');
+          shiftLbl.setAttribute('fill', '#d97706');
+        } else {
+          winRect.setAttribute('stroke', '#1a73e8');
+          winTitle.setAttribute('fill', '#1a73e8');
+          guardR.setAttribute('fill', '#fef7e0');
+          shiftLbl.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3600);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
