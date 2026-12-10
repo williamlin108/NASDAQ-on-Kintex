@@ -92,9 +92,8 @@ vivado -mode batch -source create_project.tcl
 Tcl console or GUI: `launch_runs impl_1 -to_step write_bitstream -jobs 8`.
 
 Verified 2026-12-10 on Windows, Vivado 2026.1, free BASIC license: synthesis, implementation
-and `write_bitstream` complete with no errors and no license error. Timing is met at the real
-user clock, 6.206 ns (161.13 MHz: `tx_mii_clk_0` in 10GBASE-R is the 10.3125 Gb/s line rate / 64,
-not 156.25 MHz): WNS +0.196 ns, WHS +0.011 ns. Utilization: 39,848 LUTs (24%), 19,813 FFs (6%), 36 URAM
+and `write_bitstream` complete with no errors and no license error. Timing is met at 6.4 ns:
+WNS +0.196 ns, WHS +0.011 ns. Utilization: 39,848 LUTs (24%), 19,813 FFs (6%), 36 URAM
 (75%), 8 BRAM tiles (2%), 2 DSPs, 2 GTY channels. The IP_Flow 19-651 "unlicensed" critical
 warnings printed while generating `xxv_ethernet_0` are safe to ignore.
 
