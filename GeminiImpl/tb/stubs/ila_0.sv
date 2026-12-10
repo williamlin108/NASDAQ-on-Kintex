@@ -9,18 +9,11 @@
 /* verilator lint_off UNUSEDSIGNAL */
 module ila_0 (
   input logic        clk,
-  input logic [0:0]  probe0,    // best bid valid
-  input logic [31:0] probe1,    // best bid price
-  input logic [0:0]  probe2,    // best ask valid
-  input logic [31:0] probe3,    // best ask price
-  input logic [31:0] probe4,    // shares_before
-  input logic [31:0] probe5,    // shares_after
-  input logic [2:0]  probe6,    // decision state
-  input logic [31:0] probe7,    // position
-  input logic [31:0] probe8,    // last interval volume
-  input logic [32:0] probe9,    // volume derivative
-  input logic [0:0]  probe10,   // req_valid
-  input logic [0:0]  probe11    // fault
+  input logic [65:0] probe0,    // {bid valid, bid price, ask valid, ask price}
+  input logic [63:0] probe1,    // {shares_before, shares_after}
+  input logic [34:0] probe2,    // {decision state, position}
+  input logic [64:0] probe3,    // {last interval volume, volume derivative}
+  input logic [1:0]  probe4     // {req_valid, fault}
 );
 endmodule
 /* verilator lint_on UNUSEDSIGNAL */

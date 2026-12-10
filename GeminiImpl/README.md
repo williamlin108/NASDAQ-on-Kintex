@@ -44,7 +44,7 @@ flowchart LR
 | decision | [decision.sv](rtl/decision.sv) | 6-state FSM, trading window (Q 'O' / H / Q 'H' / `CLOSE_GUARD_TS`), fault cancel |
 | logger | [spread_logger.sv](rtl/spread_logger.sv) | One record per change in spread or queue position |
 | core wiring | [tracker_core.sv](rtl/tracker_core.sv) | Connects the above; one latched fault (front end > hashmap > level > queue) |
-| board top | [main.sv](rtl/main.sv) | xxv_ethernet_0 + core + VIO (reset, trade enable) + ILA; LEDs blink on fault |
+| board top | [main.sv](rtl/main.sv) | xxv_ethernet_0 + core + VIO (reset, trade enable) + ILA (5 packed probes, the free-license limit); LEDs blink on fault |
 | tb_replay | [tb_replay.sv](tb/tb_replay.sv) | Streams an ITCH file (2-byte length framing) into the parser and injects messages |
 | tb_ouch_model | [tb_ouch_model.sv](tb/tb_ouch_model.sv) | Simulated exchange for our orders (Accepted / Executed / Canceled) |
 
@@ -80,7 +80,7 @@ stubs), then builds and runs every `tb/tb_*.sv`. Any warning or failed check mak
 Extra real-data runs (from `GeminiImpl/`, using a `tb_tracker_system` build):
 `+open_ts=34200000000000 +expect_fault` opens the window at 09:30.
 
-## Building in Vivado (untested)
+## Building in Vivado
 
 ```sh
 cd GeminiImpl/fpga
@@ -88,7 +88,17 @@ vivado -mode batch -source create_project.tcl
 ```
 
 `create_project.tcl` generates the Ethernet IP (`create_eth_ip.tcl`) and the VIO/ILA
-(`create_debug_ip.tcl`), adds `rtl/*.sv` and the XDC, and sets `main` as top.
+(`create_debug_ip.tcl`), adds `rtl/*.sv` and the XDC, and sets `main` as top. Then, in the
+Tcl console or GUI: `launch_runs impl_1 -to_step write_bitstream -jobs 8`.
+
+Verified 2026-12-10 on Windows, Vivado 2026.1, free BASIC license: synthesis, implementation
+and `write_bitstream` complete with no errors and no license error. Timing is met at 6.4 ns:
+WNS +0.196 ns, WHS +0.011 ns. Utilization: 39,848 LUTs (24%), 19,813 FFs (6%), 36 URAM
+(75%), 8 BRAM tiles (2%), 2 DSPs, 2 GTY channels. The IP_Flow 19-651 "unlicensed" critical
+warnings printed while generating `xxv_ethernet_0` are safe to ignore.
+
+The free license allows at most 5 ILA probes (`[Chipscope 16-620]` at synthesis), so `ila_0`
+packs its 232 bits into 5 probes; the bit layout is in `create_debug_ip.tcl`.
 
 ## Verified results
 
@@ -153,11 +163,8 @@ why-comment.
 
 ## Known limitations
 
-- **Vivado synthesis, implementation, timing and the bitstream have never been run.** The
-  only checks are Verilator lint and simulation. Likely timing risks at 6.4 ns:
-  - the hashmap's compare/forward stages,
-  - the mold parser's shift-queue select (queue head, length, take count, then a 1024-bit
-    byte mux).
+- **Not yet run on the board.** The bitstream builds and meets timing (see "Building in
+  Vivado"), but it has not been loaded onto an AS02MC04 yet. Tightest margin is WNS +0.196 ns.
 - **Dense multi-message MoldUDP frames.** Realigning a message takes ceil(L/8) output beats
   for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte register queue
   absorbs frames of up to about 20 messages at line rate. Back-to-back minimum-gap frames of

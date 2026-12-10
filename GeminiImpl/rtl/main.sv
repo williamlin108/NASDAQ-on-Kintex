@@ -388,20 +388,16 @@ module main
     .probe_out1 (trade_enable)    // init 0: trading off
   );
 
+  // Five packed probes: Vivado's free (BASIC) license allows at most 5 ILA probes
+  // ([Chipscope 16-620] at synthesis); total width is not limited. Bit order within
+  // each probe is MSB first as listed (e.g. probe0[65] = bid valid).
   ila_0 u_ila (
     .clk     (clk),
-    .probe0  (dbg_bid_valid),
-    .probe1  (dbg_bid_price),
-    .probe2  (dbg_ask_valid),
-    .probe3  (dbg_ask_price),
-    .probe4  (dbg_shares_before),
-    .probe5  (dbg_shares_after),
-    .probe6  (dbg_state),
-    .probe7  (dbg_position),
-    .probe8  (dbg_last),
-    .probe9  (dbg_deriv),
-    .probe10 (req_valid),
-    .probe11 (fault)
+    .probe0  ({dbg_bid_valid, dbg_bid_price, dbg_ask_valid, dbg_ask_price}),  // 66
+    .probe1  ({dbg_shares_before, dbg_shares_after}),                         // 64
+    .probe2  ({dbg_state, dbg_position}),                                     // 35
+    .probe3  ({dbg_last, dbg_deriv}),                                         // 65
+    .probe4  ({req_valid, fault})                                             // 2
   );
 
   // ===========================================================================

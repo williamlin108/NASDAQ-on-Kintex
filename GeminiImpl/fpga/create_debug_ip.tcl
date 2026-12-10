@@ -11,13 +11,15 @@
 #   probe_out0 [0:0]  rst          one synchronous reset for all user logic, init 0
 #   probe_out1 [0:0]  trade_enable 1 = decision may trade, init 0 = trading off
 #
-# ila_0 (watches the tracker; port order must match the ila_0 instance in main.sv):
-#   probe0  [0:0]   best bid valid      probe6  [2:0]   decision state
-#   probe1  [31:0]  best bid price      probe7  [31:0]  position
-#   probe2  [0:0]   best ask valid      probe8  [31:0]  last interval volume
-#   probe3  [31:0]  best ask price      probe9  [32:0]  volume derivative (signed)
-#   probe4  [31:0]  shares_before       probe10 [0:0]   req_valid
-#   probe5  [31:0]  shares_after        probe11 [0:0]   fault
+# ila_0 (watches the tracker; port order must match the ila_0 instance in main.sv).
+# The free (BASIC) Vivado license allows at most 5 ILA probes: more fails synthesis with
+# [Chipscope 16-620]. Total width is not limited, so signals are packed, MSB first:
+#   probe0  [65:0]  {best bid valid, best bid price[31:0], best ask valid, best ask price[31:0]}
+#   probe1  [63:0]  {shares_before[31:0], shares_after[31:0]}
+#   probe2  [34:0]  {decision state[2:0], position[31:0]}
+#   probe3  [64:0]  {last interval volume[31:0], volume derivative[32:0] (signed)}
+#   probe4  [1:0]   {req_valid, fault}
+# To trigger on one field, set the other bits of that probe to X in Hardware Manager.
 # ==============================================================================
 
 # Creates (or recreates) one IP from a property dictionary and generates its targets.
@@ -46,9 +48,9 @@ gem_create_ip vio_0 vio [list \
   CONFIG.C_PROBE_OUT1_INIT_VAL  {0x0} \
 ]
 
-# ILA: 12 probes, 232 bits wide, 1024 samples deep (about 7 block RAMs). Depth is our
-# choice: enough to see a few hundred messages around a trigger.
-set gem_ila_widths {1 32 1 32 32 32 3 32 32 33 1 1}
+# ILA: 5 probes (the BASIC license limit), 232 bits wide, 1024 samples deep (about 7 block
+# RAMs). Depth is our choice: enough to see a few hundred messages around a trigger.
+set gem_ila_widths {66 64 35 65 2}
 set gem_ila_props [list \
   CONFIG.C_NUM_OF_PROBES     [llength $gem_ila_widths] \
   CONFIG.C_DATA_DEPTH        {1024} \
