@@ -125,14 +125,14 @@ the Tcl scripts, the XDC or the RTL.
 ### Expected warnings
 
 A clean build reports about 130 synthesis warnings (about 220 when the IP is synthesized
-again instead of coming from the IP cache), 5 implementation warnings, 21 methodology
+again instead of coming from the IP cache), 5 implementation warnings, 22 methodology
 items and 16 `check_timing` items. None need action:
 
 | Item | Source | Why it is fine |
 |---|---|---|
 | `TIMING-7` (4, critical) | Inside `xxv_ethernet_0` | The IP's own crossings between each channel's recovered RX clock and `txoutclk_out[0]` (`rx_core_clk`), handled by its RX FIFOs; positive slack. Confirm on hardware. |
 | `LUTAR-1` (12) | `dbg_hub`, `xxv_ethernet_0` | Xilinx IP reset synchronizers |
-| `SYNTH-6` (2), `Synth 8-6057` | `level_book`, `order_hashmap` | RAM output registers not used; timing is met without them |
+| `SYNTH-6` (3) | `level_book` (2), `msg_fifo` (1) | RAM output registers not used; timing is met without them |
 | `XDCB-5` (2) | ILA constraints | Slow pattern search in Xilinx's XDC; runtime only |
 | `XDCC-7` (1) | `alibaba_cloud_fpga.xdc` line 38 | Same 6.4 ns reference clock also declared by the IP |
 | `Synth 8-7129` (~100) | `decision` | Unused fields of the ITCH message struct are trimmed |
