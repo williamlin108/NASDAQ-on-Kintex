@@ -60,6 +60,11 @@ AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-2-e`), targeting Viva
   modes; the `u_xxv_eth` port map matches the 2026.1 `.veo` exactly. `generate_target` prints
   `IP_Flow 19-651` "unlicensed" critical warnings for `xxv_eth_mac_pcs`/`basekr`/`tsn` even in
   PCS/PMA-only mode; whether `write_bitstream` accepts the IP is not yet tested.
+- **I/O voltage audit (2026-12-09):** every pin matches the Taxi `cndm` AS02MC04 XDC
+  (fpganinja/taxi). Vivado I/O-planning DRC on the XDC: zero `BIVC-1` (a negative control with
+  one Bank 86 pin set to LVCMOS18 does raise `BIVC-1`). 3.3 V pins are all LVCMOS33 in HD Banks
+  86/87; the LVDS 100 MHz clock is in HP Bank 67. Taxi targets `xcku3p-ffvb676-1-e`; this
+  project uses `-2-e` (chip marking not yet checked).
 - **Not yet tested (2026-12-09):** Vivado 2026.1 synthesis/implementation timing reports
   and live hardware bring-up on the AS02MC04 card.
 

@@ -25,7 +25,7 @@ set_property CFGBVS GND [current_design]
 # ------------------------------------------------------------------------------
 # Clocks
 # ------------------------------------------------------------------------------
-# 100 MHz differential oscillator (HP Bank 65)
+# 100 MHz differential oscillator (HP Bank 67)
 set_property -dict {LOC E18 IOSTANDARD LVDS DIFF_TERM_ADV TERM_100} [get_ports diff_100mhz_clk_p]
 set_property -dict {LOC D18 IOSTANDARD LVDS DIFF_TERM_ADV TERM_100} [get_ports diff_100mhz_clk_n]
 create_clock -period 10.000 -name clk_100mhz [get_ports diff_100mhz_clk_p]
@@ -38,13 +38,13 @@ set_property -quiet -dict {LOC K6} [get_ports -quiet sfp_mgt_clk_n]
 create_clock -quiet -period 6.400 -name sfp_mgt_clk [get_ports -quiet sfp_mgt_clk_p]
 
 # ------------------------------------------------------------------------------
-# Reset (PCIe PERST#, active-low, HD Bank 87)
+# Reset (PCIe PERST#, active-low, HD Bank 86)
 # ------------------------------------------------------------------------------
 set_property -dict {LOC A9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports pcie_perstn_rst]
 set_false_path -from [get_ports pcie_perstn_rst]
 
 # ------------------------------------------------------------------------------
-# User LEDs (HD Bank 87, 3.3 V VCCO)
+# User LEDs (HD Banks 86/87, 3.3 V VCCO: R/G in 87, H and 1-4 in 86)
 # ------------------------------------------------------------------------------
 set_property -dict {LOC A13 IOSTANDARD LVCMOS33 SLEW SLOW DRIVE 12} [get_ports GPIO_LED_R]
 set_property -dict {LOC A12 IOSTANDARD LVCMOS33 SLEW SLOW DRIVE 12} [get_ports GPIO_LED_G]
