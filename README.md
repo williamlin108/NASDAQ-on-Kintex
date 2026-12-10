@@ -15,20 +15,11 @@ TotalView-ITCH 5.0 data over 10G Ethernet.
 - **Virtual FPGA** ([`fpga/sim/vfpga/`](fpga/sim/vfpga/)): the same RTL in Verilator behind two
   network interfaces, so the whole system runs with no NIC and no board.
 
-```mermaid
-flowchart LR
-  subgraph host["Host PC (DPDK, ConnectX-4 Lx)"]
-    dash["dashboard (browser)"] <--> replay["itch-replay + exchange"]
-  end
-  subgraph fpga["AS02MC04 (XCKU3P)"]
-    eth["10GBASE-R PCS/PMA"] --> mac["MAC + UDP/MoldUDP64"] --> parse["ITCH parser"]
-    parse --> book["order hashmap + level book"] --> dec["queue position, volume, decision"]
-    dec --> ouch["OUCH + telemetry TX / RX"]
-  end
-  replay -- "port 0 → SFP 1: ITCH in MoldUDP64, UDP 12345" --> eth
-  ouch <-- "SFP 2 ↔ port 1: OUCH 5.0, telemetry, control (UDP)" --> replay
-  jtag["Vivado Hardware Manager (JTAG)"] -. "VIO control, ILA capture" .-> dec
-```
+![FPGA block diagram: SFP 1 front end, volume and spread trackers, decision, and the SFP 2 OUCH link](docs/img/fpga-block-diagram.svg)
+
+The host PC runs `itch-replay` (DPDK): NIC port 0 streams ITCH into SFP 1, and port 1 talks
+OUCH, telemetry and control with SFP 2. The dashboard drives `itch-replay` from a browser.
+Message formats: [docs/protocol.md](docs/protocol.md).
 
 ## Status
 
