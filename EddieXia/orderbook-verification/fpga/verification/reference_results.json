@@ -1,0 +1,31 @@
+{
+  "mode": "generate",
+  "records": 450502,
+  "symbol": "QQQ",
+  "locate": 6556,
+  "accepted_messages": 447420,
+  "message_counts": {
+    "S": 6,
+    "R": 1,
+    "Y": 1,
+    "H": 1,
+    "L": 2,
+    "A": 220937,
+    "D": 218702,
+    "X": 182,
+    "E": 2630,
+    "F": 9,
+    "U": 4729,
+    "P": 211,
+    "N": 3078,
+    "C": 13
+  },
+  "max_active_orders": 103,
+  "max_hash_row_occupancy": 3,
+  "max_shares_at_price": 6100,
+  "outside_table_adds": 10,
+  "noncent_adds": 0,
+  "final_active_orders": 0,
+  "timestamp_reversals": 0,
+  "table_differs_from_global_records": 103
+}

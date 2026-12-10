@@ -1,0 +1,9 @@
+test_comparator_pass_and_detect_failure (test_orderbook_reference.Tests.test_comparator_pass_and_detect_failure) ... ok
+test_invalid_updates (test_orderbook_reference.Tests.test_invalid_updates) ... ok
+test_known_sequence (test_orderbook_reference.Tests.test_known_sequence) ... ok
+test_truncated_input (test_orderbook_reference.Tests.test_truncated_input) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.701s
+
+OK
