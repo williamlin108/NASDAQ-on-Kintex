@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS02MC04 XCKU3P I/O Bank &amp; Voltage Constraints (.xdc)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="AS02MC04 XCKU3P-FFVB676 symmetric 4-bank physical pin and voltage map from alibaba_cloud_fpga.xdc">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-QUADRANT DIE BANK PINOUT ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 65..365 (65px T/B margins, exact center y = 215!)
+         Left 2 Banks (x = 48..288, w = 240):
+           - Top Left: GTY Quad 227 (y = 65..195,  h = 130, center y = 130)
+           - Bot Left: HP Bank 67   (y = 235..365, h = 130, center y = 300)
+         Center Package: XCKU3P-FFVB676 (x = 336..544, w = 208, y = 115..315, h = 200, center (440, 215)!)
+         Right 2 Banks (x = 592..832, w = 240 — exact mirror: 48+832=880, 288+592=880, 336+544=880!):
+           - Top Right: HD Banks 86/87 (y = 65..195,  h = 130, center y = 130)
+           - Bot Right: Bank 0 Config  (y = 235..365, h = 130, center y = 300) -->
+
+    <!-- 4 Symmetric Orthogonal Wires into Center Die (butt caps, ports at y = 190 & y = 240!) -->
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt">
+      <path id="bw0" d="M 288.9 130 L 312 130 L 312 190 L 334.25 190" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="bw1" d="M 288.9 300 L 312 300 L 312 240 L 334.25 240" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="bw2" d="M 591.1 130 L 568 130 L 568 190 L 545.75 190" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="bw3" d="M 591.1 300 L 568 300 L 568 240 L 545.75 240" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+
+    <!-- TOP LEFT: GTY Quad 227 (10GBASE-R Serial + 156.25 MHz RefClk) -->
+    <rect id="bk0" x="48" y="65" width="240" height="130" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="168" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">GTY Quad 227</text>
+    <text id="bs0" x="168" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">K7/K6 · 156.25 MHz</text>
+    <rect id="bp0" x="66"  y="132" width="204" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="bv0a" x="168" y="151" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#3c4043">X0Y15 SFP1 · X0Y14 SFP2</text>
+    <text id="bv0b" x="168" y="167" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">TX_DISABLE Hardwired</text>
+
+    <!-- BOT LEFT: HP Bank 67 (1.8 V LVDS 100 MHz) -->
+    <rect id="bk1" x="48" y="235" width="240" height="130" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="168" y="265" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">HP Bank 67 · 1.8 V</text>
+    <text id="bs1" x="168" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">E18/D18 · LVDS</text>
+    <rect id="bp1" x="66"  y="302" width="204" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="bv1a" x="168" y="321" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#3c4043">100 MHz Oscillator</text>
+    <text id="bv1b" x="168" y="337" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">DIFF_TERM_ADV 100</text>
+
+    <!-- CENTER: XCKU3P-FFVB676 Die Package (y = 139..291, h = 152, center (440, 215)!) -->
+    <rect id="dieCard" x="336" y="139" width="208" height="152" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="440" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">XCKU3P-FFVB676</text>
+    <text id="dieSub" x="440" y="189" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">AS02MC04 Board</text>
+    <rect id="diePill" x="356" y="206" width="168" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="dieVal" x="440" y="227" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">0 DRC Violations</text>
+    <text id="dieFoot" x="440" y="268" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Speed Grade -1E</text>
+
+    <!-- TOP RIGHT: HD Banks 86 & 87 (3.3 V LVCMOS33 — Avoids BIVC-1!) -->
+    <rect id="bk2" x="592" y="65" width="240" height="130" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="712" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">HD Banks 86/87 · 3.3 V</text>
+    <text id="bs2" x="712" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">LVCMOS33 Required</text>
+    <rect id="bp2" x="610" y="132" width="204" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="bv2a" x="712" y="151" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#3c4043">PERST# · 9x LEDs · LOS</text>
+    <text id="bv2b" x="712" y="167" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">set_false_path Async</text>
+
+    <!-- BOT RIGHT: Bank 0 Config (1.8 V Quad-SPI) -->
+    <rect id="bk3" x="592" y="235" width="240" height="130" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="712" y="265" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Bank 0 · 1.8 V Config</text>
+    <text id="bs3" x="712" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">CFGBVS = GND</text>
+    <rect id="bp3" x="610" y="302" width="204" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="bv3a" x="712" y="321" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#3c4043">SPIx4 + Compress</text>
+    <text id="bv3b" x="712" y="337" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Fast JTAG / Flash</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var dieCard = document.getElementById('dieCard'), dieSub = document.getElementById('dieSub');
+      var diePill = document.getElementById('diePill'), dieVal = document.getElementById('dieVal'), dieFoot = document.getElementById('dieFoot');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setBank(i, bg, stroke, txt, arr, on) {
+        document.getElementById('bk' + i).setAttribute('fill', on ? bg : '#f8f9fa');
+        document.getElementById('bk' + i).setAttribute('stroke', on ? stroke : '#64748b');
+        document.getElementById('bs' + i).setAttribute('fill', on ? txt : '#5f6368');
+        document.getElementById('bp' + i).setAttribute('stroke', on ? stroke : '#64748b');
+        document.getElementById('bv' + i + 'a').setAttribute('fill', on ? txt : '#3c4043');
+        document.getElementById('bv' + i + 'b').setAttribute('fill', on ? txt : '#5f6368');
+        document.getElementById('bw' + i).setAttribute('stroke', on ? stroke : '#64748b');
+        document.getElementById('bw' + i).setAttribute('marker-end', on ? arr : 'url(#arrGray)');
+      }
+
+      function render(prog) {
+        // Bind banks sequentially:
+        // At p = 0.50 (mid.png): GTY Quad 227 (Blue) + HP Bank 67 (Blue) + HD Banks 86/87 3.3V (Amber) bound!
+        // At p = 1.00 (end.png): All 4 banks bound + center XCKU3P package locked in Green (0 DRC Violations)!
+        var b0 = prog >= 0.10;
+        var b1 = prog >= 0.26;
+        var b2 = prog >= 0.42;
+        var b3 = prog >= 0.64;
+        var done = prog >= 0.74;
+
+        setBank(0, '#e8f0fe', '#1967d2', '#174ea6', 'url(#arrBlue)',  b0);
+        setBank(1, '#e8f0fe', '#1967d2', '#174ea6', 'url(#arrBlue)',  b1);
+        setBank(2, '#fef7e0', '#b45309', '#92400e', 'url(#arrAmber)', b2);
+        setBank(3, '#e6f4ea', '#188038', '#0d652d', 'url(#arrGreen)', b3);
+
+        if (done) {
+          dieCard.setAttribute('fill', '#e6f4ea'); dieCard.setAttribute('stroke', '#188038');
+          dieSub.setAttribute('fill', '#0d652d');
+          diePill.setAttribute('stroke', '#188038');
+          dieVal.setAttribute('fill', '#0d652d');
+          dieFoot.setAttribute('fill', '#0d652d');
+        } else if (b0) {
+          dieCard.setAttribute('fill', '#e8f0fe'); dieCard.setAttribute('stroke', '#1967d2');
+          dieSub.setAttribute('fill', '#174ea6');
+          diePill.setAttribute('stroke', '#1967d2');
+          dieVal.setAttribute('fill', '#174ea6');
+          dieFoot.setAttribute('fill', '#174ea6');
+        } else {
+          dieCard.setAttribute('fill', '#f8f9fa'); dieCard.setAttribute('stroke', '#64748b');
+          dieSub.setAttribute('fill', '#5f6368');
+          diePill.setAttribute('stroke', '#64748b');
+          dieVal.setAttribute('fill', '#3c4043');
+          dieFoot.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

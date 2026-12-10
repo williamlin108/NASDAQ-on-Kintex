@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPDK 8,191-Mbuf Pool &amp; Dual-Port Ring Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="dpdk_io.c zero-copy packet path from an 8,191-mbuf hugepage pool with 250-entry lcore cache through 1,024-descriptor TX/RX rings into dual 10G ports">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 4-COLUMN DPDK ZERO-COPY I/O ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 75..355 (75px T/B margins, exact center y = 215!)
+         Col 0: rte_mempool (x = 48..216,  w = 168, y = 125..305, h = 180, center y = 215)
+         Col 1: Lcore Cache (x = 256..420, w = 164, y = 125..305, h = 180, center y = 215)
+         Col 2: 2x NIC Rings (x = 460..628, w = 168):
+           - Top: Port 0 TX Ring (y = 75..195,  h = 120, center y = 135)
+           - Bot: Port 1 RX/TX   (y = 235..355, h = 120, center y = 295)
+         Col 3: 2x 10G SFP+  (x = 668..832, w = 164):
+           - Top: SFP 1 ITCH Out (y = 75..195,  h = 120, center y = 135)
+           - Bot: SFP 2 OUCH/Tel (y = 235..355, h = 120, center y = 295) -->
+
+    <!-- Col 0 -> Col 1 wire (y = 215) -->
+    <line id="w0" x1="216.9" y1="215" x2="254.25" y2="215" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Col 1 -> Col 2 split stem + junction dot at (440, 215) -->
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt">
+      <line id="wStem" x1="420.9" y1="215" x2="440"    y2="215" stroke="#64748b" />
+      <path id="wTop1" d="M 440 215 L 440 135 L 458.25 135" stroke="#64748b" marker-end="url(#arrGray)" />
+      <path id="wBot1" d="M 440 215 L 440 295 L 458.25 295" stroke="#64748b" marker-end="url(#arrGray)" />
+    </g>
+    <circle id="jDot" cx="440" cy="215" r="3.3" fill="#64748b" />
+
+    <!-- Col 2 -> Col 3 plumb wires (y = 135 simplex ITCH out, y = 289/301 duplex SFP 2!) -->
+    <line id="wTop2"   x1="628.9" y1="135" x2="666.25" y2="135" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wBot2Tx" x1="628.9" y1="289" x2="666.25" y2="289" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wBot2Rx" x1="667.1" y1="301" x2="629.75" y2="301" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- COL 0: Hugepage rte_mempool (y = 133..297, h = 164, center y = 215) -->
+    <rect id="poolBox" x="48" y="133" width="168" height="164" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="132" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">rte_mempool</text>
+    <text id="poolSub" x="132" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">2 MB Hugepages</text>
+    <rect id="poolPill" x="64" y="204" width="136" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="poolVal" x="132" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">8,191 Mbufs</text>
+    <text id="poolFoot" x="132" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">Pinned DMA Mem</text>
+
+    <!-- COL 1: Per-Lcore Lockless Cache (y = 133..297, h = 164, center y = 215) -->
+    <rect id="lcoreBox" x="256" y="133" width="164" height="164" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="338" y="167" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700" fill="#202124">Lcore Cache</text>
+    <text id="lcoreSub" x="338" y="188" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Lockless Alloc</text>
+    <rect id="lcorePill" x="272" y="204" width="132" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="lcoreVal" x="338" y="225" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">250 Cached</text>
+    <text id="lcoreFoot" x="338" y="269" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#5f6368">rdtsc Clock</text>
+
+    <!-- COL 2 TOP: Port 0 Descriptor Ring -->
+    <rect id="r0Box" x="460" y="75" width="168" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="544" y="104" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Port 0 · TX Ring</text>
+    <text id="r0Sub" x="544" y="125" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1,024 Descriptors</text>
+    <rect id="r0Pill" x="476" y="142" width="136" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="r0Val" x="544" y="163" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">256x TX Retry</text>
+
+    <!-- COL 2 BOT: Port 1 Descriptor Rings -->
+    <rect id="r1Box" x="460" y="235" width="168" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="544" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Port 1 · RX/TX</text>
+    <text id="r1Sub" x="544" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">1,024 Descriptors</text>
+    <rect id="r1Pill" x="476" y="302" width="136" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="r1Val" x="544" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">32-Pkt RX Burst</text>
+
+    <!-- COL 3 TOP: SFP 1 ITCH 10G -->
+    <rect id="p0Box" x="668" y="75" width="164" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="750" y="104" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">SFP 1 · ITCH</text>
+    <text id="p0Sub" x="750" y="125" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">UDP :12345 Out</text>
+    <rect id="p0Pill" x="684" y="142" width="132" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="p0Val" x="750" y="163" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">0 Kernel Copies</text>
+
+    <!-- COL 3 BOT: SFP 2 OUCH + Telemetry 10G -->
+    <rect id="p1Box" x="668" y="235" width="164" height="120" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="750" y="264" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">SFP 2 · Duplex</text>
+    <text id="p1Sub" x="750" y="285" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">:4000..4003</text>
+    <rect id="p1Pill" x="684" y="302" width="132" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+    <text id="p1Val" x="750" y="323" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#3c4043">20 µs Answer</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var w0      = document.getElementById('w0');
+      var wStem   = document.getElementById('wStem');
+      var jDot    = document.getElementById('jDot');
+      var wTop1   = document.getElementById('wTop1'),   wBot1   = document.getElementById('wBot1');
+      var wTop2   = document.getElementById('wTop2');
+      var wBot2Tx = document.getElementById('wBot2Tx'), wBot2Rx = document.getElementById('wBot2Rx');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function styleCard(prefix, hasFoot, bg, stroke, txt, idleVal) {
+        document.getElementById(prefix + 'Box').setAttribute('fill', bg);
+        document.getElementById(prefix + 'Box').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Sub').setAttribute('fill', txt);
+        document.getElementById(prefix + 'Pill').setAttribute('stroke', stroke);
+        document.getElementById(prefix + 'Val').setAttribute('fill', idleVal ? '#3c4043' : txt);
+        if (hasFoot) document.getElementById(prefix + 'Foot').setAttribute('fill', txt);
+      }
+
+      function render(prog) {
+        var s0 = prog >= 0.05;
+        var s1 = prog >= 0.24;
+        var s2 = prog >= 0.44;
+        var s3 = prog >= 0.72;
+
+        if (s0) styleCard('pool', true, '#e8f0fe', '#1967d2', '#174ea6', false);
+        else    styleCard('pool', true, '#f8f9fa', '#64748b', '#5f6368', true);
+
+        if (s1) {
+          w0.setAttribute('stroke', '#1967d2'); w0.setAttribute('marker-end', 'url(#arrBlue)');
+          styleCard('lcore', true, '#e8f0fe', '#1967d2', '#174ea6', false);
+        } else {
+          w0.setAttribute('stroke', '#64748b'); w0.setAttribute('marker-end', 'url(#arrGray)');
+          styleCard('lcore', true, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+
+        wStem.setAttribute('stroke', s2 ? '#1967d2' : '#64748b');
+        jDot.setAttribute('fill', s2 ? '#1967d2' : '#64748b');
+
+        if (s2) {
+          wTop1.setAttribute('stroke', '#1967d2'); wTop1.setAttribute('marker-end', 'url(#arrBlue)');
+          wBot1.setAttribute('stroke', '#1967d2'); wBot1.setAttribute('marker-end', 'url(#arrBlue)');
+          styleCard('r0', false, '#e8f0fe', '#1967d2', '#174ea6', false);
+          styleCard('r1', false, '#e8f0fe', '#1967d2', '#174ea6', false);
+        } else {
+          wTop1.setAttribute('stroke', '#64748b'); wTop1.setAttribute('marker-end', 'url(#arrGray)');
+          wBot1.setAttribute('stroke', '#64748b'); wBot1.setAttribute('marker-end', 'url(#arrGray)');
+          styleCard('r0', false, '#f8f9fa', '#64748b', '#5f6368', true);
+          styleCard('r1', false, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+
+        if (s3) {
+          wTop2.setAttribute('stroke', '#188038');   wTop2.setAttribute('marker-end', 'url(#arrGreen)');
+          wBot2Tx.setAttribute('stroke', '#188038'); wBot2Tx.setAttribute('marker-end', 'url(#arrGreen)');
+          wBot2Rx.setAttribute('stroke', '#188038'); wBot2Rx.setAttribute('marker-end', 'url(#arrGreen)');
+          styleCard('p0', false, '#e6f4ea', '#188038', '#0d652d', false);
+          styleCard('p1', false, '#e6f4ea', '#188038', '#0d652d', false);
+        } else {
+          wTop2.setAttribute('stroke', '#64748b');   wTop2.setAttribute('marker-end', 'url(#arrGray)');
+          wBot2Tx.setAttribute('stroke', '#64748b'); wBot2Tx.setAttribute('marker-end', 'url(#arrGray)');
+          wBot2Rx.setAttribute('stroke', '#64748b'); wBot2Rx.setAttribute('marker-end', 'url(#arrGray)');
+          styleCard('p0', false, '#f8f9fa', '#64748b', '#5f6368', true);
+          styleCard('p1', false, '#f8f9fa', '#64748b', '#5f6368', true);
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
