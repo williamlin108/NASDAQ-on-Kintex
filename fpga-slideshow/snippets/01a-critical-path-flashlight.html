@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Critical Path vs. Light</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Flashlight shining upward along a semi-dark person who lights up progressively, synchronized with a 5-stage FPGA critical path Gantt chart">
+    <defs>
+      <!-- Warm Google-minimal amber beam gradient -->
+      <linearGradient id="beamCone" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#fbbc04" stop-opacity="0.52" />
+        <stop offset="55%" stop-color="#fde047" stop-opacity="0.34" />
+        <stop offset="100%" stop-color="#fef08a" stop-opacity="0.22" />
+      </linearGradient>
+
+      <!-- Warm sunlit fill for the portion of the person illuminated by the beam -->
+      <linearGradient id="litPersonGrad" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#fbbf24" />
+        <stop offset="100%" stop-color="#fde68a" />
+      </linearGradient>
+
+      <!-- Reusable person geometry (1.80 m tall: feet grounded at y=332, crown at y=75.5; 1.88 m = y=64 -> 142.55 px/m) -->
+      <g id="personShape">
+        <circle cx="190" cy="92" r="16.5" />
+        <path d="M 190 112
+                 C 206 112, 217 118, 219 132
+                 L 222 204
+                 A 4.5 4.5 0 0 1 213 205
+                 L 209 140
+                 L 206 140
+                 L 205 324.5
+                 A 6.5 6.5 0 0 1 192 324.5
+                 L 191.5 218
+                 L 188.5 218
+                 L 188 324.5
+                 A 6.5 6.5 0 0 1 175 324.5
+                 L 174 140
+                 L 171 140
+                 L 167 205
+                 A 4.5 4.5 0 0 1 158 204
+                 L 161 132
+                 C 163 118, 174 112, 190 112 Z" />
+      </g>
+
+      <!-- Dynamic vertical clip from floor (y=332) up to current photon wavefront -->
+      <clipPath id="beamClip">
+        <rect id="clipRect" x="100" y="332" width="180" height="0" />
+      </clipPath>
+
+      <!-- Flush-fill rounded Gantt bar clips -->
+      <clipPath id="sc0"><rect x="432" y="72"  width="25"  height="28" rx="4" /></clipPath>
+      <clipPath id="sc1"><rect x="457" y="126" width="114" height="28" rx="4" /></clipPath>
+      <clipPath id="sc2"><rect x="571" y="180" width="142" height="28" rx="4" /></clipPath>
+      <clipPath id="sc3"><rect x="713" y="234" width="109" height="28" rx="4" /></clipPath>
+      <clipPath id="sc4"><rect x="822" y="288" width="14"  height="28" rx="4" /></clipPath>
+    </defs>
+
+    <!-- Pure white slide background rect so exports/screenshots are always crisp light mode -->
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== LEFT: FLASHLIGHT + SEMI-DARK PERSON LIGHTING UP ==================== -->
+    <!-- Floor baseline (0 m = y 332) and Stop hairline (1.88 m = y 64) -->
+    <line x1="114" y1="332" x2="266" y2="332" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="114" y1="64"  x2="266" y2="64"  stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" id="stopDash" />
+
+    <text x="102" y="337" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">0 m</text>
+    <text x="102" y="69"  text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368" id="topTickLbl">1.88 m</text>
+
+    <!-- Layer 1: Unlit Semi-Dark Person Silhouette (stays semi-dark above the wavefront) -->
+    <use href="#personShape" fill="#3c4043" stroke="#202124" stroke-width="1" stroke-linejoin="round" />
+
+    <!-- Layer 2: Illuminated Beam Cone + Lit Portion of Person (clipped dynamically below wavefront) -->
+    <g clip-path="url(#beamClip)">
+      <!-- Wide stage-uplight flashlight cone enveloping the standing person from shoes to crown -->
+      <polygon points="172,332 208,332 254,64 126,64" fill="url(#beamCone)" />
+      <line x1="172" y1="332" x2="126" y2="64" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.1" />
+      <line x1="208" y1="332" x2="254" y2="64" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.1" />
+      <!-- Person lights up brightly in warm gold wherever the beam has reached -->
+      <use href="#personShape" fill="url(#litPersonGrad)" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Crisp Photon Wavefront Line -->
+    <line id="waveLine" x1="114" y1="332" x2="266" y2="332" stroke="#d97706" stroke-width="2.6" stroke-linecap="round" />
+
+    <!-- Minimal Upward Flashlight Centered Below Floor (x=190, lens flush at y=332) -->
+    <g transform="translate(170, 332)">
+      <polygon points="2,0 38,0 30,15 10,15" fill="#5f6368" stroke="#3c4043" stroke-width="1.2" stroke-linejoin="round" />
+      <line x1="3" y1="0.8" x2="37" y2="0.8" stroke="#fbbc04" stroke-width="2.8" />
+      <rect x="12" y="15" width="16" height="30" rx="3" fill="#3c4043" />
+      <circle cx="20" cy="26" r="2.3" fill="#fbbc04" />
+    </g>
+
+    <!-- ==================== RIGHT: 5-STAGE CRITICAL PATH GANTT ==================== -->
+    <!-- Gantt X span: x=432 (0 ns) to x=836 (6.261 ns -> width 404 px, right margin 44 px) -->
+    <line x1="432" y1="64" x2="432" y2="332" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="836" y1="64" x2="836" y2="332" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+
+    <!-- Subtle Horizontal Row Tracking Guides -->
+    <g stroke="#e2e8f0" stroke-width="1">
+      <line x1="432" y1="140" x2="457" y2="140" />
+      <line x1="432" y1="194" x2="571" y2="194" />
+      <line x1="432" y1="248" x2="713" y2="248" />
+      <line x1="432" y1="302" x2="822" y2="302" />
+    </g>
+
+    <!-- Row Labels -->
+    <g font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="600" fill="#202124" text-anchor="end">
+      <text x="414" y="92">Clock → Q</text>
+      <text x="414" y="146">Bypass</text>
+      <text x="414" y="200">Subtract</text>
+      <text x="414" y="254">Route</text>
+      <text x="414" y="308">Setup</text>
+    </g>
+
+    <!-- Ghost Gantt Slots -->
+    <g fill="#f1f3f4" stroke="#dadce0" stroke-width="1">
+      <rect x="432" y="72"  width="25"  height="28" rx="4" />
+      <rect x="457" y="126" width="114" height="28" rx="4" />
+      <rect x="571" y="180" width="142" height="28" rx="4" />
+      <rect x="713" y="234" width="109" height="28" rx="4" />
+      <rect x="822" y="288" width="14"  height="28" rx="4" />
+    </g>
+
+    <!-- Gantt Finish-to-Start Step Connectors -->
+    <g stroke="#cbd5e1" stroke-width="1.2" fill="none">
+      <line x1="457" y1="100" x2="457" y2="126" />
+      <line x1="571" y1="154" x2="571" y2="180" />
+      <line x1="713" y1="208" x2="713" y2="234" />
+      <line x1="822" y1="262" x2="822" y2="288" />
+    </g>
+
+    <!-- Active Animated Gantt Bars (Google Blue #1a73e8 -> Google Green #1e8e3e on completion) -->
+    <rect id="gBar0" x="432" y="72"  width="0" height="28" fill="#1a73e8" clip-path="url(#sc0)" />
+    <rect id="gBar1" x="457" y="126" width="0" height="28" fill="#1a73e8" clip-path="url(#sc1)" />
+    <rect id="gBar2" x="571" y="180" width="0" height="28" fill="#1a73e8" clip-path="url(#sc2)" />
+    <rect id="gBar3" x="713" y="234" width="0" height="28" fill="#1a73e8" clip-path="url(#sc3)" />
+    <rect id="gBar4" x="822" y="288" width="0" height="28" fill="#1a73e8" clip-path="url(#sc4)" />
+
+    <!-- Moving Playhead Line -->
+    <line id="playhead" x1="432" y1="64" x2="432" y2="332" stroke="#d97706" stroke-width="2" />
+
+    <!-- Bottom Time Axis -->
+    <line x1="432" y1="332" x2="836" y2="332" stroke="#cbd5e1" stroke-width="1.5" />
+    <text x="432" y="360" text-anchor="start" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368">0 ns</text>
+    <text x="836" y="360" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="15" font-weight="600" fill="#5f6368" id="endNsLbl">6.26 ns</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var SLOTS = [
+        { s: 0.000, e: 0.062, w: 25,  el: document.getElementById('gBar0') },
+        { s: 0.062, e: 0.344, w: 114, el: document.getElementById('gBar1') },
+        { s: 0.344, e: 0.696, w: 142, el: document.getElementById('gBar2') },
+        { s: 0.696, e: 0.965, w: 109, el: document.getElementById('gBar3') },
+        { s: 0.965, e: 1.000, w: 14,  el: document.getElementById('gBar4') }
+      ];
+
+      var clipRect = document.getElementById('clipRect');
+      var waveLine = document.getElementById('waveLine');
+      var stopDash = document.getElementById('stopDash');
+      var playhead = document.getElementById('playhead');
+      var topTickLbl = document.getElementById('topTickLbl');
+      var endNsLbl = document.getElementById('endNsLbl');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var beamH = prog * 268;
+        var y = 332 - beamH;
+        var wx1 = 172 - 46 * prog;
+        var wx2 = 208 + 46 * prog;
+        clipRect.setAttribute('y', y.toFixed(1));
+        clipRect.setAttribute('height', beamH.toFixed(1));
+        waveLine.setAttribute('x1', wx1.toFixed(1));
+        waveLine.setAttribute('x2', wx2.toFixed(1));
+        waveLine.setAttribute('y1', y.toFixed(1));
+        waveLine.setAttribute('y2', y.toFixed(1));
+        waveLine.setAttribute('opacity', prog <= 0.002 ? '0' : '1');
+
+        var px = 432 + prog * 404;
+        playhead.setAttribute('x1', px.toFixed(1));
+        playhead.setAttribute('x2', px.toFixed(1));
+
+        var done = prog >= 1;
+        for (var i = 0; i < SLOTS.length; i++) {
+          var sl = SLOTS[i];
+          var local = Math.max(0, Math.min(1, (prog - sl.s) / (sl.e - sl.s)));
+          sl.el.setAttribute('width', (local * sl.w).toFixed(1));
+          sl.el.setAttribute('fill', done ? '#1e8e3e' : '#1a73e8');
+        }
+
+        topTickLbl.setAttribute('fill', done ? '#d97706' : '#5f6368');
+        endNsLbl.setAttribute('fill', done ? '#1e8e3e' : '#5f6368');
+        playhead.setAttribute('stroke', done ? '#1e8e3e' : '#d97706');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 3200);
+          if (p >= 1) hold = 1800;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
