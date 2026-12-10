@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual Bitmap Priority Encoder O(1) BBO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Dual 32-bit non-zero bitmaps scanned in opposite directions by highest-1 and lowest-1 priority encoders to compute Best Bid, Best Ask, and Spread in 4 constant cycles">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== MIRROR-SYMMETRIC DUAL BITMAP LAYOUT (56px L/R, 76px T/B margins around y=215!) ==================== -->
+
+    <!-- TOP LANE: BID BITMAP (Green, Highest '1' -> Best Bid, y = 76..176, h = 100) -->
+    <rect id="bidOuter" x="56" y="76" width="500" height="100" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="74" y="100" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Bid Bitmap · nz_a[1]</text>
+
+    <!-- Crisp inline SVG left-scan arrow + Highest '1' label (replaces tiny font glyph!) -->
+    <g id="bidDirGroup">
+      <path id="bidDirArr" d="M 452 96 H 436 M 441 92 L 436 96 L 441 100" fill="none" stroke="#1e8e3e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <text id="bidDirTxt" x="538" y="100" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#137333">Highest '1'</text>
+    </g>
+
+    <g id="bidCells"></g>
+
+    <line id="wBid" x1="556" y1="126" x2="607" y2="126" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <rect id="bidEnc" x="612" y="76" width="212" height="100" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="718" y="108" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Best Bid</text>
+    <rect id="bidPill" x="636" y="122" width="164" height="34" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="bidVal"  x="718" y="144" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">Scanning…</text>
+
+    <!-- SHARED TICK INDEX SCALE (0..11) ALONG CENTERLINE y = 219 -->
+    <g id="idxScale"></g>
+
+    <!-- NEUTRAL SPREAD PILL BETWEEN GREEN sTop AND BLUE sBot (x = 618..818, centered on x = 718, y = 198..232!) -->
+    <line id="sTop" x1="718" y1="176" x2="718" y2="198" stroke="#cbd5e1" stroke-width="2" />
+    <line id="sBot" x1="718" y1="254" x2="718" y2="232" stroke="#cbd5e1" stroke-width="2" />
+    <rect id="sprdPill" x="618" y="198" width="200" height="34" rx="7" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+    <text id="sprdTxt"  x="718" y="220" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">4 cyc · O(1)</text>
+
+    <!-- BOTTOM LANE: ASK BITMAP (Blue, Lowest '1' -> Best Ask, y = 254..354, h = 100, exact 76px bottom margin!) -->
+    <rect id="askOuter" x="56" y="254" width="500" height="100" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="74" y="278" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Ask Bitmap · nz_a[0]</text>
+
+    <!-- Crisp inline SVG right-scan arrow + Lowest '1' label -->
+    <g id="askDirGroup">
+      <text id="askDirTxt" x="514" y="278" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">Lowest '1'</text>
+      <path id="askDirArr" d="M 522 274 H 538 M 533 270 L 538 274 L 533 278" fill="none" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <g id="askCells"></g>
+
+    <line id="wAsk" x1="556" y1="304" x2="607" y2="304" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <rect id="askEnc" x="612" y="254" width="212" height="100" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="718" y="286" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Best Ask</text>
+    <rect id="askPill" x="636" y="300" width="164" height="34" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="askVal"  x="718" y="322" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">Scanning…</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var BID_BITS = [0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0]; // highest '1' at index 6 ($212.06)
+      var ASK_BITS = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1]; // lowest  '1' at index 8 ($212.08)
+
+      var bidGroup = document.getElementById('bidCells');
+      var askGroup = document.getElementById('askCells');
+      var idxGroup = document.getElementById('idxScale');
+      var bidRects = [], bidTxts = [], askRects = [], askTxts = [], idxTxts = [];
+
+      for (var i = 0; i < 12; i++) {
+        var bx = 74 + i * 39;
+        var cx = bx + 17.5;
+
+        var br = document.createElementNS(NS, 'rect');
+        br.setAttribute('x', bx); br.setAttribute('y', '114');
+        br.setAttribute('width', '35'); br.setAttribute('height', '44'); br.setAttribute('rx', '5');
+        br.setAttribute('fill', '#ffffff'); br.setAttribute('stroke', '#dadce0'); br.setAttribute('stroke-width', '1.4');
+        bidGroup.appendChild(br);
+        bidRects.push(br);
+
+        var bt = document.createElementNS(NS, 'text');
+        bt.setAttribute('x', cx); bt.setAttribute('y', '141');
+        bt.setAttribute('text-anchor', 'middle');
+        bt.setAttribute('font-family', "'IBM Plex Mono', monospace");
+        bt.setAttribute('font-size', '13'); bt.setAttribute('font-weight', '600');
+        bt.textContent = String(BID_BITS[i]);
+        bidGroup.appendChild(bt);
+        bidTxts.push(bt);
+
+        var it = document.createElementNS(NS, 'text');
+        it.setAttribute('x', cx); it.setAttribute('y', '219');
+        it.setAttribute('text-anchor', 'middle');
+        it.setAttribute('font-family', "'IBM Plex Mono', monospace");
+        it.setAttribute('font-size', '11'); it.setAttribute('font-weight', '600');
+        it.setAttribute('fill', '#9aa0a6');
+        it.textContent = String(i);
+        idxGroup.appendChild(it);
+        idxTxts.push(it);
+
+        var ar = document.createElementNS(NS, 'rect');
+        ar.setAttribute('x', bx); ar.setAttribute('y', '292');
+        ar.setAttribute('width', '35'); ar.setAttribute('height', '44'); ar.setAttribute('rx', '5');
+        ar.setAttribute('fill', '#ffffff'); ar.setAttribute('stroke', '#dadce0'); ar.setAttribute('stroke-width', '1.4');
+        askGroup.appendChild(ar);
+        askRects.push(ar);
+
+        var at = document.createElementNS(NS, 'text');
+        at.setAttribute('x', cx); at.setAttribute('y', '319');
+        at.setAttribute('text-anchor', 'middle');
+        at.setAttribute('font-family', "'IBM Plex Mono', monospace");
+        at.setAttribute('font-size', '13'); at.setAttribute('font-weight', '600');
+        at.textContent = String(ASK_BITS[i]);
+        askGroup.appendChild(at);
+        askTxts.push(at);
+      }
+
+      var bidOuter = document.getElementById('bidOuter');
+      var bidDirArr = document.getElementById('bidDirArr');
+      var bidDirTxt = document.getElementById('bidDirTxt');
+      var askOuter = document.getElementById('askOuter');
+      var askDirArr = document.getElementById('askDirArr');
+      var askDirTxt = document.getElementById('askDirTxt');
+      var wBid = document.getElementById('wBid');
+      var wAsk = document.getElementById('wAsk');
+      var bidEnc = document.getElementById('bidEnc');
+      var bidPill = document.getElementById('bidPill');
+      var bidVal = document.getElementById('bidVal');
+      var askEnc = document.getElementById('askEnc');
+      var askPill = document.getElementById('askPill');
+      var askVal = document.getElementById('askVal');
+      var sTop = document.getElementById('sTop');
+      var sBot = document.getElementById('sBot');
+      var sprdPill = document.getElementById('sprdPill');
+      var sprdTxt = document.getElementById('sprdTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var active = prog >= 0.10;
+        var scanFrac = Math.max(0, Math.min(1, (prog - 0.10) / 0.54));
+        var locked = prog >= 0.68;
+
+        // Bid scans RIGHT -> LEFT (11 down to 7 before locking on 6); Ask scans LEFT -> RIGHT (0 up to 7 before locking on 8)
+        var bidFront = 11 - Math.floor(scanFrac * 4.99); // at p=0.50 (scanFrac=0.74), bidFront = 8 (clear head at 8, wake at 9..11!)
+        var askFront = Math.floor(scanFrac * 7.99);      // at p=0.50 (scanFrac=0.74), askFront = 5 (clear head at 5, wake at 0..4!)
+
+        for (var i = 0; i < 12; i++) {
+          // Bid cell styling (Consistent GREEN semantics!)
+          if (locked && i === 6) {
+            bidRects[i].setAttribute('fill', '#e6f4ea');
+            bidRects[i].setAttribute('stroke', '#1e8e3e');
+            bidRects[i].setAttribute('stroke-width', '2');
+            bidTxts[i].setAttribute('fill', '#137333');
+          } else if (active && !locked && i === bidFront) {
+            // Active scan wavefront head!
+            bidRects[i].setAttribute('fill', '#e6f4ea');
+            bidRects[i].setAttribute('stroke', '#1e8e3e');
+            bidRects[i].setAttribute('stroke-width', '2');
+            bidTxts[i].setAttribute('fill', '#137333');
+          } else if (active && !locked && i > bidFront) {
+            // Soft scanned wake behind wavefront
+            bidRects[i].setAttribute('fill', '#f2faf5');
+            bidRects[i].setAttribute('stroke', '#a8dab5');
+            bidRects[i].setAttribute('stroke-width', '1.4');
+            bidTxts[i].setAttribute('fill', '#1e8e3e');
+          } else if (BID_BITS[i] === 1) {
+            bidRects[i].setAttribute('fill', '#ffffff');
+            bidRects[i].setAttribute('stroke', '#9aa0a6');
+            bidRects[i].setAttribute('stroke-width', '1.4');
+            bidTxts[i].setAttribute('fill', '#202124');
+          } else {
+            bidRects[i].setAttribute('fill', '#ffffff');
+            bidRects[i].setAttribute('stroke', '#dadce0');
+            bidRects[i].setAttribute('stroke-width', '1.4');
+            bidTxts[i].setAttribute('fill', '#9aa0a6');
+          }
+
+          // Ask cell styling (Consistent BLUE semantics!)
+          if (locked && i === 8) {
+            askRects[i].setAttribute('fill', '#e8f0fe');
+            askRects[i].setAttribute('stroke', '#1a73e8');
+            askRects[i].setAttribute('stroke-width', '2');
+            askTxts[i].setAttribute('fill', '#174ea6');
+          } else if (active && !locked && i === askFront) {
+            // Active scan wavefront head!
+            askRects[i].setAttribute('fill', '#e8f0fe');
+            askRects[i].setAttribute('stroke', '#1a73e8');
+            askRects[i].setAttribute('stroke-width', '2');
+            askTxts[i].setAttribute('fill', '#174ea6');
+          } else if (active && !locked && i < askFront) {
+            // Soft scanned wake behind wavefront
+            askRects[i].setAttribute('fill', '#f4f8fe');
+            askRects[i].setAttribute('stroke', '#bfdbfe');
+            askRects[i].setAttribute('stroke-width', '1.4');
+            askTxts[i].setAttribute('fill', '#1a73e8');
+          } else if (ASK_BITS[i] === 1) {
+            askRects[i].setAttribute('fill', '#ffffff');
+            askRects[i].setAttribute('stroke', '#9aa0a6');
+            askRects[i].setAttribute('stroke-width', '1.4');
+            askTxts[i].setAttribute('fill', '#202124');
+          } else {
+            askRects[i].setAttribute('fill', '#ffffff');
+            askRects[i].setAttribute('stroke', '#dadce0');
+            askRects[i].setAttribute('stroke-width', '1.4');
+            askTxts[i].setAttribute('fill', '#9aa0a6');
+          }
+
+          // Shared centerline tick index highlighting
+          if (locked && i === 6) {
+            idxTxts[i].setAttribute('fill', '#137333');
+            idxTxts[i].setAttribute('font-weight', '700');
+          } else if (locked && i === 8) {
+            idxTxts[i].setAttribute('fill', '#174ea6');
+            idxTxts[i].setAttribute('font-weight', '700');
+          } else {
+            idxTxts[i].setAttribute('fill', '#9aa0a6');
+            idxTxts[i].setAttribute('font-weight', '600');
+          }
+        }
+
+        bidOuter.setAttribute('stroke', active ? '#1e8e3e' : '#dadce0');
+        bidDirArr.setAttribute('stroke', active ? '#1e8e3e' : '#5f6368');
+        bidDirTxt.setAttribute('fill', active ? '#137333' : '#5f6368');
+
+        askOuter.setAttribute('stroke', active ? '#1a73e8' : '#dadce0');
+        askDirArr.setAttribute('stroke', active ? '#1a73e8' : '#5f6368');
+        askDirTxt.setAttribute('fill', active ? '#174ea6' : '#5f6368');
+
+        wBid.setAttribute('stroke', active ? '#1e8e3e' : '#cbd5e1');
+        wBid.setAttribute('marker-end', active ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        wAsk.setAttribute('stroke', active ? '#1a73e8' : '#cbd5e1');
+        wAsk.setAttribute('marker-end', active ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        bidEnc.setAttribute('fill', locked ? '#e6f4ea' : '#f8f9fa');
+        bidEnc.setAttribute('stroke', active ? '#1e8e3e' : '#dadce0');
+        bidPill.setAttribute('stroke', active ? '#1e8e3e' : '#dadce0');
+        bidVal.textContent = locked ? '$212.06 (idx 6)' : 'Scanning…';
+        bidVal.setAttribute('fill', active ? '#137333' : '#80868b');
+
+        askEnc.setAttribute('fill', locked ? '#e8f0fe' : '#f8f9fa');
+        askEnc.setAttribute('stroke', active ? '#1a73e8' : '#dadce0');
+        askPill.setAttribute('stroke', active ? '#1a73e8' : '#dadce0');
+        askVal.textContent = locked ? '$212.08 (idx 8)' : 'Scanning…';
+        askVal.setAttribute('fill', active ? '#174ea6' : '#80868b');
+
+        sTop.setAttribute('stroke', locked ? '#1e8e3e' : '#cbd5e1');
+        sBot.setAttribute('stroke', locked ? '#1a73e8' : '#cbd5e1');
+        sprdPill.setAttribute('fill', locked ? '#ffffff' : '#f8f9fa');
+        sprdPill.setAttribute('stroke', locked ? '#202124' : '#dadce0');
+        sprdPill.setAttribute('stroke-width', locked ? '1.8' : '1.5');
+        sprdTxt.textContent = locked ? 'Spread $0.02 · 4 cyc' : '4 cyc · O(1)';
+        sprdTxt.setAttribute('fill', locked ? '#202124' : '#80868b');
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
