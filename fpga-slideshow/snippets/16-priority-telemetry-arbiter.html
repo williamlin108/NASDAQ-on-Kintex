@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Priority OUCH vs Latest-Wins Telemetry Arbiter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Strict priority arbiter draining a 4-deep OUCH order FIFO ahead of a 1-slot latest-wins telemetry overwrite register so logging never stalls order transmission">
+    <defs>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== TOP LANE: OUCH 4-ENTRY PRIORITY FIFO (y = 88..184, x = 48..444, exact 48px L/R & 88px T/B margins!) ==================== -->
+    <rect id="ouchLane" x="48" y="88" width="396" height="96" rx="10" fill="#f8f9fa" stroke="#1e8e3e" stroke-width="1.8" />
+    <text x="68" y="130" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">OUCH Queue</text>
+    <text x="68" y="152" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#1e8e3e">Priority 1 · 4x</text>
+
+    <!-- 4 FIFO Slots inside x = 220..424 -->
+    <g id="ouchSlots" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" text-anchor="middle">
+      <rect id="os0" x="220" y="108" width="48" height="56" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ot0" x="244" y="140" fill="#80868b">—</text>
+
+      <rect id="os1" x="272" y="108" width="48" height="56" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+      <text id="ot1" x="296" y="140" fill="#80868b">—</text>
+
+      <rect id="os2" x="324" y="108" width="48" height="56" rx="6" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5" />
+      <text id="ot2" x="348" y="140" fill="#137333">Can</text>
+
+      <rect id="os3" x="376" y="108" width="48" height="56" rx="6" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5" />
+      <text id="ot3" x="400" y="140" fill="#137333">Buy</text>
+    </g>
+
+    <!-- ==================== BOTTOM LANE: TELEMETRY 1-SLOT LATEST-WINS (y = 246..342, mirror around y = 215!) ==================== -->
+    <rect id="telemLane" x="48" y="246" width="396" height="96" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="68" y="288" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Telemetry</text>
+    <text x="68" y="310" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#1a73e8">Latest Wins · 1x</text>
+
+    <!-- Incoming overwrite feed arrow into single snapshot register tSlot (32px separation from left label!) -->
+    <text id="inTag" x="244" y="290" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#1a73e8">#201</text>
+    <text id="inSub" x="244" y="308" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">48 B</text>
+    <line id="inArr" x1="280" y1="294" x2="310" y2="294" stroke="#1a73e8" stroke-width="2" marker-end="url(#arrBlue)" />
+
+    <rect id="tSlot" x="316" y="266" width="108" height="56" rx="7" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.6" />
+    <text id="tSlotLbl" x="370" y="290" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#174ea6">BBO #201</text>
+    <text id="tSlotSub" x="370" y="309" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">48 B UDP</text>
+
+    <!-- ==================== ORTHOGONAL WIRES INTO PRIORITY ARBITER ==================== -->
+    <path id="wOuch" d="M 444 136 H 476 V 190 H 503" fill="none" stroke="#1e8e3e" stroke-width="2.2" marker-end="url(#arrGreen)" />
+    <path id="wTelem" d="M 444 294 H 476 V 240 H 503" fill="none" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ==================== CENTER ARBITER BLOCK (x = 508..616, y = 162..268, centered on y = 215) ==================== -->
+    <rect id="arbBox" x="508" y="162" width="108" height="106" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.8" />
+    <text x="562" y="206" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Arbiter</text>
+    <text id="arbMode" x="562" y="231" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#137333">1st · OUCH</text>
+
+    <!-- Wire Arbiter -> SFP 2 (616 -> 663, 5px clear of 668) -->
+    <line id="wOut" x1="616" y1="215" x2="663" y2="215" stroke="#1e8e3e" stroke-width="2.4" marker-end="url(#arrGreen)" />
+
+    <!-- ==================== RIGHT OUTPUT: SFP 2 · 10G TX (x = 668..832, exact 48px right margin!) ==================== -->
+    <rect id="txBox" x="668" y="138" width="164" height="154" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="750" y="168" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">SFP 2 · 10G</text>
+
+    <!-- Emitted wire log slots inside SFP 2 (1. Buy, 2. Can, 3. BBO #203) -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" text-anchor="middle">
+      <rect id="tx0" x="688" y="182" width="124" height="28" rx="5" fill="#ffffff" stroke="#dadce0" stroke-width="1.3" />
+      <text id="txt0" x="750" y="200" fill="#80868b">1 · Buy</text>
+
+      <rect id="tx1" x="688" y="216" width="124" height="28" rx="5" fill="#ffffff" stroke="#dadce0" stroke-width="1.3" />
+      <text id="txt1" x="750" y="234" fill="#80868b">2 · Can</text>
+
+      <rect id="tx2" x="688" y="250" width="124" height="28" rx="5" fill="#ffffff" stroke="#dadce0" stroke-width="1.3" />
+      <text id="txt2" x="750" y="268" fill="#80868b">3 · BBO #203</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var ouchLane = document.getElementById('ouchLane');
+      var telemLane = document.getElementById('telemLane');
+      var os2 = document.getElementById('os2');
+      var ot2 = document.getElementById('ot2');
+      var os3 = document.getElementById('os3');
+      var ot3 = document.getElementById('ot3');
+      var inTag = document.getElementById('inTag');
+      var inSub = document.getElementById('inSub');
+      var inArr = document.getElementById('inArr');
+      var tSlot = document.getElementById('tSlot');
+      var tSlotLbl = document.getElementById('tSlotLbl');
+      var tSlotSub = document.getElementById('tSlotSub');
+      var wOuch = document.getElementById('wOuch');
+      var wTelem = document.getElementById('wTelem');
+      var arbBox = document.getElementById('arbBox');
+      var arbMode = document.getElementById('arbMode');
+      var wOut = document.getElementById('wOut');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setTxSlot(idx, state) {
+        var r = document.getElementById('tx' + idx);
+        var t = document.getElementById('txt' + idx);
+        if (state === 'green') {
+          r.setAttribute('fill', '#e6f4ea');
+          r.setAttribute('stroke', '#1e8e3e');
+          t.setAttribute('fill', '#137333');
+        } else if (state === 'blue') {
+          r.setAttribute('fill', '#e8f0fe');
+          r.setAttribute('stroke', '#1a73e8');
+          t.setAttribute('fill', '#174ea6');
+        } else {
+          r.setAttribute('fill', '#ffffff');
+          r.setAttribute('stroke', '#dadce0');
+          t.setAttribute('fill', '#80868b');
+        }
+      }
+
+      function render(prog) {
+        // Strict packet conservation across all 3 stages:
+        // Stage 0 [0.00 .. 0.36]: Buy drains at prog=0.22 (clears from os3 as tx0 lights green!); #201 -> #202 overwrite
+        // Stage 1 [0.36 .. 0.68]: At p=0.50 (mid.png), Buy is in tx0, Can is solely in os3 head, and #203 overwrites #202 in amber! At prog=0.58, Can lands in tx1 and os3 clears!
+        // Stage 2 [0.68 .. 1.00]: OUCH empty -> Arbiter grants 2nd · Telem -> at prog=0.84 (and p=1.00 end.png), BBO #203 lands in tx2 and tSlot clears to '—'!
+
+        var stage = prog < 0.36 ? 0 : (prog < 0.68 ? 1 : 2);
+
+        if (stage === 0) {
+          ouchLane.setAttribute('stroke', '#1e8e3e');
+          var buySent = prog >= 0.22;
+          if (!buySent) {
+            os3.setAttribute('fill', '#e6f4ea'); os3.setAttribute('stroke', '#1e8e3e'); ot3.textContent = 'Buy'; ot3.setAttribute('fill', '#137333');
+            os2.setAttribute('fill', '#e6f4ea'); os2.setAttribute('stroke', '#1e8e3e'); ot2.textContent = 'Can'; ot2.setAttribute('fill', '#137333');
+          } else {
+            os3.setAttribute('fill', '#e6f4ea'); os3.setAttribute('stroke', '#1e8e3e'); ot3.textContent = 'Can'; ot3.setAttribute('fill', '#137333');
+            os2.setAttribute('fill', '#ffffff'); os2.setAttribute('stroke', '#dadce0'); ot2.textContent = '—';   ot2.setAttribute('fill', '#80868b');
+          }
+
+          var ov1 = prog >= 0.20;
+          telemLane.setAttribute('stroke', ov1 ? '#f59e0b' : '#dadce0');
+          inTag.textContent = ov1 ? '#202' : '#201';
+          inTag.setAttribute('fill', ov1 ? '#b45309' : '#1a73e8');
+          inSub.textContent = ov1 ? 'Overwrite' : '48 B';
+          inSub.setAttribute('fill', ov1 ? '#b45309' : '#5f6368');
+          inArr.setAttribute('stroke', ov1 ? '#f59e0b' : '#1a73e8');
+          inArr.setAttribute('marker-end', ov1 ? 'url(#arrAmber)' : 'url(#arrBlue)');
+
+          tSlot.setAttribute('fill', ov1 ? '#fef7e0' : '#e8f0fe');
+          tSlot.setAttribute('stroke', ov1 ? '#f59e0b' : '#1a73e8');
+          tSlotLbl.textContent = ov1 ? 'BBO #202' : 'BBO #201';
+          tSlotLbl.setAttribute('fill', ov1 ? '#b45309' : '#174ea6');
+          tSlotSub.textContent = ov1 ? '#201 → #202' : '48 B UDP';
+          tSlotSub.setAttribute('fill', ov1 ? '#b45309' : '#5f6368');
+
+          wOuch.setAttribute('stroke', '#1e8e3e'); wOuch.setAttribute('marker-end', 'url(#arrGreen)');
+          wTelem.setAttribute('stroke', '#cbd5e1'); wTelem.setAttribute('marker-end', 'url(#arrGray)');
+          arbBox.setAttribute('fill', '#e6f4ea'); arbBox.setAttribute('stroke', '#1e8e3e');
+          arbMode.textContent = '1st · OUCH'; arbMode.setAttribute('fill', '#137333');
+          wOut.setAttribute('stroke', '#1e8e3e'); wOut.setAttribute('marker-end', 'url(#arrGreen)');
+
+          setTxSlot(0, buySent ? 'green' : 'idle');
+          setTxSlot(1, 'idle');
+          setTxSlot(2, 'idle');
+        } else if (stage === 1) {
+          ouchLane.setAttribute('stroke', '#1e8e3e');
+          telemLane.setAttribute('stroke', '#f59e0b');
+          var canSent = prog >= 0.58;
+          if (!canSent) {
+            os3.setAttribute('fill', '#e6f4ea'); os3.setAttribute('stroke', '#1e8e3e'); ot3.textContent = 'Can'; ot3.setAttribute('fill', '#137333');
+          } else {
+            os3.setAttribute('fill', '#ffffff'); os3.setAttribute('stroke', '#dadce0'); ot3.textContent = '—';   ot3.setAttribute('fill', '#80868b');
+          }
+          os2.setAttribute('fill', '#ffffff'); os2.setAttribute('stroke', '#dadce0'); ot2.textContent = '—'; ot2.setAttribute('fill', '#80868b');
+
+          inTag.textContent = '#203';
+          inTag.setAttribute('fill', '#b45309');
+          inSub.textContent = 'Overwrite';
+          inSub.setAttribute('fill', '#b45309');
+          inArr.setAttribute('stroke', '#f59e0b');
+          inArr.setAttribute('marker-end', 'url(#arrAmber)');
+
+          tSlot.setAttribute('fill', '#fef7e0');
+          tSlot.setAttribute('stroke', '#f59e0b');
+          tSlotLbl.textContent = 'BBO #203';
+          tSlotLbl.setAttribute('fill', '#b45309');
+          tSlotSub.textContent = '#202 → #203';
+          tSlotSub.setAttribute('fill', '#b45309');
+
+          wOuch.setAttribute('stroke', '#1e8e3e'); wOuch.setAttribute('marker-end', 'url(#arrGreen)');
+          wTelem.setAttribute('stroke', '#cbd5e1'); wTelem.setAttribute('marker-end', 'url(#arrGray)');
+          arbBox.setAttribute('fill', '#e6f4ea'); arbBox.setAttribute('stroke', '#1e8e3e');
+          arbMode.textContent = '1st · OUCH'; arbMode.setAttribute('fill', '#137333');
+          wOut.setAttribute('stroke', '#1e8e3e'); wOut.setAttribute('marker-end', 'url(#arrGreen)');
+
+          setTxSlot(0, 'green');
+          setTxSlot(1, canSent ? 'green' : 'idle');
+          setTxSlot(2, 'idle');
+        } else {
+          ouchLane.setAttribute('stroke', '#dadce0');
+          telemLane.setAttribute('stroke', '#1a73e8');
+          os3.setAttribute('fill', '#ffffff'); os3.setAttribute('stroke', '#dadce0'); ot3.textContent = '—'; ot3.setAttribute('fill', '#80868b');
+          os2.setAttribute('fill', '#ffffff'); os2.setAttribute('stroke', '#dadce0'); ot2.textContent = '—'; ot2.setAttribute('fill', '#80868b');
+
+          var telemSent = prog >= 0.84;
+          inTag.textContent = '#203';
+          inTag.setAttribute('fill', '#80868b');
+          inSub.textContent = 'Latest';
+          inSub.setAttribute('fill', '#80868b');
+          inArr.setAttribute('stroke', '#cbd5e1');
+          inArr.setAttribute('marker-end', 'url(#arrGray)');
+
+          if (!telemSent) {
+            tSlot.setAttribute('fill', '#e8f0fe');
+            tSlot.setAttribute('stroke', '#1a73e8');
+            tSlotLbl.textContent = 'BBO #203';
+            tSlotLbl.setAttribute('fill', '#174ea6');
+            tSlotSub.textContent = '48 B UDP';
+            tSlotSub.setAttribute('fill', '#5f6368');
+          } else {
+            tSlot.setAttribute('fill', '#ffffff');
+            tSlot.setAttribute('stroke', '#dadce0');
+            tSlotLbl.textContent = '—';
+            tSlotLbl.setAttribute('fill', '#80868b');
+            tSlotSub.textContent = '48 B UDP';
+            tSlotSub.setAttribute('fill', '#80868b');
+          }
+
+          wOuch.setAttribute('stroke', '#cbd5e1'); wOuch.setAttribute('marker-end', 'url(#arrGray)');
+          wTelem.setAttribute('stroke', '#1a73e8'); wTelem.setAttribute('marker-end', 'url(#arrBlue)');
+          arbBox.setAttribute('fill', '#e8f0fe'); arbBox.setAttribute('stroke', '#1a73e8');
+          arbMode.textContent = '2nd · Telem'; arbMode.setAttribute('fill', '#174ea6');
+          wOut.setAttribute('stroke', '#1a73e8'); wOut.setAttribute('marker-end', 'url(#arrBlue)');
+
+          setTxSlot(0, 'green');
+          setTxSlot(1, 'green');
+          setTxSlot(2, telemSent ? 'blue' : 'idle');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4400);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
