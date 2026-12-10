@@ -26,6 +26,7 @@ create new .md files or duplicate content between files: link to the owner inste
 | `projects/<name>/AGENTS.md` + `CLAUDE.md` | Pointers for that project | Working in that project (auto-loaded) | Rarely; keep as pointers |
 | `projects/<name>/docs/README.md` | That project only: purpose, dated status, next steps, project-specific notes | Working on that project's code | Project status or plans change. No general workflow content (that's user-guide/how-it-works) |
 | `fpga/Trader/README.md` | Vivado project: how to open, file status, XDC open work | Working on the FPGA design or XDC | File status or XDC state changes. Dated, short |
+| `HANDOFF.md` | Cross-machine agent handoff: verified status, Vivado IP/bring-up steps, FPGA↔DPDK network contract | Picking up Vivado synthesis/bring-up on another machine | Major handoff milestone or open bring-up work changes |
 
 ## Rules for docs
 
