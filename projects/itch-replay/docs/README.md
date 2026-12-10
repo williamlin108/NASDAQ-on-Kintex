@@ -17,7 +17,7 @@ Bringing up the whole system: [BRINGUP.md](../../../docs/BRINGUP.md).
 | [src/dpdk_io.c](../src/dpdk_io.c) | DPDK ports, frame I/O and TSC clock for the engine; the two run modes |
 | [src/replay.c](../src/replay.c) | The engine (no DPDK): pacing, MoldUDP64, injections, OUCH answers, telemetry, JSON events, commands |
 | [src/exchange.c](../src/exchange.c) | Simulated exchange for the FPGA's orders: same rules as `fpga/tb/tb_ouch_model.sv` |
-| [src/itch_file.c](../src/itch_file.c) | Loads `.gz` or plain ITCH files, filtered to one ticker |
+| [src/itch_file.c](../src/itch_file.c) | Loads `.gz` or plain ITCH files, filtered to one ticker (or the whole market) and from a start time |
 | [src/wire.c](../src/wire.c) | Ethernet/IPv4/UDP, MoldUDP64, ITCH builders, OUCH 5.0, telemetry, control |
 | [src/ctl.c](../src/ctl.c) | Unix-socket JSON-lines server for the dashboard |
 | [src/jsonl.c](../src/jsonl.c) | Minimal JSON helpers for the commands |
@@ -56,10 +56,12 @@ lists all options; the important ones:
 | `--speed X` | `1` | 1 = real time, 0 = as fast as possible |
 | `--max-pps N` | none | Packet rate cap (use 10000 with the virtual FPGA) |
 | `--open-at HH:MM` | off | Inject an opening cross; needed for BX files like the bundled one |
+| `--start-at HH:MM` | off | Start mid-day: skip records before then except S and R; opens trading 5 min later unless `--open-at` (see `docs/protocol.md`, "Starting mid-day") |
+| `--no-filter` | off | Send every stock, not only `--ticker`; the FPGA's pre-filter drops the rest. The ticker's R must be in the file |
 | `--trade` | off | Send TRADE on after starting |
 | `--ctl PATH` | | Service mode: the dashboard drives it over this socket |
 | `--save-filtered PATH` | | Also write the filtered records (load them next time in a moment) |
-| `--max-msgs N` | `1` | ITCH messages per packet; more can overrun the FPGA (no input FIFO) |
+| `--max-msgs N` | `1` | ITCH messages per packet (up to 64). More than about 20 *of our stock* in one packet can overrun the FPGA (no input FIFO); with `--no-filter` most messages are other stocks and are dropped first |
 | `--drain-us N` | `20` | Gap between an injected message and its OUCH answer |
 | `--port-itch N` / `--port-ouch N` | `0` / `1` | Which DPDK port is cabled to SFP 1 / SFP 2 |
 | `--host-ip`, `--fpga-ip`, `--fpga-mac` | `192.168.10.1`, `.2`, `02:00:00:4b:55:33` | Addresses |
@@ -78,9 +80,20 @@ filter, so filter once and keep the result:
 
 `itch-filter` prints JSON progress lines (the dashboard's import uses it).
 
+**Whole market (`--no-filter`).** To feed the FPGA the unfiltered market, as the real feed
+would, load the raw day file with `--no-filter`: every message goes out, packed up to
+`--max-msgs` per packet (64 fits about 1,400 bytes), and the FPGA's pre-filter drops the other
+stocks. Everything loaded is held in memory, which for a full whole-market day is the
+file's uncompressed size (several times the `.gz`): use `--start-at` to load only part of
+the day. The virtual FPGA simulates every clock cycle and is far slower than the board, so
+replay a window there rather than a whole day. The ticker's `R` message must be in the
+file, even with `--start-at` (the loader keeps every `R`).
+
 ## Status (2026-12-10)
 
-- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 111 checks.
+- Builds with zero warnings against DPDK 25.11.3 (WSL Ubuntu 26.04); `test-host` passes 125 checks.
+- `--no-filter` and `--start-at` are unit-tested (loader and control API) but not yet run
+  end to end against the virtual FPGA.
 - **End to end with the virtual FPGA** (`fpga/sim/vfpga`, through `net_af_packet`): the
   whole bundled QQQ day, `--speed 0 --max-pps 10000 --open-at 11:30 --trade`, ran with no
   fault: 2727 orders, 937 fills, 1790 cancels, 223751 telemetry frames, ending LONG 100 like

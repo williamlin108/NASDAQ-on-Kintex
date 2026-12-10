@@ -48,6 +48,8 @@ struct replay_cfg {
 	double speed;			/* 1.0 = real time, 0 = as fast as possible */
 	uint32_t max_pps;		/* cap on ITCH packets per second, 0 = none */
 	uint64_t open_ts;		/* inject an opening cross at this ITCH time (ns), 0 = off */
+	uint64_t start_ts;		/* load only from this ITCH time (ns; S and R kept), 0 = all */
+	bool whole_market;		/* load every stock, not only the ticker (FPGA pre-filters) */
 	uint64_t drain_ns;		/* gap between an injected message and its OUCH answer */
 	bool exchange_on;		/* answer the FPGA's orders */
 	bool reset_on_start;		/* send RESET to the FPGA before each replay */
@@ -98,6 +100,7 @@ struct replay {
 	uint64_t hold_until;
 	uint64_t next_pkt_ns;
 	bool open_sent;
+	bool open_auto;		/* cfg.open_ts was picked by the last load's start time */
 	uint64_t last_itch_tx_ns;
 	bool lat_armed;
 	uint64_t next_hello_ns;

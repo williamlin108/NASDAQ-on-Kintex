@@ -16,8 +16,9 @@
  *   5. seq 11: a heartbeat (count 0)
  *   6. seq 11: one add on the bid
  *   7. seq 50: an add after a sequence gap -> FC_SEQ_GAP through ext_fault_req
- * Checks: locate latched, best bid/ask price and shares after each step, every message
- * reached the tracker, no fault until the gap, then FC_SEQ_GAP latched and the book frozen.
+ * Checks: locate latched (itch_parser and udp_mold_parser's pre-filter agree), best bid/ask
+ * price and shares after each step, every message of our stock reached the tracker and the
+ * locate-7 add was dropped by the pre-filter, no fault until the gap, then FC_SEQ_GAP latched and the book frozen.
  * Trading is disabled (trade_enable = 0); the order path is covered by tb_tracker_system.
  */
 
@@ -76,7 +77,7 @@ module tb_frontend;
       .m_tready(mac_tready), .fault_req(mac_fault_req), .fault_code(mac_fault_code)
   );
 
-  udp_mold_parser u_mold (
+  udp_mold_parser #(.SYMBOL(SYMBOL)) u_mold (
       .clk, .rst,
       .s_tdata(mac_tdata), .s_tkeep(mac_tkeep), .s_tlast(mac_tlast), .s_tvalid(mac_tvalid),
       .s_tready(mac_tready),
@@ -308,6 +309,8 @@ module tb_frontend;
     check_eq(n_msgs, 3, "frame 2: two messages delivered");
     check(u_core.locate_valid, "locate latched");
     check_eq(32'(u_core.our_locate), 32'(LOC), "our locate");
+    check(u_mold.pf_valid, "pre-filter learnt the locate");
+    check_eq(32'(u_mold.pf_locate), 32'(LOC), "pre-filter locate = itch_parser locate");
 
     // 3. Five adds in one frame (one on another locate).
     m = {};
@@ -317,7 +320,8 @@ module tb_frontend;
     m.push_back(m_a(LOC, 64'd201, 1'b0, 32'd300, px(B0 + 2)));
     m.push_back(m_a(LOC, 64'd202, 1'b0, 32'd50, px(B0 + 2)));
     send(64'd4, m, 0);
-    check_eq(n_msgs, 8, "frame 3: five messages delivered");
+    // The other stock's add is dropped by udp_mold_parser's pre-filter: 4 of 5 delivered.
+    check_eq(n_msgs, 7, "frame 3: four of five messages delivered");
     check(dbg_bid_valid && dbg_ask_valid, "both sides valid");
     check_eq(dbg_bid_price, px(B0), "frame 3: best bid price");
     check_eq(32'(u_core.bid_shares), 100, "frame 3: best bid shares");
@@ -329,18 +333,18 @@ module tb_frontend;
     m.push_back(m_x(64'd101, 32'd40));
     m.push_back(m_a(LOC, 64'd103, 1'b1, 32'd70, px(B0 + 1)));
     send(64'd9, m, 4);
-    check_eq(n_msgs, 10, "frame 4: two messages delivered");
+    check_eq(n_msgs, 9, "frame 4: two messages delivered");
     check_eq(dbg_bid_price, px(B0 + 1), "frame 4: better bid");
     check_eq(32'(u_core.bid_shares), 70, "frame 4: best bid shares");
 
     // 5. Heartbeat (count 0) keeps the sequence; 6. one more add.
     m = {};
     send(64'd11, m, 4);
-    check_eq(n_msgs, 10, "heartbeat delivers nothing");
+    check_eq(n_msgs, 9, "heartbeat delivers nothing");
     m = {};
     m.push_back(m_a(LOC, 64'd104, 1'b1, 32'd30, px(B0 + 1)));
     send(64'd11, m, 0);
-    check_eq(n_msgs, 11, "frame 6: one message delivered");
+    check_eq(n_msgs, 10, "frame 6: one message delivered");
     check_eq(32'(u_core.bid_shares), 100, "frame 6: best bid shares");
     check(!fault, $sformatf("no fault before the gap (%s)", fault_code.name()));
     check(n_logs > 0, "spread log records produced");

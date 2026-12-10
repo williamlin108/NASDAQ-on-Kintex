@@ -22,6 +22,8 @@ clocking, telemetry priority).
 
 Build after change 1: WNS +0.027 ns, 0 failing endpoints. The worst path is now `sfp2_tx`'s running CRC, which did not change (+0.417 ns in the previous build): placement variation, not a new problem.
 
+Build after the `udp_mold_parser` pre-filter (README "Changes made", 7): WNS +0.016 ns, 0 failing endpoints. All of the top 10 paths are the pre-filter's own push-range logic into the byte-queue write enables; neither the `sfp2_tx` CRC nor path 8 is in the top 10, so change 8 is still not needed.
+
 Verification for this check: `fpga/scripts/run_all_tests.sh` with Verilator 5.054, all 27
 items pass. `tb_sfp2_link` needed a testbench fix: block-local `int x = expr;` in a static
 `initial` is initialised once at time 0 under 5.054 (5.032 treated it as automatic).

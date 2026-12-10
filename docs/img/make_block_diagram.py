@@ -89,13 +89,15 @@ def main():
     fe = [
         ("eth_rx_mac", ["XGMII → frames, no frame buffer:", "holds 1 word to strip the FCS",
                         "CRC-32 residue check", "`→ FC_BAD_CRC"]),
-        ("udp_mold_parser", ["fixed-offset header (8 words)", "byte queue: 128 B shift-",
-                             "register FIFO, 1 msg per tlast", "`seq ≠ expected → FC_SEQ_GAP"]),
+        ("udp_mold_parser", ["fixed-offset header (8 words)", "`pre-filter: S, R, our locate",
+                             "(locate ← R(SYMBOL)), others", "dropped before the queue",
+                             "byte queue: 128 B shift-", "register FIFO, 1 msg per tlast",
+                             "`seq ≠ expected → FC_SEQ_GAP"]),
         ("itch_parser", ["decodes fields into itch_msg_t", "`our_locate ← R(SYMBOL)",
-                         "other stocks dropped", "`→ s_msg (itch_msg_t)"]),
+                         "other stocks dropped", "(second check)", "`→ s_msg (itch_msg_t)"]),
     ]
     fw = (C + CW - L - 20 - 2 * 8) / 3
-    fh = box_h(fe[0][1])
+    fh = max(box_h(lines) for _, lines in fe)
     box(L, fy, C + CW - L, fh + 40, "Front end (SFP 1)")
     for i, (name, lines) in enumerate(fe):
         x = L + 10 + i * (fw + 8)

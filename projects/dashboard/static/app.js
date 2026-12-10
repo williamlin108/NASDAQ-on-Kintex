@@ -551,7 +551,10 @@ function timeToSec(v) {
 
 /** Wire up the buttons. */
 function bindControls() {
-  $("btn-load").onclick = () => cmd("load", { path: $("file").value, ticker: $("ticker").value.trim().toUpperCase() });
+  $("btn-load").onclick = () => cmd("load", {
+    path: $("file").value, ticker: $("ticker").value.trim().toUpperCase(),
+    whole_market: $("wholemkt").checked ? 1 : 0, start_at: timeToSec($("startat").value),
+  });
   $("btn-start").onclick = () => cmd("start");
   $("btn-pause").onclick = () => cmd("pause");
   $("btn-resume").onclick = () => cmd("resume");

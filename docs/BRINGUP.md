@@ -69,7 +69,7 @@ meson test -C projects/itch-replay/build --print-errorlogs      # host unit test
 bash fpga/scripts/run_all_tests.sh   # every FPGA testbench (the QQQ day takes the longest)
 ```
 
-**Expect:** `test-host` passes (111 checks); `run_all_tests.sh` ends with all testbenches PASS
+**Expect:** `test-host` passes (125 checks); `run_all_tests.sh` ends with all testbenches PASS
 and no warnings.
 
 ## 3. Virtual demo (no NIC, no board)
@@ -145,7 +145,11 @@ python3 -I ../dashboard/server.py           # http://localhost:8080
 
 Real NASDAQ files: download `MMDDYYYY.NASDAQ_ITCH50.gz` from NASDAQ's sample data
 (emi.nasdaq.com/ITCH/Nasdaq ITCH/) into `~/itch/`, then **Import raw** in the dashboard (or
-`build/itch-filter`). The ticker must match the bitstream's `SYMBOL` (QQQ).
+`build/itch-filter`). The ticker must match the bitstream's `SYMBOL` (QQQ). To send the
+unfiltered market instead, load the raw file with `--no-filter` (dashboard: **Whole market**)
+and the FPGA's pre-filter drops the other stocks; to start mid-day use `--start-at HH:MM`
+(dashboard: **Start at**). Both are described in `docs/protocol.md`; a whole day of the whole
+market needs its uncompressed size in RAM, so replay a window.
 
 ## Debugging table
 

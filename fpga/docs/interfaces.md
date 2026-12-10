@@ -79,6 +79,7 @@ preamble/SFD/FCS stripped. CRC-32 checked; a mismatch raises `FC_BAD_CRC` at fra
 ### udp_mold_parser
 ```
 parameter logic [15:0] UDP_PORT = 16'd12345
+parameter logic [63:0] SYMBOL   = "AAPL    "                    // = itch_parser's SYMBOL
 input  s_tdata, s_tkeep, s_tlast, s_tvalid, output s_tready     // frame stream
 output m_tdata, m_tkeep, m_tlast, m_tvalid, input m_tready      // one ITCH message per tlast
 output logic fault_req, output fault_code_e fault_code          // FC_SEQ_GAP
@@ -89,6 +90,16 @@ EtherType 0x0800 / IHL 5 / protocol 17 / destination port `UDP_PORT` is dropped.
 message is re-aligned so its byte 0 is in `tdata[7:0]` of its first beat. The first
 packet after reset sets the expected sequence number; afterwards `seq != expected`
 raises `FC_SEQ_GAP`; `expected = seq + count`.
+
+**Pre-filter.** Only the messages `itch_parser` would keep enter the byte queue: before our
+locate is known, S and R; afterwards, S and every message whose stock locate is ours. The
+locate is learnt here from the first R whose symbol is `SYMBOL` (the same rule as
+`itch_parser`, which still filters as a second check). A record is classified once its
+length, type and locate bytes are in; its bytes are pushed provisionally and taken back out
+if it is dropped, and the output side waits (at most one cycle) before starting an
+undecided record. Dropped messages cost only their input beats, so a whole-market feed does
+not back up the queue. A record length below 12 turns the filter off for the rest of the
+packet. Bytes after the last record (Ethernet padding) are not queued.
 
 ### itch_parser
 ```

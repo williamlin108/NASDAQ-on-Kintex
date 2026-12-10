@@ -18,10 +18,26 @@
  * The output side keeps draining a frame's last messages while the input side already takes
  * header beats 0..6 of the next frame; only header beat 7 (which seeds the queue) waits.
  *
+ * Pre-filter (input side): the input side walks the [length][message] records as they arrive
+ * and pushes into the queue only the messages itch_parser would keep, so a whole-market feed
+ * does not fill the queue with other stocks. A record is classified once its first 5 bytes
+ * (length, type, stock locate) are in:
+ *   - before our locate is known: keep S and R (the R for SYMBOL teaches the locate);
+ *   - afterwards: keep S and every message with our locate; other stocks are dropped.
+ * Our locate is learnt here from the first R whose symbol equals SYMBOL, the same rule as
+ * itch_parser, so the two always agree (itch_parser still filters as a second check).
+ * The decision is registered and applied the next cycle: the record's bytes are pushed
+ * provisionally and taken back out of the queue (cnt moved back to rec_start) if it is
+ * dropped. The output side does not start a record while it is undecided, which costs at
+ * most one cycle when the record's 5 header bytes straddle two beats. A record length below
+ * 12 (no ITCH message is that short) turns the filter off for the rest of the packet.
+ * Bytes after the packet's last record (Ethernet padding) are not pushed.
+ *
  * Throughput limit: a re-aligned message of L bytes needs ceil(L/8) output beats but brings
- * only (L+2)/8 input beats, so dense frames of short messages build a backlog in the queue.
- * When the queue is full s_tready drops; eth_rx_mac then reports FC_OVERRUN (the handoff's
- * accepted "no input FIFO" limit). QSIZE sets how much backlog is absorbed.
+ * only (L+2)/8 input beats, so dense frames of short messages for our stock build a backlog
+ * in the queue (dropped messages cost input beats only, so they let it drain). When the queue
+ * is full s_tready drops; eth_rx_mac then reports FC_OVERRUN (the handoff's accepted "no
+ * input FIFO" limit). QSIZE sets how much backlog is absorbed.
  *
  * Sequence check: the first matching packet after rst sets the expected number; afterwards
  * seq != expected raises FC_SEQ_GAP; expected = seq + count (heartbeats, count 0, too).
@@ -30,7 +46,8 @@
 module udp_mold_parser
   import tracker_pkg::*;
 #(
-  parameter logic [15:0] UDP_PORT = 16'd12345
+  parameter logic [15:0] UDP_PORT = 16'd12345,
+  parameter logic [63:0] SYMBOL   = "AAPL    "   // 8 ASCII chars, space padded (= itch_parser)
 ) (
   input  logic        clk,
   input  logic        rst,
@@ -95,6 +112,50 @@ module udp_mold_parser
   logic [CNT_W-1:0]   need_bytes;   // queue bytes the next pop consumes
   logic               can_pop, skip_fire, out_fire, msg_done, frame_done, truncated;
   logic [CNT_W-1:0]   pop_n, push_n;
+
+  // Pre-filter: record walker on the input side (see the header)
+  typedef enum logic [1:0] {
+    ST_UNDEC,   // header not classified yet: bytes are pushed provisionally
+    ST_KEEP,
+    ST_DROP
+  } rec_st_e;
+
+  localparam int MIN_LEN = 12;           // shortest ITCH 5.0 message (S)
+
+  logic               w_on;          // walking this packet's records
+  logic [2:0]         w_hcnt;        // header bytes of the current record seen (0..5)
+  logic [7:0]         w_hdr [5];     // len hi, len lo, type, locate hi, locate lo
+  logic [15:0]        w_left;        // bytes of the current record still to come (w_hcnt >= 2)
+  logic [5:0]         w_roff;        // bytes of the current record seen, saturates at 32
+  logic [15:0]        w_started;     // records of this packet started so far
+  logic [15:0]        w_count;       // records in this packet
+  rec_st_e            w_st;          // status of the current record
+  logic [CNT_W-1:0]   rec_start;     // queue position of the current record's first byte
+  logic               dec_v, dec_keep;  // a decision for the current record, applied now
+  logic [7:0]         sym_buf [8];   // R symbol bytes (record offsets 13..20)
+  logic               sym_chk;       // the current R's symbol is complete: compare it now
+  logic [15:0]        sym_loc;       // that R's locate
+  logic [15:0]        pf_locate;     // our stock locate, learnt from the R for SYMBOL
+  logic               pf_valid;
+
+  // Pre-filter: per-beat combinational results
+  logic [3:0]         nv;            // valid bytes in the beat
+  logic [3:0]         s_a;           // beat bytes that belong to the current record
+  logic               new_start;     // a new record starts at byte s_a of this beat
+  logic [3:0]         nb;            // bytes of the new record in this beat (nv - s_a)
+  rec_st_e            st_eff;        // current record status after applying dec_v
+  logic               retract;       // drop the current record's provisional bytes now
+  logic               drop_done;     // a record was dropped (counts as finished)
+  logic               push_a, push_b;
+  logic [3:0]         lo, hi;        // beat bytes [lo, hi) go into the queue
+  logic [CNT_W-1:0]   xbase;         // queue position the push continues from (before pops)
+  logic [CNT_W-1:0]   base;          // xbase after this cycle's pops
+  logic               hold_head;     // the queue head is a record that is still undecided
+  logic [7:0]         hdr_c [5];     // current record header with this beat's bytes
+  logic [7:0]         hdr_n [5];     // new record header bytes in this beat
+  logic               cur_hdr_done, new_hdr_done, bad_len;
+  logic [15:0]        len_c, len_n;
+  logic               cls_keep;
 
   // Returns byte k of a 64-bit beat.
   function automatic logic [7:0] in_byte(input logic [63:0] d, input int k);
@@ -184,6 +245,139 @@ module udp_mold_parser
   end
 
   // ---------------------------------------------------------------------------
+  // Pre-filter
+  // ---------------------------------------------------------------------------
+
+  // Says whether a record with this type and stock locate goes into the queue.
+  function automatic logic classify(input logic [7:0] t, input logic [15:0] loc,
+                                    input logic lock, input logic [15:0] ours);
+    if (t == "S") return 1'b1;
+    if (!lock)    return t == "R";
+    return loc == ours;
+  endfunction
+
+  assign nv        = 4'(keep_count(s_tkeep));
+  assign st_eff    = dec_v ? (dec_keep ? ST_KEEP : ST_DROP) : w_st;
+  assign retract   = dec_v && !dec_keep && out_active;
+  assign drop_done = retract;
+
+  // Splits the beat into the current record's bytes [0, s_a) and a new record's [s_a, nv).
+  always_comb begin
+    if (!w_on || w_hcnt < 3'd2)    s_a = nv;   // filter off, or length still straddling
+    else if (w_left < 16'(nv))     s_a = w_left[3:0];
+    else                           s_a = nv;
+  end
+  assign new_start = w_on && (s_a < nv) && (w_started != w_count);
+  assign nb        = nv - s_a;
+
+  // Completes both records' headers (length, type, locate) with this beat's bytes.
+  always_comb begin
+    for (int j = 0; j < 5; j++) begin
+      hdr_c[j] = w_hdr[j];
+      if (3'(j) >= w_hcnt && (4'(j) - {1'b0, w_hcnt}) < s_a)
+        hdr_c[j] = in_byte(s_tdata, j - int'(w_hcnt));
+      hdr_n[j] = (4'(j) < nb) ? in_byte(s_tdata, int'(s_a) + j) : 8'h00;
+    end
+  end
+  assign len_c        = {hdr_c[0], hdr_c[1]};
+  assign len_n        = {hdr_n[0], hdr_n[1]};
+  assign cur_hdr_done = w_on && !new_start && (w_hcnt < 3'd5) &&
+                        ({1'b0, w_hcnt} + s_a >= 4'd5);
+  assign new_hdr_done = new_start && (nb >= 4'd5);
+  // A length becomes known this beat: the current record's (straddled) or the new one's.
+  assign bad_len      = push_fire && ((w_on && !new_start && w_hcnt == 3'd1 && len_c < 16'(MIN_LEN)) ||
+                                      (new_start && nb >= 4'd2 && len_n < 16'(MIN_LEN)));
+  assign cls_keep     = new_hdr_done ? classify(hdr_n[2], {hdr_n[3], hdr_n[4]}, pf_valid, pf_locate)
+                                     : classify(hdr_c[2], {hdr_c[3], hdr_c[4]}, pf_valid, pf_locate);
+
+  // Which bytes go into the queue: the current record unless dropped, a new record
+  // provisionally; padding after the last record never.
+  assign push_a = !w_on || (st_eff != ST_DROP);
+  assign push_b = new_start;
+  assign lo     = push_a ? 4'd0 : s_a;
+  assign hi     = push_b ? nv : s_a;
+  assign xbase  = retract ? rec_start : cnt;
+  assign base   = xbase - pop_n;
+  // The head record is undecided: the output side waits rather than start it.
+  assign hold_head = w_on && (w_st == ST_UNDEC) && (rec_start == '0);
+
+  // Walks the records: header capture, remaining length, decisions, our locate.
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      w_on      <= 1'b0;
+      w_st      <= ST_KEEP;
+      dec_v     <= 1'b0;
+      dec_keep  <= 1'b0;
+      sym_chk   <= 1'b0;
+      pf_valid  <= 1'b0;
+      pf_locate <= '0;
+    end else begin
+      dec_v     <= 1'b0;
+      sym_chk   <= 1'b0;
+      w_st      <= st_eff;
+      rec_start <= rec_start - pop_n;
+      if (sym_chk && !pf_valid &&
+          {sym_buf[0], sym_buf[1], sym_buf[2], sym_buf[3],
+           sym_buf[4], sym_buf[5], sym_buf[6], sym_buf[7]} == SYMBOL) begin
+        pf_valid  <= 1'b1;
+        pf_locate <= sym_loc;
+      end
+      if (hdr_last) begin
+        // Header beat 7 carries the first record's length (bytes 6-7), seeded at q[0..1].
+        w_count   <= count_eff;
+        w_started <= 16'd1;
+        w_hdr[0]  <= in_byte(s_tdata, 6);
+        w_hdr[1]  <= in_byte(s_tdata, 7);
+        w_hcnt    <= 3'd2;
+        w_left    <= {in_byte(s_tdata, 6), in_byte(s_tdata, 7)};
+        w_roff    <= 6'd2;
+        rec_start <= '0;
+        if ({in_byte(s_tdata, 6), in_byte(s_tdata, 7)} < 16'(MIN_LEN)) begin
+          w_on <= 1'b0;
+          w_st <= ST_KEEP;
+        end else begin
+          w_on <= start_body;
+          w_st <= ST_UNDEC;
+        end
+      end else if (push_fire && w_on) begin
+        // R symbol bytes (record offsets 13..20) of the current record
+        for (int j = 0; j < 8; j++) begin
+          for (int k = 0; k < 8; k++) begin
+            if (4'(k) < s_a && int'(w_roff) + k == 13 + j) sym_buf[j] <= in_byte(s_tdata, k);
+          end
+        end
+        if (w_roff <= 6'd20 && 7'(w_roff) + 7'(s_a) > 7'd20 && w_hdr[2] == "R") begin
+          sym_chk <= 1'b1;
+          sym_loc <= {w_hdr[3], w_hdr[4]};
+        end
+        if (new_start) begin
+          w_started <= w_started + 16'd1;
+          for (int j = 0; j < 5; j++) w_hdr[j] <= hdr_n[j];
+          w_hcnt    <= (nb >= 4'd5) ? 3'd5 : nb[2:0];
+          w_left    <= (nb >= 4'd2) ? len_n + 16'd2 - 16'(nb) : '0;
+          w_roff    <= 6'(nb);
+          rec_start <= base + CNT_W'(s_a - lo);
+          w_st      <= ST_UNDEC;
+        end else begin
+          for (int j = 0; j < 5; j++) w_hdr[j] <= hdr_c[j];
+          w_hcnt <= ({1'b0, w_hcnt} + s_a >= 4'd5) ? 3'd5 : 3'({1'b0, w_hcnt} + s_a);
+          if (w_hcnt >= 3'd2) w_left <= w_left - 16'(s_a);
+          else                w_left <= len_c + 16'd1 - 16'(nv);   // 1 byte seen before
+          w_roff <= (w_roff >= 6'd32) ? w_roff : w_roff + 6'(s_a);
+        end
+        if (bad_len) begin
+          // Our choice: a record too short to be ITCH turns the filter off for this packet.
+          w_on <= 1'b0;
+          w_st <= ST_KEEP;
+        end else if (cur_hdr_done || new_hdr_done) begin
+          dec_v    <= 1'b1;
+          dec_keep <= cls_keep;
+        end
+      end
+    end
+  end
+
+  // ---------------------------------------------------------------------------
   // Output side
   // ---------------------------------------------------------------------------
 
@@ -193,7 +387,7 @@ module udp_mold_parser
   assign n_take     = (cur_len >= 16'd8) ? 4'd8 : cur_len[3:0];
   assign off        = need_len ? CNT_W'(2) : '0;
   assign need_bytes = off + CNT_W'(n_take);
-  assign can_pop    = out_active && (cnt >= need_bytes);
+  assign can_pop    = out_active && (cnt >= need_bytes) && !hold_head;
   // Our choice: a zero-length message carries nothing, so it is skipped (counted as done).
   assign skip_fire  = can_pop && need_len && (len_head == 16'd0);
   assign m_tvalid   = can_pop && (n_take != 4'd0);
@@ -204,12 +398,14 @@ module udp_mold_parser
                                : {q[7], q[6], q[5], q[4], q[3], q[2], q[1], q[0]};
 
   assign msg_done   = skip_fire || (out_fire && m_tlast);
-  assign frame_done = msg_done && (msgs_left == 16'd1);
+  // A packet is done when its last record is out or dropped (both can finish in one cycle).
+  assign frame_done = (msg_done || drop_done) &&
+                      (msgs_left == 16'(msg_done) + 16'(drop_done));
   // Our choice: a frame that ends before its last message is complete is dropped.
   assign truncated  = out_active && (in_state != I_BODY) && (cnt < need_bytes);
 
   assign pop_n  = out_fire ? need_bytes : (skip_fire ? CNT_W'(2) : '0);
-  assign push_n = push_fire ? keep_count(s_tkeep) : '0;
+  assign push_n = push_fire ? CNT_W'(hi - lo) : '0;
 
   // Output state machine: walks the packet's [length][message] records.
   always_ff @(posedge clk) begin
@@ -229,12 +425,12 @@ module udp_mold_parser
       out_active <= 1'b0;
       cnt        <= '0;
     end else begin
-      cnt <= cnt - pop_n + push_n;
+      cnt <= base + push_n;
       if (out_fire) begin
         rem      <= cur_len - 16'(n_take);
         need_len <= m_tlast;
       end
-      if (msg_done) msgs_left <= msgs_left - 16'd1;
+      msgs_left <= msgs_left - 16'(msg_done) - 16'(drop_done);
     end
   end
 
@@ -242,16 +438,16 @@ module udp_mold_parser
   // Queue
   // ---------------------------------------------------------------------------
 
-  // Computes the next queue contents: shift out the popped bytes, append the pushed beat.
+  // Computes the next queue contents: shift out the popped bytes, append beat bytes [lo, hi)
+  // at base (after a retract, base starts from the dropped record's first byte).
   always_comb begin
     logic [CNT_W:0]   idx;
-    logic [CNT_W-1:0] base;
-    base = cnt - pop_n;
     for (int i = 0; i < QSIZE; i++) begin
       idx       = (CNT_W + 1)'(i) + {1'b0, pop_n};
       q_next[i] = (idx < (CNT_W + 1)'(QSIZE)) ? q[idx[QIDX_W-1:0]] : 8'h00;
       for (int k = 0; k < 8; k++) begin
-        if (push_fire && (int'(base) + k == i)) q_next[i] = in_byte(s_tdata, k);
+        if (push_fire && 4'(k) >= lo && 4'(k) < hi && (int'(base) + k - int'(lo) == i))
+          q_next[i] = in_byte(s_tdata, k);
       end
     end
   end

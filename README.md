@@ -80,11 +80,11 @@ same frequency, unknown phase).
 
 | | |
 |---|---|
-| Setup slack (WNS) / hold slack (WHS) | +0.027 ns / +0.010 ns, 0 failing endpoints |
-| LUTs / flip-flops | 45,448 (28%) / 24,786 (7.6%) |
+| Setup slack (WNS) / hold slack (WHS) | +0.016 ns / +0.011 ns, 0 failing endpoints |
+| LUTs / flip-flops | 47,958 (29%) / 25,054 (7.7%) |
 | UltraRAM / BRAM tiles / DSPs | 36 (75%) / 8 / 2 |
-| Worst path | `sfp2_tx` running CRC (`k` → `crc`), 15 logic levels, +0.027 ns. This logic did not change; it had +0.417 ns in the previous build |
-| Next worst | `queue_position` mini array (`setgen_valid`, combinational) → `order_hashmap.s_ready` → `itch_parser` → `udp_mold_parser` byte-queue enables, +0.235 ns |
+| Worst path | `udp_mold_parser` pre-filter: `rem` (bytes left in the current record) → record offset in the beat → push range and queue base → byte-queue write enables (`q` CE), 19 logic levels (3 carry chains), +0.016 ns. All of the top 10 paths are this one |
+| Before the pre-filter | `sfp2_tx` running CRC at +0.027 ns and the `queue_position` mini array → `udp_mold_parser` byte-queue enables at +0.235 ns; neither is in the top 10 now |
 | Former critical path | `order_hashmap` S4 → S5: was +0.035 ns with 17 logic levels (8 carry chains) when it converted the stored price to a book index (`price_to_idx`: subtract, ×5243 multiply, range check) on every lookup. The index is now stored in the entry at insert, and the path is at +1.225 ns with 10 levels |
 
 The margin is still thin, but no longer in one place: the top paths move by a few tenths of
@@ -143,10 +143,12 @@ Two ideas come up in every item:
 | 4 | **Prebuilt OUCH frames** (`sfp2_tx`) | (OUCH was a testbench model) | An Ethernet/IP/UDP frame needs an IP header checksum and a 32-bit CRC. Computing them after the order decision would add cycles before the first byte could go out. Almost everything in the frame is known in advance: the addresses, the next packet ID and the first 8 bytes. So the checksums for the next Enter and Cancel frames are kept ready in registers. The CRC for the rest of the frame runs one word ahead of the words being sent, so it is ready exactly when the last data word goes out. |
 | 5 | **Orders skip the send queue when it is empty** (`sfp2_tx`) | (new hardware) | Writing an order into a queue and reading it back costs a cycle. When the queue is empty, the order goes straight from the decision logic into the frame builder. |
 | 6 | **A cut-through clock crossing** (`sfp2_tx_cdc`) | One XPM async FIFO for SFP 2's transmit side | SFP 2's transmitter runs on its own clock: the same frequency as ours, but with an unknown phase. Crossing between clocks safely needs a FIFO. The simple way is *store-and-forward*: wait until the whole frame is in the FIFO, then send it. Our frames are written one word per cycle with no gaps, and both clocks run at exactly the same rate. So the reader starts once 4 words are in, and from then on the writer stays 4 words ahead. If the FIFO ever ran dry mid-frame, the frame is ended with an error code (the receiving NIC drops it) and counted, rather than sending a corrupt frame. |
+| 7 | **A pre-filter in front of the byte queue** (`udp_mold_parser`) | The host sends only our stock's messages; `itch_parser` drops the rest | The real NASDAQ feed carries every stock, about 8,000 of them, and only a small fraction of its messages are ours. Change 3's queue is filled faster than it drains when many messages arrive back to back, so a whole-market packet of 64 short messages would overflow it. The pre-filter reads each message's 2-byte length, type and stock number as the bytes arrive and puts only our stock's messages (plus the system and stock-directory messages) into the queue. Other stocks' messages cost only the cycles their bytes take on the wire, so they let the queue drain instead of filling it. It learns our stock number from the stock-directory (`R`) message the same way `itch_parser` does. This needs no FIFO and adds no cycles for our messages: the queue is unchanged, and a message waits at most one cycle for its keep-or-drop decision, only when its first bytes straddle two words. It lets the host replay the unfiltered market (`itch-replay --no-filter`). |
 
 Changes 4–6 together brought the median ITCH-to-order latency from 40 cycles (256 ns) to
 15 cycles (96 ns). Change 1 is a timing change: it adds no cycles and frees the critical
-path. Register stages on wide compares, the `FILL_K × last` multiply and the resets are not
+path. Change 7 is a throughput change: it lets the unfiltered feed in without adding
+cycles for our messages. Register stages on wide compares, the `FILL_K × last` multiply and the resets are not
 listed: the handoff's coding rules ask for them.
 
 Ideas that were checked against the RTL and **not** made, with the reasons, are in

@@ -332,7 +332,8 @@ module main
   );
 
   udp_mold_parser #(
-    .UDP_PORT (UDP_PORT)
+    .UDP_PORT (UDP_PORT),
+    .SYMBOL   (SYMBOL)      // pre-filter: same stock as itch_parser
   ) u_mold (
     .clk        (clk),
     .rst        (rst),

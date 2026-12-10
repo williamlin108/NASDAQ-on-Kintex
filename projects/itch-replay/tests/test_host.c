@@ -190,12 +190,43 @@ static size_t mk_market(uint8_t *buf)
 	return n;
 }
 
+/* Check whole-market loading (locate still learnt) and the start time (S and R kept). */
+static void test_file_options(const char *path, struct itch_load_opts *o)
+{
+	struct itch_load_stats st;
+	struct itch_buf b;
+	const uint8_t *m;
+	uint16_t len;
+	size_t off = 0;
+	char err[256];
+
+	o->whole_market = true;
+	CHECK(itch_load(path, o, &b, &st, NULL, NULL, err, sizeof(err)) == 0);
+	CHECK(b.count == 8 && st.found && st.locate == 7 && st.pre_start == 0);
+	itch_free(&b);
+	/* the sample's adds are at ITCH times 10 and 11, its deletes at 12 and 13 */
+	o->start_ts = 12;
+	CHECK(itch_load(path, o, &b, &st, NULL, NULL, err, sizeof(err)) == 0);
+	CHECK(b.count == 6 && st.pre_start == 2 && st.found);
+	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'S');
+	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'R' && be16(m + 1) == 3);
+	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'R' && be16(m + 1) == 7);
+	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'D' && be16(m + 1) == 3);
+	itch_free(&b);
+	o->whole_market = false;
+	CHECK(itch_load(path, o, &b, &st, NULL, NULL, err, sizeof(err)) == 0);
+	CHECK(b.count == 4 && st.pre_start == 2);	/* S, R(QQQ), D(QQQ), S */
+	itch_free(&b);
+	o->start_ts = 0;
+}
+
 /* Check loading plain and gzip files, ticker filtering, and the not-found error. */
 static void test_file(void)
 {
 	char plain[] = "/tmp/test_host_XXXXXX", gzp[64], err[256];
 	uint8_t buf[1024];
 	size_t n = mk_market(buf), off = 0;
+	struct itch_load_opts o = { 0 };
 	struct itch_load_stats st;
 	struct itch_buf b;
 	const uint8_t *m;
@@ -210,16 +241,21 @@ static void test_file(void)
 	CHECK(gz != NULL && gzwrite(gz, buf, (unsigned int)n) == (int)n);
 	gzclose(gz);
 
-	CHECK(itch_load(plain, NULL, &b, &st, NULL, NULL, err, sizeof(err)) == 0 && b.count == 8);
+	CHECK(itch_load(plain, &o, &b, &st, NULL, NULL, err, sizeof(err)) == 0 && b.count == 8);
 	itch_free(&b);
-	CHECK(itch_load(gzp, "QQQ", &b, &st, NULL, NULL, err, sizeof(err)) == 0);
+	o.ticker = "QQQ";
+	CHECK(itch_load(gzp, &o, &b, &st, NULL, NULL, err, sizeof(err)) == 0);
 	CHECK(b.count == 5 && st.in_msgs == 8 && st.found && st.locate == 7);
 	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'S');
 	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'R' && be16(m + 1) == 7);
 	CHECK(itch_next(&b, &off, &m, &len) && m[0] == 'A' && be16(m + 1) == 7);
 	itch_free(&b);
-	CHECK(itch_load(gzp, "MSFT", &b, &st, NULL, NULL, err, sizeof(err)) != 0);
+	test_file_options(gzp, &o);
+	o.ticker = "MSFT";
+	CHECK(itch_load(gzp, &o, &b, &st, NULL, NULL, err, sizeof(err)) != 0);
 	CHECK(strstr(err, "not found") != NULL);
+	o.whole_market = true;
+	CHECK(itch_load(gzp, &o, &b, &st, NULL, NULL, err, sizeof(err)) != 0);
 	unlink(plain);
 	unlink(gzp);
 }
@@ -520,6 +556,14 @@ static void test_replay(void)
 	CHECK(replay_command(&r, "{\"cmd\":\"speed\",\"value\":2.5}") == 0 && r.cfg.speed == 2.5);
 	CHECK(replay_command(&r, "{\"cmd\":\"bogus\"}") != 0 && strstr(f.last_event, "unknown"));
 	CHECK(replay_command(&r, "{\"cmd\":\"speed\"}") != 0);
+	/* whole market from 10:00: only S and R are before then; trading opens at 10:05 */
+	snprintf(cmd, sizeof(cmd), "{\"cmd\":\"load\",\"path\":\"%s\",\"ticker\":\"QQQ\","
+		 "\"whole_market\":1,\"start_at\":36000}", path);
+	CHECK(replay_command(&r, cmd) == 0 && r.buf.count == 4 && r.cfg.whole_market);
+	CHECK(r.cfg.open_ts == 36300000000000ULL && r.open_auto);
+	snprintf(cmd, sizeof(cmd), "{\"cmd\":\"load\",\"path\":\"%s\",\"ticker\":\"QQQ\","
+		 "\"whole_market\":1,\"start_at\":0}", path);
+	CHECK(replay_command(&r, cmd) == 0 && r.buf.count == 8 && r.cfg.open_ts == 0);
 	replay_free(&r);
 	unlink(path);
 }

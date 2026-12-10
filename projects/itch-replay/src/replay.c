@@ -15,6 +15,8 @@
 #define HELLO_NS	1000000000ULL	/* HELLO period, so a reprogrammed FPGA relearns us */
 #define RESET_HOLD_NS	50000000ULL	/* pause after RESET while the FPGA clears its tables (16384 cycles: 0.1 ms on the board, ~19 ms in vfpga) */
 #define TELEM_PER_TICK	1000U
+#define OPEN_0930_NS	34200000000000ULL	/* 09:30:00, the Nasdaq open */
+#define START_OPEN_DELAY_NS	300000000000ULL	/* --start-at: open trading 5 minutes later */
 
 static const char *const state_names[] = { "empty", "ready", "running", "paused", "done" };
 
@@ -302,7 +304,8 @@ static uint64_t due_ns(struct replay *r, uint64_t ts, uint64_t now)
 		return 0;
 	if (!r->base_valid) {
 		r->base_valid = true;
-		r->base_ts = ts;
+		/* with a start time the clock starts there: the early S and R go out at once */
+		r->base_ts = ts < r->cfg.start_ts ? r->cfg.start_ts : ts;
 		r->base_ns = now;
 	}
 	if (ts <= r->base_ts)
@@ -457,14 +460,33 @@ static uint64_t edge_ts(const struct itch_buf *b, bool last)
 	return ts;
 }
 
+/* Pick the opening-cross time for a mid-day start: 5 minutes in, so the book fills first. */
+static void default_open_at(struct replay *r)
+{
+	struct replay_cfg *cfg = &r->cfg;
+
+	if (r->open_auto)
+		cfg->open_ts = 0;
+	r->open_auto = false;
+	/* a start before 09:30 still sees the file's own opening cross */
+	if (cfg->open_ts == 0 && cfg->start_ts > OPEN_0930_NS) {
+		cfg->open_ts = cfg->start_ts + START_OPEN_DELAY_NS;
+		r->open_auto = true;
+	}
+}
+
 /* Load (and filter to the ticker) an ITCH file; returns 0 or -1 (an error event is emitted). */
 int replay_load(struct replay *r, const char *path, const char *ticker)
 {
+	struct itch_load_opts o;
 	struct itch_load_stats st;
 	struct itch_buf b;
 	char err[256], p[REPLAY_PATH_LEN];
 
-	if (itch_load(path, ticker, &b, &st, on_progress, r, err, sizeof(err)) != 0) {
+	o.ticker = (ticker != NULL && ticker[0] != '\0') ? ticker : r->cfg.ticker;
+	o.whole_market = r->cfg.whole_market;
+	o.start_ts = r->cfg.start_ts;
+	if (itch_load(path, &o, &b, &st, on_progress, r, err, sizeof(err)) != 0) {
 		emit_reply(r, "load", err);
 		return -1;
 	}
@@ -477,10 +499,14 @@ int replay_load(struct replay *r, const char *path, const char *ticker)
 	}
 	r->off = 0;
 	r->rec = 0;
+	default_open_at(r);
 	json_escape(p, sizeof(p), path);
 	emitf(r, "{\"ev\":\"loaded\",\"path\":\"%s\",\"ticker\":\"%s\",\"records\":%" PRIu64
-	      ",\"in_msgs\":%" PRIu64 ",\"locate\":%u,\"first_ts\":%" PRIu64 ",\"last_ts\":%" PRIu64 "}",
-	      p, r->cfg.ticker, b.count, st.in_msgs, st.locate, edge_ts(&b, false), edge_ts(&b, true));
+	      ",\"in_msgs\":%" PRIu64 ",\"locate\":%u,\"first_ts\":%" PRIu64 ",\"last_ts\":%" PRIu64
+	      ",\"whole_market\":%s,\"start_ts\":%" PRIu64 ",\"pre_start\":%" PRIu64
+	      ",\"open_ts\":%" PRIu64 "}",
+	      p, r->cfg.ticker, b.count, st.in_msgs, st.locate, edge_ts(&b, false), edge_ts(&b, true),
+	      r->cfg.whole_market ? "true" : "false", r->cfg.start_ts, st.pre_start, r->cfg.open_ts);
 	emit_reply(r, "load", NULL);
 	set_state(r, RP_READY);
 	return 0;
@@ -559,8 +585,10 @@ static int number_command(struct replay *r, const char *cmd, const char *line)
 		replay_ctrl(r, CTRL_TRADE, v != 0.0 ? 1 : 0);
 	else if (strcmp(cmd, "exchange") == 0)
 		r->cfg.exchange_on = v != 0.0;
-	else if (strcmp(cmd, "open_at") == 0)
+	else if (strcmp(cmd, "open_at") == 0) {
 		r->cfg.open_ts = v > 0 ? (uint64_t)(v * 1e9) : 0;	/* seconds after midnight */
+		r->open_auto = false;
+	}
 	else if (strcmp(cmd, "max_pps") == 0)
 		r->cfg.max_pps = v > 0 ? (uint32_t)v : 0;
 	else
@@ -581,6 +609,17 @@ static int simple_command(struct replay *r, const char *cmd, const char *line)
 	return rc;
 }
 
+/* Take the optional "whole_market" (0/1) and "start_at" (seconds after midnight) of a load. */
+static void load_options(struct replay *r, const char *line)
+{
+	double v;
+
+	if (json_get_num(line, "whole_market", &v))
+		r->cfg.whole_market = v != 0.0;
+	if (json_get_num(line, "start_at", &v))
+		r->cfg.start_ts = v > 0 ? (uint64_t)(v * 1e9) : 0;
+}
+
 /* Run one JSON command line (docs/protocol.md "Control API"); returns 0 or -1. */
 int replay_command(struct replay *r, const char *line)
 {
@@ -596,6 +635,7 @@ int replay_command(struct replay *r, const char *line)
 			return -1;
 		}
 		(void)json_get_str(line, "ticker", ticker, sizeof(ticker));
+		load_options(r, line);
 		return replay_load(r, path, ticker);
 	}
 	if (strcmp(cmd, "start") == 0) {

@@ -45,7 +45,7 @@ host's `itch-replay` streams ITCH into SFP 1 and answers the OUCH orders on SFP 
 |---|---|---|
 | Shared types | [tracker_pkg.sv](rtl/tracker_pkg.sv) | Structs, fault codes, `price_to_idx` (`((p-OPEN_PRICE)*5243)>>19`) |
 | MAC | [eth_rx_mac.sv](rtl/eth_rx_mac.sv) | 64-bit XGMII to AXI-Stream; lane-0/4 start; CRC residue check |
-| UDP / MoldUDP64 | [udp_mold_parser.sv](rtl/udp_mold_parser.sv) | Strips Eth/IPv4/UDP/Mold headers, emits one ITCH message at a time |
+| UDP / MoldUDP64 | [udp_mold_parser.sv](rtl/udp_mold_parser.sv) | Strips Eth/IPv4/UDP/Mold headers, drops other stocks' messages (pre-filter), emits one ITCH message at a time |
 | ITCH parser | [itch_parser.sv](rtl/itch_parser.sv) | Decodes R, S, Q, A/F, E/C, X, D, U, P, H into `itch_msg_t` |
 | Hashmap | [order_hashmap.sv](rtl/order_hashmap.sv), [delay_align.sv](rtl/delay_align.sv) | 16K rows x 4 ways x 157 bits in UltraRAM (handoff's 146 + stored table index), gen counter, forwarding, 16384-cycle reset sweep |
 | Level table + window | [level_book.sv](rtl/level_book.sv) | 1024 ticks x 24 bits x 2 sides in BRAM, 32-tick register window, recentring |
@@ -215,21 +215,24 @@ namespace, no root needed). The build uses `INTERVAL_SHIFT=34 FILL_K=2` like
 ### Vivado (2026-12-10, Windows, Vivado 2026.1, free BASIC license)
 
 Synthesis, implementation and `write_bitstream` complete with no errors and no license error
-(build with the stored table index in the hashmap; the only critical warnings are the known
+(build with the pre-filter in `udp_mold_parser`; the only critical warnings are the known
 `IP_Flow 19-651` "unlicensed" ones). Storing `{in_table, idx}` in each hashmap entry took
 `price_to_idx` out of stage S4: that path went from +0.035 ns (17 logic levels) in the
 previous build to +1.225 ns (10 levels), and it is no longer in the top 10.
 
-The worst path is now `sfp2_tx`'s running CRC (`k` → `crc`, 15 LUT levels) at +0.027 ns.
-That logic did not change; it had +0.417 ns in the previous build, so this is placement
-variation. Next: `queue_position` mini array → `udp_mold_parser` queue enables, +0.235 ns.
+The worst path is now the pre-filter in `udp_mold_parser`: `rem` → record offset in the beat
+→ push range and queue base → byte-queue write enables, 19 logic levels, +0.016 ns; all of the
+top 10 paths are this one. The previous build's worst paths (`sfp2_tx` CRC at +0.027 ns,
+`queue_position` mini array → queue enables at +0.235 ns) are no longer in the top 10. If a
+later build fails here, the fix is to register `rem`'s record offset (`s_a`) a cycle early
+from the previous beat, not to add a stage on the message path.
 
 | Metric | Result |
 |---|---|
-| Setup slack (WNS) at 6.4 ns | +0.027 ns, 0 failing endpoints (worst path: `sfp2_tx` CRC, 15 logic levels; `order_hashmap` S4 → S5 now +1.225 ns) |
-| Hold slack (WHS) | +0.010 ns, 0 failing endpoints |
-| LUTs | 45,448 (28%) |
-| Flip-flops | 24,786 (7.6%) |
+| Setup slack (WNS) at 6.4 ns | +0.016 ns, 0 failing endpoints (worst path: `udp_mold_parser` pre-filter → queue enables, 19 logic levels; `order_hashmap` S4 → S5 +1.225 ns in the previous build) |
+| Hold slack (WHS) | +0.011 ns, 0 failing endpoints |
+| LUTs | 47,958 (29%) |
+| Flip-flops | 25,054 (7.7%) |
 | UltraRAM | 36 (75%) |
 | Block RAM tiles | 8 (2%) |
 | DSPs | 2 |
@@ -263,14 +266,14 @@ needs Verilator 5.054 (the testbenches use newer lint codes); re-run `run_all_te
 | Lint `-Wall`, each of the 11 modules as top, plus `main` + stubs | 0 warnings each |
 | tb_decision | 548 checks |
 | tb_eth_rx_mac | 767 checks |
-| tb_frontend (XGMII to MAC to mold to core) | 22 checks |
+| tb_frontend (XGMII to MAC to mold to core) | 24 checks |
 | tb_itch_parser | 202 checks |
 | tb_level_book | 22953 checks |
-| tb_order_hashmap | 223021 checks |
+| tb_order_hashmap | 224629 checks |
 | tb_queue_position | 155 checks |
 | tb_spread_logger | 42 checks |
 | tb_tracker_system (directed day + QQQ replay) | 54 checks |
-| tb_udp_mold_parser (includes line-rate multi-message frames) | 7968 checks |
+| tb_udp_mold_parser (line-rate multi-message frames, pre-filter, whole-market stream) | 16509 checks |
 | tb_volume_tracker | 114 checks |
 | shellcheck of the script | clean |
 
@@ -322,7 +325,7 @@ why-comment.
 ## Known limitations
 
 - **Not yet run on the board.** The bitstream builds and meets timing, but it has not been
-  loaded onto an AS02MC04 yet. The tightest setup margin is +0.027 ns (`sfp2_tx` CRC).
+  loaded onto an AS02MC04 yet. The tightest setup margin is +0.016 ns (`udp_mold_parser` pre-filter).
 - **The host must answer within 100,000 cycles (640 us).** Otherwise `queue_position` raises
   `FC_ACK_TIMEOUT` or `FC_CLAIM_TIMEOUT`. `itch-replay` answers after `--drain-us` (20 us).
 - **After RESET the FPGA is busy for 16,384 cycles** (hashmap sweep; 105 us on the board).
@@ -331,12 +334,20 @@ why-comment.
 - **With the default strategy timing BX's QQQ never trades** (see Testbench choices). The
   virtual FPGA builds with the testbench's values; the bitstream keeps the defaults, which
   are meant for the busier Nasdaq main market. Both are `main.sv` parameters.
-- **Dense multi-message MoldUDP frames.** Realigning a message takes ceil(L/8) output beats
-  for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte register queue
-  absorbs frames of up to about 20 messages at line rate. Back-to-back minimum-gap frames of
-  14 or more H messages each still overrun (`FC_OVERRUN`). `itch-replay` sends one message
-  per packet by default, which is fine. `--max-msgs` goes up to 64: keep it at about 20 or
-  less, since 64 short messages (a 1,400-byte packet of D) build about 190 bytes of backlog.
+- **Dense multi-message MoldUDP frames of our stock.** Realigning a message takes ceil(L/8)
+  output beats for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte
+  register queue absorbs frames of up to about 20 of *our* messages at line rate.
+  Back-to-back minimum-gap frames of 14 or more H messages each still overrun
+  (`FC_OVERRUN`). Other stocks' messages are dropped by the pre-filter before the queue and
+  cost only their input beats, so a whole-market feed (`itch-replay --no-filter`, 64
+  messages per packet) is fine as long as no single packet holds more than about 20 of ours
+  (`tb_udp_mold_parser` runs 50 such packets at line rate). `itch-replay` sends one message
+  per packet by default. With `--max-msgs` above about 20 on a ticker-filtered file, every
+  message is ours: 64 short ones (a 1,400-byte packet of D) build about 190 bytes of backlog.
+- **The pre-filter learns the locate from the R message.** Before the R for `SYMBOL` it
+  passes only S and R. A mid-day start (`itch-replay --start-at`) still sends every R, so
+  the locate is learnt; the orders placed before the start time are missing (see
+  [docs/protocol.md](../docs/protocol.md), "Starting mid-day").
 - **The handoff's "2 cycles apart" claim for the hashmap does not hold.** The real
   read-to-delta latency is 6 edges; forwarding covers back-to-back ops 1 to 5 cycles apart.
 - **09:30 open on BX:** QQQ faults with `FC_EMPTY_SIDE` at 09:32:08 (measured above). AAPL

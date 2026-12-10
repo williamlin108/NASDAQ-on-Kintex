@@ -18,7 +18,9 @@ struct loader {
 	struct itch_load_stats *st;
 	size_t cap;
 	uint8_t stock[ITCH_STOCK_LEN];
-	bool filter;
+	bool find;		/* a ticker was given: learn its locate */
+	bool filter;		/* keep only that ticker's messages (and S) */
+	uint64_t start_ts;	/* drop records before this ITCH time except S and R; 0 = off */
 };
 
 /* Append one record to the output buffer, growing it as needed; returns -1 when out of memory. */
@@ -43,22 +45,34 @@ static int append_record(struct loader *ld, const uint8_t *msg, uint16_t len)
 	return 0;
 }
 
+/* Say whether a record is before the start time and not needed then (only S and R are). */
+static bool before_start(const struct loader *ld, const uint8_t *msg, uint16_t len)
+{
+	/* H is not kept: a halt without its (skipped) reopening cross would pause the FPGA for good */
+	return ld->start_ts != 0 && len >= 11 && msg[0] != 'S' && msg[0] != 'R' &&
+	       ben(msg + 5, 6) < ld->start_ts;
+}
+
 /* Decide whether a record passes the ticker filter, learning the locate from the ticker's 'R'. */
 static bool keep_record(struct loader *ld, const uint8_t *msg, uint16_t len)
 {
 	struct itch_load_stats *st = ld->st;
 
+	if (before_start(ld, msg, len)) {
+		st->pre_start++;
+		return false;
+	}
+	if (ld->find && !st->found && len >= 19 && msg[0] == 'R' &&
+	    memcmp(msg + 11, ld->stock, ITCH_STOCK_LEN) == 0) {
+		st->locate = be16(msg + 1);
+		st->found = true;
+	}
 	if (!ld->filter)
 		return true;
 	if (len < 11)
 		return false;
 	if (msg[0] == 'S')
 		return true;
-	if (!st->found && msg[0] == 'R' && len >= 19 &&
-	    memcmp(msg + 11, ld->stock, ITCH_STOCK_LEN) == 0) {
-		st->locate = be16(msg + 1);
-		st->found = true;
-	}
 	return st->found && be16(msg + 1) == st->locate;
 }
 
@@ -123,8 +137,8 @@ static int read_stream(gzFile gz, struct loader *ld, itch_progress_fn progress, 
 	return 0;
 }
 
-/* Load (and filter to ticker, unless it is NULL or empty) a .gz or plain ITCH file; returns 0 or -1 with errbuf set. */
-int itch_load(const char *path, const char *ticker, struct itch_buf *out,
+/* Load a .gz or plain ITCH file as opts says; returns 0 or -1 with errbuf set. */
+int itch_load(const char *path, const struct itch_load_opts *opts, struct itch_buf *out,
 	      struct itch_load_stats *st, itch_progress_fn progress, void *ctx,
 	      char *errbuf, size_t errlen)
 {
@@ -138,8 +152,10 @@ int itch_load(const char *path, const char *ticker, struct itch_buf *out,
 	memset(&ld, 0, sizeof(ld));
 	ld.out = out;
 	ld.st = st;
-	ld.filter = ticker != NULL && ticker[0] != '\0';
-	wire_stock(ld.stock, ticker);
+	ld.find = opts->ticker != NULL && opts->ticker[0] != '\0';
+	ld.filter = ld.find && !opts->whole_market;
+	ld.start_ts = opts->start_ts;
+	wire_stock(ld.stock, opts->ticker);
 	if (stat(path, &sb) != 0) {
 		snprintf(errbuf, errlen, "cannot open %s", path);
 		return -1;
@@ -154,8 +170,9 @@ int itch_load(const char *path, const char *ticker, struct itch_buf *out,
 	gzbuffer(gz, 1U << 20);
 	rc = read_stream(gz, &ld, progress, ctx, errbuf, errlen);
 	gzclose(gz);
-	if (rc == 0 && ld.filter && !st->found) {
-		snprintf(errbuf, errlen, "ticker %s not found (no stock directory 'R' message)", ticker);
+	if (rc == 0 && ld.find && !st->found) {
+		snprintf(errbuf, errlen, "ticker %s not found (no stock directory 'R' message)",
+			 opts->ticker);
 		rc = -1;
 	}
 	if (rc != 0)

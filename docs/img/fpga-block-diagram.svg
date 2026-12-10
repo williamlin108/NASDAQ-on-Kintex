@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="1080" viewBox="0 0 1010 1080">
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="1125" viewBox="0 0 1010 1125">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a8a59c"/></marker></defs>
-<rect width="1010" height="1080" fill="#ffffff"/>
+<rect width="1010" height="1125" fill="#ffffff"/>
 <polyline points="424,12 424,46" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <text x="414" y="32" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">ITCH in: MoldUDP64, UDP 12345, from host port 0</text>
 <rect x="222" y="48" width="404" height="48" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
@@ -11,80 +11,84 @@
 <text x="818.0" y="85" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="middle">xxv_ethernet_0 ch 1, to host port 1</text>
 <polyline points="424,96 424,114" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <text x="432" y="110" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">xgmii_rxd/rxc</text>
-<rect x="16" y="116" width="610" height="130" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="16" y="116" width="610" height="175" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="27" y="136" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Front end (SFP 1)</text>
-<rect x="26.0" y="146" width="191.33333333333334" height="90" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="26.0" y="146" width="191.33333333333334" height="135" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="37.0" y="166" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">eth_rx_mac</text>
 <text x="37.0" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">XGMII → frames, no frame buffer:</text>
 <text x="37.0" y="198" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">holds 1 word to strip the FCS</text>
 <text x="37.0" y="213" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">CRC-32 residue check</text>
 <text x="37.0" y="228" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ FC_BAD_CRC</text>
-<rect x="225.33333333333334" y="146" width="191.33333333333334" height="90" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<rect x="225.33333333333334" y="146" width="191.33333333333334" height="135" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="236.33333333333334" y="166" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">udp_mold_parser</text>
 <text x="236.33333333333334" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">fixed-offset header (8 words)</text>
-<text x="236.33333333333334" y="198" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">byte queue: 128 B shift-</text>
-<text x="236.33333333333334" y="213" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">register FIFO, 1 msg per tlast</text>
-<text x="236.33333333333334" y="228" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">seq ≠ expected → FC_SEQ_GAP</text>
-<polyline points="217.33333333333334,191.0 224.33333333333334,191.0" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<rect x="424.6666666666667" y="146" width="191.33333333333334" height="90" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="236.33333333333334" y="198" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">pre-filter: S, R, our locate</text>
+<text x="236.33333333333334" y="213" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">(locate ← R(SYMBOL)), others</text>
+<text x="236.33333333333334" y="228" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">dropped before the queue</text>
+<text x="236.33333333333334" y="243" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">byte queue: 128 B shift-</text>
+<text x="236.33333333333334" y="258" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">register FIFO, 1 msg per tlast</text>
+<text x="236.33333333333334" y="273" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">seq ≠ expected → FC_SEQ_GAP</text>
+<polyline points="217.33333333333334,213.5 224.33333333333334,213.5" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="424.6666666666667" y="146" width="191.33333333333334" height="135" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="435.6666666666667" y="166" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">itch_parser</text>
 <text x="435.6666666666667" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">decodes fields into itch_msg_t</text>
 <text x="435.6666666666667" y="198" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">our_locate ← R(SYMBOL)</text>
 <text x="435.6666666666667" y="213" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">other stocks dropped</text>
-<text x="435.6666666666667" y="228" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ s_msg (itch_msg_t)</text>
-<polyline points="416.6666666666667,191.0 423.6666666666667,191.0" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="111.0,246 111.0,272" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="424,246 424,272" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="432" y="264" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">s_msg (itch_msg_t), valid/ready</text>
-<rect x="222" y="274" width="404" height="545" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="233" y="294" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Spread tracker</text>
-<rect x="232" y="304" width="384" height="120" rx="6" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
-<text x="243" y="324" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Order hashmap (UltraRAM)</text>
-<text x="606" y="324" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">order_hashmap</text>
-<text x="243" y="341" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">set-associative hash table: 16K rows × 4 ways</text>
-<text x="243" y="356" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">row = ref[13:0] (low bits, no hash function); tag = full ref</text>
-<text x="243" y="371" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">entry 157 b: valid ref price shares side gen in_table idx</text>
-<text x="243" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">read-modify-write pipeline S0–S5; forwards the 5 ops ahead</text>
-<text x="243" y="401" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">A/F fields wait in delay_align (3-deep shift register)</text>
-<text x="243" y="416" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ delta d {side, idx, ±shares, gen, gone}</text>
-<rect x="232" y="432" width="384" height="75" rx="6" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
-<text x="243" y="452" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Level table (BRAM)</text>
-<text x="606" y="452" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">level_book</text>
-<text x="243" y="469" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">plain array, address {side, idx}: 2 × 1024 × 24 b</text>
-<text x="243" y="484" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">idx = ((price − OPEN_PRICE) × 5243) &gt;&gt; 19</text>
-<text x="243" y="499" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">read-modify-write per delta; forwards the value just written</text>
-<rect x="232" y="515" width="384" height="90" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="243" y="535" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Level window (registers)</text>
-<text x="606" y="535" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">level_book</text>
-<text x="243" y="552" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">copy of table[window_base … +31] per side, sorted by price</text>
-<text x="243" y="567" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">slot = idx − window_base</text>
-<text x="243" y="582" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">best bid/ask: priority encoders over non-zero slots</text>
-<text x="243" y="597" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">re-centre: hold, shift k slots in 1 cycle, refill k from table</text>
-<rect x="232" y="613" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="243" y="633" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Mini array (registers)</text>
-<text x="606" y="633" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
-<text x="243" y="650" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">32 slots, append-only in arrival order, cleared on claim</text>
-<text x="243" y="665" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">slot = {ref, shares, before}; all 32 refs compared at once</text>
-<rect x="232" y="681" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="243" y="701" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Position counters</text>
-<text x="606" y="701" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
-<text x="243" y="718" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">shares_before, shares_after, our_remaining</text>
-<text x="243" y="733" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">check: level at our price = before + ours + after</text>
-<rect x="232" y="749" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="243" y="769" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Gen counter (register)</text>
-<text x="606" y="769" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
-<text x="243" y="786" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">gen_cur (16 b): entry is after us if entry.gen == gen_cur</text>
-<text x="243" y="801" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">claim: gen_cur + 1, setgen → hashmap entries behind us</text>
-<rect x="16" y="274" width="190" height="140" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="27" y="294" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Volume tracker</text>
-<text x="27" y="311" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">accumulates traded shares</text>
-<text x="27" y="326" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">(E, C printable, P; B ignored)</text>
-<text x="27" y="341" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">tick: ts &gt;&gt; INTERVAL_SHIFT</text>
-<text x="27" y="356" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">      changes</text>
-<text x="27" y="371" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">deriv = acc − last (signed)</text>
-<text x="27" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">registers: acc, last, deriv</text>
-<text x="27" y="406" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="start">volume_tracker</text>
-<rect x="642" y="116" width="352" height="703" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="435.6666666666667" y="228" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">(second check)</text>
+<text x="435.6666666666667" y="243" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ s_msg (itch_msg_t)</text>
+<polyline points="416.6666666666667,213.5 423.6666666666667,213.5" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="111.0,291 111.0,317" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="424,291 424,317" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="432" y="309" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">s_msg (itch_msg_t), valid/ready</text>
+<rect x="222" y="319" width="404" height="545" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="233" y="339" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Spread tracker</text>
+<rect x="232" y="349" width="384" height="120" rx="6" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
+<text x="243" y="369" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Order hashmap (UltraRAM)</text>
+<text x="606" y="369" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">order_hashmap</text>
+<text x="243" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">set-associative hash table: 16K rows × 4 ways</text>
+<text x="243" y="401" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">row = ref[13:0] (low bits, no hash function); tag = full ref</text>
+<text x="243" y="416" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">entry 157 b: valid ref price shares side gen in_table idx</text>
+<text x="243" y="431" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">read-modify-write pipeline S0–S5; forwards the 5 ops ahead</text>
+<text x="243" y="446" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">A/F fields wait in delay_align (3-deep shift register)</text>
+<text x="243" y="461" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ delta d {side, idx, ±shares, gen, gone}</text>
+<rect x="232" y="477" width="384" height="75" rx="6" fill="#e8f1fc" stroke="#4a8fd6" stroke-width="1.5"/>
+<text x="243" y="497" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Level table (BRAM)</text>
+<text x="606" y="497" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">level_book</text>
+<text x="243" y="514" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">plain array, address {side, idx}: 2 × 1024 × 24 b</text>
+<text x="243" y="529" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">idx = ((price − OPEN_PRICE) × 5243) &gt;&gt; 19</text>
+<text x="243" y="544" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">read-modify-write per delta; forwards the value just written</text>
+<rect x="232" y="560" width="384" height="90" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="243" y="580" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Level window (registers)</text>
+<text x="606" y="580" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">level_book</text>
+<text x="243" y="597" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">copy of table[window_base … +31] per side, sorted by price</text>
+<text x="243" y="612" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">slot = idx − window_base</text>
+<text x="243" y="627" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">best bid/ask: priority encoders over non-zero slots</text>
+<text x="243" y="642" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">re-centre: hold, shift k slots in 1 cycle, refill k from table</text>
+<rect x="232" y="658" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="243" y="678" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Mini array (registers)</text>
+<text x="606" y="678" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
+<text x="243" y="695" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">32 slots, append-only in arrival order, cleared on claim</text>
+<text x="243" y="710" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">slot = {ref, shares, before}; all 32 refs compared at once</text>
+<rect x="232" y="726" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="243" y="746" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Position counters</text>
+<text x="606" y="746" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
+<text x="243" y="763" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">shares_before, shares_after, our_remaining</text>
+<text x="243" y="778" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">check: level at our price = before + ours + after</text>
+<rect x="232" y="794" width="384" height="60" rx="6" fill="#f7f6f2" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="243" y="814" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Gen counter (register)</text>
+<text x="606" y="814" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">queue_position</text>
+<text x="243" y="831" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">gen_cur (16 b): entry is after us if entry.gen == gen_cur</text>
+<text x="243" y="846" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">claim: gen_cur + 1, setgen → hashmap entries behind us</text>
+<rect x="16" y="319" width="190" height="140" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="27" y="339" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Volume tracker</text>
+<text x="27" y="356" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">accumulates traded shares</text>
+<text x="27" y="371" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">(E, C printable, P; B ignored)</text>
+<text x="27" y="386" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">tick: ts &gt;&gt; INTERVAL_SHIFT</text>
+<text x="27" y="401" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">      changes</text>
+<text x="27" y="416" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">deriv = acc − last (signed)</text>
+<text x="27" y="431" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">registers: acc, last, deriv</text>
+<text x="27" y="451" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="start">volume_tracker</text>
+<rect x="642" y="116" width="352" height="748" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="653" y="136" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">SFP 2 link</text>
 <polyline points="818,96 818,144" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <rect x="652" y="146" width="312" height="75" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
@@ -99,57 +103,57 @@
 <text x="663" y="287" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">RESET: pulse the user reset</text>
 <text x="663" y="302" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">TRADE on/off: decision (ORed with the VIO)</text>
 <polyline points="940,221 940,233" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<rect x="652" y="613" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="663" y="633" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Accepted (ack)</text>
-<text x="663" y="650" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">ouch_evt_t.order_ref → mini array:</text>
-<text x="663" y="665" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">claim the slot whose ref matches</text>
-<rect x="652" y="681" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="663" y="701" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Executed, Canceled</text>
-<text x="663" y="718" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">fills → our_remaining, position;</text>
-<text x="663" y="733" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">cancel confirmed → decision</text>
-<rect x="652" y="749" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="663" y="769" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Telemetry</text>
-<text x="954" y="769" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">spread_logger</text>
-<text x="663" y="786" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">record when (spread, before, after)</text>
-<text x="663" y="801" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">changes → sfp2_tx telemetry slot</text>
-<polyline points="964,168 978,168 978,703" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
-<polyline points="978,635 966,635" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="978,703 966,703" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="652,635 618,635" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="652,703 618,703" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="111.0,414 111.0,847" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="119.0" y="809" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">deriv</text>
-<polyline points="424,819 424,847" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="432" y="838" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">bid/ask, bid_shares, shares_before/after</text>
-<rect x="16" y="849" width="610" height="105" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="27" y="869" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Decision</text>
-<text x="616" y="869" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">decision</text>
-<text x="27" y="886" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">6-state FSM: IDLE → BUY_WORKING → LONG → SELL_WORKING, plus CANCEL_BUY, CANCEL_SELL</text>
-<text x="27" y="901" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">buy at best bid if bid_shares &lt; FILL_K × last   (multiply registered, DSP)</text>
-<text x="27" y="916" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">cancel/sell if shares_before &gt; FILL_K × last, deriv &lt; −DERIV_DROP, or price moved</text>
-<text x="27" y="931" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">trades only in the session window; any fault cancels and freezes trading</text>
-<text x="27" y="946" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ req {is_cancel, token, side, shares, price}, req_valid</text>
-<polyline points="818,819 818,847" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<rect x="642" y="849" width="352" height="135" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
-<text x="653" y="869" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Transmit</text>
-<text x="984" y="869" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">sfp2_tx</text>
-<text x="653" y="886" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">order queue: 4-entry ring buffer (q_rd, q_wr),</text>
-<text x="653" y="901" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">bypassed when empty; orders go before telemetry</text>
-<text x="653" y="916" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">telemetry: 1-slot mailbox, newest record wins</text>
-<text x="653" y="931" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">prebuilt IPv4 checksums + first-word CRC;</text>
-<text x="653" y="946" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">rest of the CRC runs 1 word ahead of the output</text>
-<text x="653" y="961" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">sfp2_tx_cdc: XPM async FIFO into tx_mii_clk_1,</text>
-<text x="653" y="976" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">cut-through: starts once 4 words are in</text>
-<polyline points="626,889 640,889" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<polyline points="994,909 1002,909 1002,72 996,72" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
-<rect x="16" y="999" width="14" height="12" rx="2" fill="#e8f1fc" stroke="#4a8fd6"/>
-<text x="36" y="1010" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">on-chip RAM (UltraRAM, BRAM)</text>
-<rect x="226" y="999" width="14" height="12" rx="2" fill="#f7f6f2" stroke="#c9c6bd"/>
-<text x="246" y="1010" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">register storage</text>
-<rect x="366" y="999" width="14" height="12" rx="2" fill="#ffffff" stroke="#c9c6bd"/>
-<text x="386" y="1010" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">logic / pipeline</text>
-<text x="496" y="1010" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="start">mono = signal names and formulas</text>
-<text x="16" y="1030" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">One clock (156.25 MHz, tx_mii_clk_0) for all user logic, both receive paths included; the only crossing is SFP 2 transmit.</text>
-<text x="16" y="1048" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">Every in-table delta goes to the level table and window together; queue_position sees every delta. Faults: one latched code, first wins.</text>
-<text x="16" y="1066" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">Not shown: tracker_core wiring, the VIO (reset, trade enable) and ILA on JTAG, and the status LEDs.</text>
+<rect x="652" y="658" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="663" y="678" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Accepted (ack)</text>
+<text x="663" y="695" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">ouch_evt_t.order_ref → mini array:</text>
+<text x="663" y="710" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">claim the slot whose ref matches</text>
+<rect x="652" y="726" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="663" y="746" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Executed, Canceled</text>
+<text x="663" y="763" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">fills → our_remaining, position;</text>
+<text x="663" y="778" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">cancel confirmed → decision</text>
+<rect x="652" y="794" width="312" height="60" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="663" y="814" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Telemetry</text>
+<text x="954" y="814" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">spread_logger</text>
+<text x="663" y="831" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">record when (spread, before, after)</text>
+<text x="663" y="846" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">changes → sfp2_tx telemetry slot</text>
+<polyline points="964,168 978,168 978,748" fill="none" stroke="#a8a59c" stroke-width="1.5"/>
+<polyline points="978,680 966,680" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="978,748 966,748" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="652,680 618,680" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="652,748 618,748" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="111.0,459 111.0,892" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="119.0" y="854" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">deriv</text>
+<polyline points="424,864 424,892" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="432" y="883" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">bid/ask, bid_shares, shares_before/after</text>
+<rect x="16" y="894" width="610" height="105" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="27" y="914" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Decision</text>
+<text x="616" y="914" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">decision</text>
+<text x="27" y="931" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">6-state FSM: IDLE → BUY_WORKING → LONG → SELL_WORKING, plus CANCEL_BUY, CANCEL_SELL</text>
+<text x="27" y="946" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">buy at best bid if bid_shares &lt; FILL_K × last   (multiply registered, DSP)</text>
+<text x="27" y="961" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">cancel/sell if shares_before &gt; FILL_K × last, deriv &lt; −DERIV_DROP, or price moved</text>
+<text x="27" y="976" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">trades only in the session window; any fault cancels and freezes trading</text>
+<text x="27" y="991" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#1f1e1d" text-anchor="start">→ req {is_cancel, token, side, shares, price}, req_valid</text>
+<polyline points="818,864 818,892" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="642" y="894" width="352" height="135" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
+<text x="653" y="914" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="start">Transmit</text>
+<text x="984" y="914" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="end">sfp2_tx</text>
+<text x="653" y="931" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">order queue: 4-entry ring buffer (q_rd, q_wr),</text>
+<text x="653" y="946" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">bypassed when empty; orders go before telemetry</text>
+<text x="653" y="961" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">telemetry: 1-slot mailbox, newest record wins</text>
+<text x="653" y="976" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">prebuilt IPv4 checksums + first-word CRC;</text>
+<text x="653" y="991" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">rest of the CRC runs 1 word ahead of the output</text>
+<text x="653" y="1006" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">sfp2_tx_cdc: XPM async FIFO into tx_mii_clk_1,</text>
+<text x="653" y="1021" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">cut-through: starts once 4 words are in</text>
+<polyline points="626,934 640,934" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="994,954 1002,954 1002,72 996,72" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="16" y="1044" width="14" height="12" rx="2" fill="#e8f1fc" stroke="#4a8fd6"/>
+<text x="36" y="1055" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">on-chip RAM (UltraRAM, BRAM)</text>
+<rect x="226" y="1044" width="14" height="12" rx="2" fill="#f7f6f2" stroke="#c9c6bd"/>
+<text x="246" y="1055" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">register storage</text>
+<rect x="366" y="1044" width="14" height="12" rx="2" fill="#ffffff" stroke="#c9c6bd"/>
+<text x="386" y="1055" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">logic / pipeline</text>
+<text x="496" y="1055" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#5f5e59" text-anchor="start">mono = signal names and formulas</text>
+<text x="16" y="1075" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">One clock (156.25 MHz, tx_mii_clk_0) for all user logic, both receive paths included; the only crossing is SFP 2 transmit.</text>
+<text x="16" y="1093" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">Every in-table delta goes to the level table and window together; queue_position sees every delta. Faults: one latched code, first wins.</text>
+<text x="16" y="1111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5f5e59" text-anchor="start">Not shown: tracker_core wiring, the VIO (reset, trade enable) and ILA on JTAG, and the status LEDs.</text>
 </svg>

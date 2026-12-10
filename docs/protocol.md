@@ -45,8 +45,27 @@ Number 8, Message Count 2), then for each message a 2-byte length and the ITCH 5
 The FPGA checks that sequence numbers are contiguous. `itch-replay` sends one message per
 packet by default (`--max-msgs N` packs more).
 
-The FPGA tracks one stock, set at build time (`SYMBOL`, `OPEN_PRICE` in `main.sv`). The host
-filters the day's file to that stock and also sends every `S` (system event) message.
+The FPGA tracks one stock, set at build time (`SYMBOL`, `OPEN_PRICE` in `main.sv`). By
+default the host filters the day's file to that stock and also sends every `S` (system event)
+message. With `--no-filter` it sends the whole market, as the real feed would; the FPGA's
+pre-filter (`udp_mold_parser`) then drops the other stocks' messages before they reach its
+byte queue. It learns the stock's locate from the stock's `R` (stock directory) message, so
+that `R` must be sent before the stock's other messages. The host refuses a file without it.
+
+### Starting mid-day
+
+`--start-at HH:MM[:SS]` skips every record before that time except `S` and `R`, then replays
+from there (paced from the start time). The FPGA needs no change: it starts from an empty
+book and simply never sees the orders placed earlier.
+
+- A cancel, execution or replace of an unseen order misses in the hashmap and is ignored;
+  the replacement order of a missed `U` is lost too.
+- The level book counts only the orders seen since the start, so sizes are low and a
+  price level can look empty. The book fills as old orders are cancelled and new ones
+  arrive; after a few minutes most of the live book has turned over.
+- Trading opens only at an opening cross. A start after 09:30 therefore injects one 5
+  minutes after the start time (as with `--open-at`, which overrides it), so the book has
+  time to fill first. Opening earlier risks `FC_EMPTY_SIDE` on a side that looks empty.
 
 ## SFP 2: OUCH 5.0
 
@@ -138,9 +157,11 @@ module's ack timeout (`FC_ACK_TIMEOUT`).
   `--drain-us` (default 20 µs) after the injected message.
 - **Wait after RESET.** The FPGA clears its order table for 16,384 cycles (105 µs). ITCH that
   arrives meanwhile overruns (`FC_OVERRUN`). itch-replay waits 50 ms.
-- **No input FIFO on SFP 1.** Dense multi-message MoldUDP64 packets at line rate can overrun;
-  itch-replay sends one message per packet unless `--max-msgs` says otherwise. `--max-pps`
-  caps the packet rate (the virtual FPGA needs 10,000 or less).
+- **No input FIFO on SFP 1.** Dense multi-message MoldUDP64 packets of our stock at line
+  rate can overrun (about 20 of our messages per packet is the limit; other stocks' messages
+  are dropped first and do not count). itch-replay sends one message per packet unless
+  `--max-msgs` says otherwise. `--max-pps` caps the packet rate (the virtual FPGA needs
+  10,000 or less).
 - **Opening cross.** The trading window opens only on an ITCH `Q` with cross type `O` for the
   stock. Nasdaq TotalView files have it; BX files (like the bundled QQQ file) do not, so
   itch-replay can inject one with `--open-at HH:MM`.
@@ -155,7 +176,7 @@ are answered with a `reply` event; every event goes to every connected client (u
 
 | Command | Fields | Does |
 |---|---|---|
-| `load` | `path`, `ticker` (optional) | Load a `.gz` or plain ITCH file, filtered to the ticker; emits `load` progress, then `loaded` |
+| `load` | `path`, `ticker`, `whole_market`, `start_at` (all optional but `path`) | Load a `.gz` or plain ITCH file, filtered to the ticker unless `whole_market` is 1, from `start_at` (seconds after midnight; 0 = the whole day). Both options stay set for later loads. Emits `load` progress, then `loaded` |
 | `start` | | Rewind, send HELLO + RESET, wait 50 ms, start streaming |
 | `pause` / `resume` / `stop` | | Pause or resume the stream; stop rewinds |
 | `speed` | `value` | 1 = real time, 0 = as fast as possible |

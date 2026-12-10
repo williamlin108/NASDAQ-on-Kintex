@@ -31,6 +31,12 @@
     <button id="btn-load" title="Load the file (plain or .gz), filtered to the ticker">Load</button>
     <button id="btn-import" class="ghost" title="Raw NASDAQ day file: filter it once to the ticker and save it, then load">Import raw…</button>
   </div>
+  <div class="row">
+    <label title="Send every stock (the FPGA's pre-filter drops the others). Default: only the ticker's messages are sent.">
+      <input id="wholemkt" type="checkbox"> Whole market</label>
+    <label title="Start mid-day: records before this time are skipped except S and R. The book starts empty, and trading opens 5 minutes later unless Open at is set. Applies at the next Load.">
+      Start at <input id="startat" type="time" step="1" value=""></label>
+  </div>
   <div class="progress" id="load-progress" hidden><div></div><span></span></div>
   <div class="row">
     <button id="btn-start">▶ Start</button>

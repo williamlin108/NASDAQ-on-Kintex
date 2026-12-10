@@ -24,6 +24,9 @@ static void print_usage(const char *prog)
 	       "  --speed X            1 = real time (default), 0 = as fast as possible\n"
 	       "  --trade              turn FPGA trading on after starting\n"
 	       "  --open-at HH:MM[:SS] inject an opening cross then (files with none, e.g. BX)\n"
+	       "  --start-at HH:MM[:SS] start mid-day: skip records before then except S and R\n"
+	       "                       (missing book; opens trading 5 min later unless --open-at)\n"
+	       "  --no-filter          send every stock, not only --ticker (FPGA pre-filters)\n"
 	       "  --ctl PATH           service mode: dashboard control socket (no replay at start)\n"
 	       "  --save-filtered PATH write the ticker-filtered records to PATH\n"
 	       "  --max-pps N          at most N ITCH packets per second (0 = no cap; vfpga: 20000)\n"
@@ -102,6 +105,8 @@ static int apply_flag(const char *arg, struct dpdk_app_cfg *cfg)
 		cfg->rc.reset_on_start = false;
 	else if (strcmp(arg, "--events") == 0)
 		cfg->print_events = true;
+	else if (strcmp(arg, "--no-filter") == 0)
+		cfg->rc.whole_market = true;
 	else
 		return -1;
 	return 0;
@@ -122,6 +127,8 @@ static int apply_str_option(const char *arg, const char *next, struct dpdk_app_c
 		cfg->save_filtered = next;
 	else if (strcmp(arg, "--open-at") == 0)
 		cfg->rc.open_ts = parse_hhmm(arg, next);
+	else if (strcmp(arg, "--start-at") == 0)
+		cfg->rc.start_ts = parse_hhmm(arg, next);
 	else if (strcmp(arg, "--speed") == 0)
 		cfg->rc.speed = strtod(next, NULL);
 	else if (strcmp(arg, "--host-ip") == 0)

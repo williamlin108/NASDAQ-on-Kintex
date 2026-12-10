@@ -64,12 +64,14 @@ static void on_progress(void *ctx, const struct itch_load_stats *st)
 int main(int argc, char **argv)
 {
 	struct itch_load_stats st;
+	struct itch_load_opts o = { 0 };
 	struct itch_buf b;
 	struct args a;
 	char err[256];
 
 	parse_args(argc, argv, &a);
-	if (itch_load(a.in, a.ticker, &b, &st, on_progress, NULL, err, sizeof(err)) != 0)
+	o.ticker = a.ticker;
+	if (itch_load(a.in, &o, &b, &st, on_progress, NULL, err, sizeof(err)) != 0)
 		die(err);
 	if (itch_save(&b, a.out) != 0)
 		die("cannot write the output file");
