@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Single-Cycle ITCH Stock-Locate Filter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="Single-cycle ITCH 5.0 stock-locate filter latching QQQ locate 0x1A2C from directory message R, dropping non-matching tickers, and passing decoded QQQ structs in 1 cycle">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== EXACT 4-WAY SYMMETRIC CROSS LAYOUT (64px L/R, 78px T/B margins!) ==================== -->
+
+    <!-- TOP: Latched Stock-Locate Register (x = 356..524, y = 78..134, centered on x = 440) -->
+    <rect id="latchBox" x="356" y="78" width="168" height="56" rx="9" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.6" />
+    <text x="440" y="102" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">QQQ Locate</text>
+    <text id="latchVal" x="440" y="122" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#174ea6">0x1A2C · 'R'</text>
+
+    <line id="wLatch" x1="440" y1="134" x2="440" y2="169" stroke="#1a73e8" stroke-width="2" marker-end="url(#arrBlue)" />
+
+    <!-- LEFT: Full ITCH 5.0 Market Feed (x = 64..304, w = 240, y = 174..266) -->
+    <rect id="inBox" x="64" y="174" width="240" height="92" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="184" y="203" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">ITCH 5.0 Feed</text>
+
+    <rect id="pktPill" x="92" y="216" width="184" height="34" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="pktTxt" x="184" y="238" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#202124">'A' · AAPL · 0x000D</text>
+
+    <line id="wIn" x1="304" y1="220" x2="351" y2="220" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- CENTER: 1-Cycle Comparator & Big-Endian Decoder (x = 356..524, w = 168, y = 174..266) -->
+    <rect id="cmpBox" x="356" y="174" width="168" height="92" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="440" y="212" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">itch_parser</text>
+    <text id="cmpSub" x="440" y="238" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#5f6368">0x000D ≠ 0x1A2C</text>
+
+    <!-- BOTTOM: Zero-Stall Drop Sink (x = 376..504, w = 128, y = 306..352, exact 78px bottom margin!) -->
+    <line id="wDrop" x1="440" y1="266" x2="440" y2="301" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+    <rect id="dropBox" x="376" y="306" width="128" height="46" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+    <text id="dropTxt" x="440" y="334" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#80868b">Dropped</text>
+
+    <!-- RIGHT: Decoded QQQ Output to Tracker Core (x = 576..816, w = 240, y = 174..266) -->
+    <line id="wPass" x1="524" y1="220" x2="571" y2="220" stroke="#cbd5e1" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="outBox" x="576" y="174" width="240" height="92" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.8" />
+    <text x="696" y="203" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Tracker Core</text>
+
+    <rect id="outPill" x="604" y="216" width="184" height="34" rx="6" fill="#ffffff" stroke="#dadce0" stroke-width="1.4" />
+    <text id="outTxt" x="696" y="238" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="600" fill="#80868b">Idle</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var inBox = document.getElementById('inBox');
+      var pktPill = document.getElementById('pktPill');
+      var pktTxt = document.getElementById('pktTxt');
+      var wIn = document.getElementById('wIn');
+      var cmpBox = document.getElementById('cmpBox');
+      var cmpSub = document.getElementById('cmpSub');
+      var wDrop = document.getElementById('wDrop');
+      var dropBox = document.getElementById('dropBox');
+      var dropTxt = document.getElementById('dropTxt');
+      var wPass = document.getElementById('wPass');
+      var outBox = document.getElementById('outBox');
+      var outPill = document.getElementById('outPill');
+      var outTxt = document.getElementById('outTxt');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        // 3 crisp market packets:
+        // Phase 0 [0.00 .. 0.32]: SPY · 0x2019 -> mismatch -> Dropped
+        // Phase 1 [0.32 .. 0.64]: AAPL · 0x000D -> mismatch -> Dropped (includes p=0.50 mid.png!)
+        // Phase 2 [0.64 .. 1.00]: QQQ · 0x1A2C -> Match · 1 cyc -> Decoded itch_msg_t to Tracker Core (includes p=1.00 end.png!)
+
+        if (prog < 0.64) {
+          var isSecond = prog >= 0.32;
+          pktTxt.textContent = isSecond ? "'A' · AAPL · 0x000D" : "'A' · SPY · 0x2019";
+          pktPill.setAttribute('fill', '#fef7e0');
+          pktPill.setAttribute('stroke', '#f59e0b');
+          pktTxt.setAttribute('fill', '#b45309');
+          inBox.setAttribute('stroke', '#f59e0b');
+
+          wIn.setAttribute('stroke', '#f59e0b');
+          wIn.setAttribute('marker-end', 'url(#arrAmber)');
+
+          cmpBox.setAttribute('fill', '#fef7e0');
+          cmpBox.setAttribute('stroke', '#f59e0b');
+          cmpSub.textContent = isSecond ? '0x000D ≠ 0x1A2C' : '0x2019 ≠ 0x1A2C';
+          cmpSub.setAttribute('fill', '#b45309');
+
+          wDrop.setAttribute('stroke', '#f59e0b');
+          wDrop.setAttribute('marker-end', 'url(#arrAmber)');
+          dropBox.setAttribute('fill', '#fef7e0');
+          dropBox.setAttribute('stroke', '#f59e0b');
+          dropTxt.textContent = isSecond ? 'AAPL Dropped' : 'SPY Dropped';
+          dropTxt.setAttribute('fill', '#b45309');
+
+          wPass.setAttribute('stroke', '#cbd5e1');
+          wPass.setAttribute('marker-end', 'url(#arrGray)');
+          outBox.setAttribute('fill', '#f8f9fa');
+          outBox.setAttribute('stroke', '#dadce0');
+          outPill.setAttribute('fill', '#ffffff');
+          outPill.setAttribute('stroke', '#dadce0');
+          outTxt.textContent = '0 Cycles Used';
+          outTxt.setAttribute('fill', '#80868b');
+        } else {
+          pktTxt.textContent = "'A' · QQQ · 0x1A2C";
+          pktPill.setAttribute('fill', '#e8f0fe');
+          pktPill.setAttribute('stroke', '#1a73e8');
+          pktTxt.setAttribute('fill', '#174ea6');
+          inBox.setAttribute('stroke', '#1a73e8');
+
+          wIn.setAttribute('stroke', '#1a73e8');
+          wIn.setAttribute('marker-end', 'url(#arrBlue)');
+
+          cmpBox.setAttribute('fill', '#e6f4ea');
+          cmpBox.setAttribute('stroke', '#1e8e3e');
+          cmpSub.textContent = '0x1A2C == 0x1A2C';
+          cmpSub.setAttribute('fill', '#137333');
+
+          wDrop.setAttribute('stroke', '#cbd5e1');
+          wDrop.setAttribute('marker-end', 'url(#arrGray)');
+          dropBox.setAttribute('fill', '#f8f9fa');
+          dropBox.setAttribute('stroke', '#dadce0');
+          dropTxt.textContent = 'Dropped';
+          dropTxt.setAttribute('fill', '#80868b');
+
+          wPass.setAttribute('stroke', '#1e8e3e');
+          wPass.setAttribute('marker-end', 'url(#arrGreen)');
+          outBox.setAttribute('fill', '#e6f4ea');
+          outBox.setAttribute('stroke', '#1e8e3e');
+          outPill.setAttribute('fill', '#ffffff');
+          outPill.setAttribute('stroke', '#1e8e3e');
+          outTxt.textContent = 'itch_msg_t · 1 cyc';
+          outTxt.setAttribute('fill', '#137333');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
