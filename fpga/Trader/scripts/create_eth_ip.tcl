@@ -9,7 +9,7 @@
 #   ZERO paid Ethernet MAC license in Vivado 2026.1 and connects directly to the
 #   repo's custom low-latency `eth_xgmii_axis_mac` RTL cores over 64-bit XGMII.
 #
-# Hardware mapping (Quad 227 / Quad_X0Y3 on xcku3p-ffvb676-2-e):
+# Hardware mapping (Quad 227 / Quad_X0Y3 on xcku3p-ffvb676-1-e):
 #   - Refclk: 156.25 MHz on K7/K6 (`sfp_mgt_clk_p/n`)
 #   - Core 0: SFP 1 (`GTYE4_CHANNEL_X0Y15`, A4/A3 RX, B7/B6 TX) -> ITCH RX
 #   - Core 1: SFP 2 (`GTYE4_CHANNEL_X0Y14`, B2/B1 RX, D7/D6 TX) -> OUCH RX/TX

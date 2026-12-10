@@ -24,14 +24,14 @@
 
 ### Not yet verified (your mission on the Windows Vivado + Ubuntu DPDK machines)
 1. ~~Generating the `xxv_ethernet_0` IP~~ Done 2026-12-09 in batch mode (BASE-R, lanes X0Y15/X0Y14, port map matched, both modes elaborate). Still open: whether `write_bitstream` accepts the IP despite the `IP_Flow 19-651` unlicensed warnings.
-2. Vivado 2026.1 Synthesis, Implementation, DRC, static timing closure at `156.25 MHz` (`6.4 ns`), and Bitstream generation for `xcku3p-ffvb676-2-e`.
+2. Vivado 2026.1 Synthesis, Implementation, DRC, static timing closure at `156.25 MHz` (`6.4 ns`), and Bitstream generation for `xcku3p-ffvb676-1-e`.
 3. Linux DPDK build (`ninja -C build`) and physical 10G SFP+ DAC loopback between ConnectX-4 Lx and the Alibaba Cloud AS02MC04 FPGA board.
 
 ---
 
 ## 2. Architecture & File Map
 
-### FPGA (`fpga/Trader/`, Part: `xcku3p-ffvb676-2-e`, Vivado 2026.1)
+### FPGA (`fpga/Trader/`, Part: `xcku3p-ffvb676-1-e`, Vivado 2026.1)
 | File | Role |
 |---|---|
 | `Trader.srcs/sources_1/new/hft_pkg.sv` | Shared structs, AXI-Stream byte-lane helpers (`tdata[8*i +: 8]`), exact `div100_exact` tick math |

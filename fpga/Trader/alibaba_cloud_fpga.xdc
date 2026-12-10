@@ -1,6 +1,6 @@
 # ==============================================================================
 # Alibaba Cloud AS02MC04 FPGA Board Constraints (Kintex UltraScale+)
-# Part: xcku3p-ffvb676-2-e
+# Part: xcku3p-ffvb676-1-e
 # Cross-checked against Corundum AS02MC04 BSP & EssenceIA schematic reverse-eng.
 #
 # BANK VOLTAGE NOTE:

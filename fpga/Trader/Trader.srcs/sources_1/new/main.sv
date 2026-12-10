@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 /*
- * Top-level FPGA wrapper for the Alibaba Cloud AS02MC04 card (xcku3p-ffvb676-2-e).
+ * Top-level FPGA wrapper for the Alibaba Cloud AS02MC04 card (xcku3p-ffvb676-1-e).
  *
  * Operating modes:
  *   1. Full 10GbE SFP28 mode (`USE_XXV_ETH_IP` defined by scripts/create_eth_ip.tcl):

@@ -1,7 +1,7 @@
 # Trader (Vivado project)
 
 NASDAQ TotalView-ITCH 5.0 / OUCH 4.2 0+ spread-capture HFT engine for the Alibaba Cloud
-AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-2-e`), targeting Vivado 2026.1.
+AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-1-e`), targeting Vivado 2026.1.
 
 ## Open & build in Vivado 2026.1
 
@@ -63,8 +63,9 @@ AS02MC04 FPGA card (AMD Kintex UltraScale+ `xcku3p-ffvb676-2-e`), targeting Viva
 - **I/O voltage audit (2026-12-09):** every pin matches the Taxi `cndm` AS02MC04 XDC
   (fpganinja/taxi). Vivado I/O-planning DRC on the XDC: zero `BIVC-1` (a negative control with
   one Bank 86 pin set to LVCMOS18 does raise `BIVC-1`). 3.3 V pins are all LVCMOS33 in HD Banks
-  86/87; the LVDS 100 MHz clock is in HP Bank 67. Taxi targets `xcku3p-ffvb676-1-e`; this
-  project uses `-2-e` (chip marking not yet checked).
+  86/87; the LVDS 100 MHz clock is in HP Bank 67.
+- **Speed grade (2026-12-09):** project targets `-1-e`, as Taxi does; the chip marking (`1E` or
+  `2E`) is not checked. Timing closed at -1 also holds on a -2 chip.
 - **Not yet tested (2026-12-09):** Vivado 2026.1 synthesis/implementation timing reports
   and live hardware bring-up on the AS02MC04 card.
 
