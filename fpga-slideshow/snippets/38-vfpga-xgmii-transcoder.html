@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual FPGA TAP-to-XGMII Cycle Transcoder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="vfpga.cpp wrapping a raw Linux TAP Ethernet frame with /S/ preamble, IEEE CRC-32 FCS, /T/ 0xFD, and 2x Idle words to clock unchanged Verilator Vmain cycle by cycle">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1a73e8" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e8e3e" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 3-TIER XGMII TRANSCODER ====================
+         Top box:    y = 55..119 (h = 64, 55px top margin)
+         Top arrow:  y = 119..157 (38px gap)
+         Mid box:    y = 157..273 (h = 116, exact center y = 215, 56px L/R margins)
+         Bot arrow:  y = 273..311 (38px gap)
+         Bot box:    y = 311..375 (h = 64, 55px bottom margin) -->
+
+    <!-- TOP: Raw Linux TAP Frame -->
+    <rect id="tapBox" x="248" y="55" width="384" height="64" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" />
+    <text x="440" y="83" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Linux TAP · vfpga0</text>
+    <text x="440" y="104" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#174ea6">Raw L2 Frame</text>
+
+    <line id="wTap" x1="440" y1="119.9" x2="440" y2="155.25" stroke="#1a73e8" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- MIDDLE: vfpga.cpp XGMII 64b Word Framing -->
+    <rect id="xgBox" x="56" y="157" width="768" height="116" rx="12" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="180" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">vfpga.cpp · XGMII Framing</text>
+
+    <!-- 5 Contiguous XGMII Segments inside x = 68..812 (y = 191..259, h = 68) -->
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <rect id="xs0" x="68"  y="191" width="126" height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="xt0" x="131" y="221" font-size="11.5" font-weight="600" fill="#3c4043">/S/ + SFD</text>
+      <text id="xb0" x="131" y="241" font-size="10.5" font-weight="500" fill="#5f6368">0xFB · 8 B</text>
+
+      <rect id="xs1" x="204" y="191" width="264" height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="xt1" x="336" y="221" font-size="12"   font-weight="600" fill="#3c4043">Ethernet + ITCH</text>
+      <text id="xb1" x="336" y="241" font-size="10.5" font-weight="500" fill="#5f6368">64b Beats · rxc = 0</text>
+
+      <rect id="xs2" x="478" y="191" width="110" height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="xt2" x="533" y="221" font-size="11.5" font-weight="600" fill="#3c4043">FCS</text>
+      <text id="xb2" x="533" y="241" font-size="10.5" font-weight="500" fill="#5f6368">CRC-32</text>
+
+      <rect id="xs3" x="598" y="191" width="94"  height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="xt3" x="645" y="221" font-size="11.5" font-weight="600" fill="#3c4043">/T/</text>
+      <text id="xb3" x="645" y="241" font-size="10.5" font-weight="500" fill="#5f6368">0xFD</text>
+
+      <rect id="xs4" x="702" y="191" width="110" height="68" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+      <text id="xt4" x="757" y="221" font-size="11.5" font-weight="600" fill="#3c4043">2x Idle</text>
+      <text id="xb4" x="757" y="241" font-size="10.5" font-weight="500" fill="#5f6368">0x07 IFG</text>
+    </g>
+
+    <!-- BOTTOM: Unchanged Verilator Vmain::eval() -->
+    <line id="wVeri" x1="440" y1="273.9" x2="440" y2="309.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <rect id="veriBox" x="248" y="311" width="384" height="64" rx="10" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="1.8" />
+    <text x="440" y="339" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="14.5" font-weight="700" fill="#202124">Verilator · Vmain::eval()</text>
+    <text id="veriSub" x="440" y="360" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="600" fill="#5f6368">xgmii_rxd[63:0] · 0 RTL Edits</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var xgBox = document.getElementById('xgBox');
+      var wVeri = document.getElementById('wVeri');
+      var veriBox = document.getElementById('veriBox');
+      var veriSub = document.getElementById('veriSub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var s = Math.min(1, prog / 0.84) * 5.0;
+        var done = prog >= 0.86;
+
+        xgBox.setAttribute('stroke', done ? '#1e8e3e' : (prog >= 0.08 ? '#1a73e8' : '#cbd5e1'));
+
+        for (var i = 0; i < 5; i++) {
+          var r = document.getElementById('xs' + i);
+          var t = document.getElementById('xt' + i);
+          var b = document.getElementById('xb' + i);
+
+          if (done) {
+            r.setAttribute('fill', '#e6f4ea'); r.setAttribute('stroke', '#1e8e3e'); r.setAttribute('stroke-width', '1.5');
+            t.setAttribute('fill', '#137333'); b.setAttribute('fill', '#137333');
+          } else if (s >= i + 1) {
+            r.setAttribute('fill', '#e8f0fe'); r.setAttribute('stroke', '#1a73e8'); r.setAttribute('stroke-width', '1.5');
+            t.setAttribute('fill', '#174ea6'); b.setAttribute('fill', '#174ea6');
+          } else if (s >= i) {
+            r.setAttribute('fill', '#ffffff'); r.setAttribute('stroke', '#1a73e8'); r.setAttribute('stroke-width', '2');
+            t.setAttribute('fill', '#174ea6'); b.setAttribute('fill', '#174ea6');
+          } else {
+            r.setAttribute('fill', '#ffffff'); r.setAttribute('stroke', '#cbd5e1'); r.setAttribute('stroke-width', '1.4');
+            t.setAttribute('fill', '#3c4043'); b.setAttribute('fill', '#5f6368');
+          }
+        }
+
+        if (done) {
+          wVeri.setAttribute('stroke', '#1e8e3e');
+          wVeri.setAttribute('marker-end', 'url(#arrGreen)');
+          veriBox.setAttribute('fill', '#e6f4ea');
+          veriBox.setAttribute('stroke', '#1e8e3e');
+          veriSub.setAttribute('fill', '#137333');
+        } else if (prog >= 0.18) {
+          wVeri.setAttribute('stroke', '#1a73e8');
+          wVeri.setAttribute('marker-end', 'url(#arrBlue)');
+          veriBox.setAttribute('fill', '#e8f0fe');
+          veriBox.setAttribute('stroke', '#1a73e8');
+          veriSub.setAttribute('fill', '#174ea6');
+        } else {
+          wVeri.setAttribute('stroke', '#64748b');
+          wVeri.setAttribute('marker-end', 'url(#arrGray)');
+          veriBox.setAttribute('fill', '#f8f9fa');
+          veriBox.setAttribute('stroke', '#cbd5e1');
+          veriSub.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
