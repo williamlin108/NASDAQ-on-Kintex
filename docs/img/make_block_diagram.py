@@ -115,8 +115,8 @@ def main():
         "trades only inside the session window; any fault cancels and freezes trading"], tag="decision")
     arrow([(rx, 644), (rx, 688)])
     arrow([(C + CW, 725), (R - 2, 725)])
-    box(R, 690, RW, 86, "Transmit", ["sfp2_tx: OUCH Enter/Cancel and telemetry", "as Eth/IPv4/UDP frames with FCS",
-                                     "sfp2_tx_cdc: XPM FIFO to SFP 2's TX clock"])
+    box(R, 690, RW, 86, "Transmit", ["sfp2_tx: prebuilt OUCH Enter/Cancel and", "telemetry frames, CRC computed while sending",
+                                     "sfp2_tx_cdc: cut-through FIFO to SFP 2's clock"])
     arrow([(R + RW, 740), (W - 20, 740), (W - 20, 84), (R + RW + 2, 84)])
 
     text(L, 806, "Shaded boxes are on-chip RAM; every other box is registers. One clock (156.25 MHz) for all user logic except SFP 2's transmit side.")

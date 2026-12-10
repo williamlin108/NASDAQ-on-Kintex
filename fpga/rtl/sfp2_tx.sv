@@ -18,11 +18,19 @@
  * a record that arrives while one is still waiting replaces it (telem_drops counts these).
  * Orders always go before telemetry.
  *
- * Frame build (one frame at a time, about 30 cycles): load the frame bytes, sum the IPv4
- * header, fold the checksum, run the CRC-32 over the frame (8 bytes per cycle), then emit the
- * XGMII words: /S/ + preamble + SFD, frame bytes, FCS, /T/, idle. The first word carries the
- * frame's word count so the reader in the other clock domain only starts a frame once all of
- * it has crossed. A frame is started only while the FIFO is not prog_full, so it always fits.
+ * Prebuilt frames (low latency): everything in a frame except the per-frame fields is known
+ * before the frame is needed, so nothing is computed between a request and its first word:
+ *   - the IPv4 header checksum for the next frame of each kind (Enter, Cancel, telemetry) is
+ *     kept up to date in registers from the learned host IP and the next IPv4 ID;
+ *   - the CRC-32 of the frame's first 8 bytes (host MAC + start of ours) is kept in a register;
+ *   - the rest of the CRC runs one word ahead of the words being written out, so the FCS is
+ *     ready when the frame's last data word is.
+ * In the cycle an order is accepted (straight from req when the queue is empty) the frame is
+ * loaded and the /S/ + preamble + SFD word is written; one XGMII word follows every cycle with
+ * no gaps (frame bytes, FCS, /T/, idle), which sfp2_tx_cdc relies on to send the frame while
+ * it is still being written. The first word carries the frame's word count. A frame is started
+ * only while the FIFO is not prog_full, so it always fits. The header registers settle for
+ * three cycles after the learned host address changes before a frame may start.
  *
  * Reset: rst_link (power-up only), so a user reset never cuts a frame in half.
  */
@@ -98,8 +106,12 @@ module sfp2_tx
   logic [1:0]  q_rd, q_wr;
   logic [2:0]  q_cnt;
   logic        q_pop;
+  logic        q_bypass;                // req is sent this cycle without being queued
+  logic        q_push;
 
-  /* Queue every request once the host is known; count the ones that cannot be queued. */
+  assign q_push = req_valid && host_valid && q_cnt != 3'd4 && !q_bypass;
+
+  /* Queue requests that cannot go out at once; count the ones that cannot be queued. */
   always_ff @(posedge clk) begin
     if (rst_link) begin
       q_rd       <= '0;
@@ -107,14 +119,14 @@ module sfp2_tx
       q_cnt      <= '0;
       ouch_drops <= '0;
     end else begin
-      if (req_valid && host_valid && q_cnt != 3'd4) begin
+      if (q_push) begin
         q_mem[q_wr] <= req;
         q_wr        <= q_wr + 2'd1;
-      end else if (req_valid) begin
+      end else if (req_valid && !q_bypass) begin
         ouch_drops <= ouch_drops + 16'd1;
       end
       if (q_pop) q_rd <= q_rd + 2'd1;
-      q_cnt <= q_cnt + {2'd0, req_valid && host_valid && q_cnt != 3'd4} - {2'd0, q_pop};
+      q_cnt <= q_cnt + {2'd0, q_push} - {2'd0, q_pop};
     end
   end
 
@@ -147,18 +159,71 @@ module sfp2_tx
   end
 
   // ===========================================================================
+  // Prebuilt header parts: IPv4 checksums for the next frame and the first word's CRC
+  // ===========================================================================
+  localparam logic [15:0] IPLEN_ENTER  = 16'd28 + 16'd47;
+  localparam logic [15:0] IPLEN_CANCEL = 16'd28 + 16'd11;
+  localparam logic [15:0] IPLEN_TELEM  = 16'd28 + 16'd48;
+
+  logic [15:0] ip_id;                   // IPv4 ID of the next frame
+  logic [19:0] csum_base;               // header words that change only with the host IP
+  logic [15:0] csum_enter, csum_cancel, csum_telem;   // ready-to-insert checksums
+  logic [31:0] crc_w0;                  // CRC-32 state after frame bytes 0..7
+  logic [79:0] host_key_d;              // host MAC + IP one cycle ago
+  logic [1:0]  settle;                  // cycles since the host address last changed (max 3)
+  logic        hdr_ok;
+
+  /* Fold a 20-bit one's-complement sum to 16 bits and invert it: the IPv4 header checksum. */
+  function automatic logic [15:0] csum_fold(input logic [19:0] s);
+    logic [16:0] f1;
+    logic [15:0] f2;
+    f1 = {1'b0, s[15:0]} + {13'd0, s[19:16]};
+    f2 = f1[15:0] + {15'd0, f1[16]};
+    return ~f2;
+  endfunction
+
+  /* Keep the header checksums and the first word's CRC current, and track when they are. */
+  always_ff @(posedge clk) begin
+    logic [63:0] w0;
+    if (rst_link) begin
+      csum_base   <= '0;
+      csum_enter  <= '0;
+      csum_cancel <= '0;
+      csum_telem  <= '0;
+      crc_w0      <= CRC32_INIT;
+      host_key_d  <= '0;
+      settle      <= '0;
+    end else begin
+      // 0x4500 + 0x4000 + 0x4011 + our IP + host IP; length and ID are added below
+      csum_base   <= 20'h0_4500 + 20'h0_4000 + 20'h0_4011 +
+                     {4'd0, FPGA_IP[31:16]} + {4'd0, FPGA_IP[15:0]} +
+                     {4'd0, host_ip[31:16]} + {4'd0, host_ip[15:0]};
+      csum_enter  <= csum_fold(csum_base + {4'd0, IPLEN_ENTER} + {4'd0, ip_id});
+      csum_cancel <= csum_fold(csum_base + {4'd0, IPLEN_CANCEL} + {4'd0, ip_id});
+      csum_telem  <= csum_fold(csum_base + {4'd0, IPLEN_TELEM} + {4'd0, ip_id});
+      for (int i = 0; i < 6; i++) w0[8*i +: 8] = host_mac[8*(5 - i) +: 8];
+      w0[48 +: 8] = FPGA_MAC[47:40];
+      w0[56 +: 8] = FPGA_MAC[39:32];
+      crc_w0      <= crc32_var(CRC32_INIT, w0, 4'd8);
+      host_key_d  <= {host_mac, host_ip};
+      if ({host_mac, host_ip} != host_key_d) settle <= '0;
+      else if (settle != 2'd3)               settle <= settle + 2'd1;
+    end
+  end
+
+  assign hdr_ok = (settle == 2'd3);
+
+  // ===========================================================================
   // Frame builder
   // ===========================================================================
-  typedef enum logic [2:0] {S_IDLE, S_SUM, S_FOLD, S_CRC, S_EMIT} state_e;
+  typedef enum logic {S_IDLE, S_EMIT} state_e;
   state_e state;
 
   logic [FB_BYTES*8-1:0] fb;            // frame bytes, byte b at fb[8*b +: 8]
   logic [6:0]            flen;          // frame length before FCS (>= 60)
   logic [3:0]            nwords;        // XGMII words incl. the preamble word
-  logic [3:0]            k;             // word counter (CRC and emit passes)
-  logic [31:0]           crc;
-  logic [19:0]           csum;
-  logic [15:0]           ip_id;
+  logic [3:0]            k;             // XGMII word being written (0 = preamble)
+  logic [31:0]           crc;           // CRC-32 state after fb words 0..k-1
 
   /* Put a big-endian value into fb at byte offset off. */
   function automatic logic [FB_BYTES*8-1:0] put16(input logic [FB_BYTES*8-1:0] f, input int off,
@@ -174,11 +239,11 @@ module sfp2_tx
     return put16(put16(f, off, v[31:16]), off + 2, v[15:0]);
   endfunction
 
-  /* Build the whole frame (header with checksum 0, payload, zero padding) for one source. */
+  /* Build the whole frame (header with its checksum, payload, zero padding) for one source. */
   function automatic logic [FB_BYTES*8-1:0] build(
       input logic is_ouch, input order_req_t r, input logic [15:0] id,
       input logic [47:0] dmac, input logic [31:0] dip, input logic [6:0] plen,
-      input logic [48*8-1:0] tpay);
+      input logic [15:0] ipcsum, input logic [48*8-1:0] tpay);
     logic [FB_BYTES*8-1:0] f;
     f = '0;
     for (int i = 0; i < 6; i++) begin
@@ -191,6 +256,7 @@ module sfp2_tx
     f = put16(f, 18, id);
     f = put16(f, 20, 16'h4000);                     // don't fragment
     f = put16(f, 22, 16'h4011);                     // TTL 64, UDP
+    f = put16(f, 24, ipcsum);
     f = put32(f, 26, FPGA_IP);
     f = put32(f, 30, dip);
     f = put16(f, 34, is_ouch ? OUCH_PORT : TELEM_PORT);
@@ -248,16 +314,18 @@ module sfp2_tx
     tpay[8*47 +: 8] = rx_bad[7:0];
   end
 
-  logic       start_ouch, start_telem;
+  logic       start_ouch, start_telem, can_start;
   logic [6:0] plen_ouch;
-  order_req_t q_head;
+  order_req_t o_req;                    // the order to send: queue head, or req itself
 
-  assign q_head      = q_mem[q_rd];
-  assign plen_ouch   = q_head.is_cancel ? 7'd11 : 7'd47;
-  assign start_ouch  = (state == S_IDLE) && !fifo_prog_full && host_valid && q_cnt != 3'd0;
-  assign start_telem = (state == S_IDLE) && !fifo_prog_full && host_valid && q_cnt == 3'd0 &&
-                       t_pend;
-  assign q_pop       = start_ouch;
+  // An order goes straight from req when the queue is empty (no queue cycle).
+  assign o_req       = (q_cnt != 3'd0) ? q_mem[q_rd] : req;
+  assign plen_ouch   = o_req.is_cancel ? 7'd11 : 7'd47;
+  assign can_start   = (state == S_IDLE) && !fifo_prog_full && host_valid && hdr_ok;
+  assign start_ouch  = can_start && (q_cnt != 3'd0 || req_valid);
+  assign start_telem = can_start && q_cnt == 3'd0 && !req_valid && t_pend;
+  assign q_bypass    = start_ouch && q_cnt == 3'd0;
+  assign q_pop       = start_ouch && q_cnt != 3'd0;
   assign t_take      = start_telem;
 
   // Emit-pass lanes: wire byte p = 8*(k-1) + i of the frame (k >= 1).
@@ -298,9 +366,12 @@ module sfp2_tx
     end
   end
 
-  logic [6:0] crc_left;                 // frame bytes not yet in the CRC
+  logic [6:0] crc_left;                 // frame bytes after fb word k-1 not yet in the CRC
+  logic [3:0] crc_word;                 // fb word that goes into the CRC this cycle (= k)
 
-  /* Load, checksum, CRC and emit one frame at a time. */
+  assign crc_word = (k > 4'd11) ? 4'd11 : k;   // fb holds words 0..11
+
+  /* Start a prebuilt frame (preamble word at once), then one word per cycle, CRC one ahead. */
   always_ff @(posedge clk) begin
     if (rst_link) begin
       state        <= S_IDLE;
@@ -309,7 +380,6 @@ module sfp2_tx
       nwords       <= '0;
       k            <= '0;
       crc          <= CRC32_INIT;
-      csum         <= '0;
       ip_id        <= '0;
       t_seq        <= '0;
       crc_left     <= '0;
@@ -321,51 +391,38 @@ module sfp2_tx
       case (state)
         S_IDLE: begin
           if (start_ouch || start_telem) begin
-            logic [6:0] plen, fl;
-            plen   = start_ouch ? plen_ouch : 7'd48;
-            fl     = (7'(HDR) + plen < 7'd60) ? 7'd60 : 7'(HDR) + plen;
-            fb     <= build(start_ouch, q_head, ip_id, host_mac, host_ip, plen, tpay);
-            flen   <= fl;
+            logic [6:0]  plen, fl;
+            logic [3:0]  nw;
+            logic [15:0] cs;
+            plen = start_ouch ? plen_ouch : 7'd48;
+            fl   = (7'(HDR) + plen < 7'd60) ? 7'd60 : 7'(HDR) + plen;
             // preamble word + ceil((flen + 4 FCS + 1 /T/) / 8) words
-            nwords <= 4'd1 + 4'((8'(fl) + 8'd12) >> 3);
-            ip_id  <= ip_id + 16'd1;
+            nw   = 4'd1 + 4'((8'(fl) + 8'd12) >> 3);
+            cs   = !start_ouch ? csum_telem : (o_req.is_cancel ? csum_cancel : csum_enter);
+            fb       <= build(start_ouch, o_req, ip_id, host_mac, host_ip, plen, cs, tpay);
+            flen     <= fl;
+            nwords   <= nw;
+            crc      <= crc_w0;          // bytes 0..7 depend only on the two MAC addresses
+            crc_left <= fl - 7'd8;
+            k        <= 4'd1;
+            fifo_wr_en   <= 1'b1;
+            fifo_wr_data <= {1'b1, nw, 8'h01, PREAMBLE_SFD};
+            ip_id    <= ip_id + 16'd1;
             if (start_telem) t_seq <= t_seq + 32'd1;
             if (start_ouch) ouch_sent <= ouch_sent + 16'd1;
-            state  <= S_SUM;
-          end
-        end
-        S_SUM: begin
-          // IPv4 header: ten 16-bit words, checksum field (bytes 24..25) is still 0.
-          logic [19:0] s;
-          s = '0;
-          for (int i = 0; i < 10; i++) s = s + {4'd0, fb[8*(14 + 2*i) +: 8], fb[8*(15 + 2*i) +: 8]};
-          csum  <= s;
-          state <= S_FOLD;
-        end
-        S_FOLD: begin
-          logic [16:0] f1;
-          logic [15:0] f2;
-          f1 = {1'b0, csum[15:0]} + {13'd0, csum[19:16]};
-          f2 = f1[15:0] + {15'd0, f1[16]};
-          fb       <= put16(fb, 24, ~f2);
-          crc      <= CRC32_INIT;
-          crc_left <= flen;
-          k        <= '0;
-          state    <= S_CRC;
-        end
-        S_CRC: begin
-          crc      <= crc32_var(crc, fb[64*k +: 64], (crc_left >= 7'd8) ? 4'd8 : crc_left[3:0]);
-          crc_left <= (crc_left >= 7'd8) ? crc_left - 7'd8 : 7'd0;
-          k        <= k + 4'd1;
-          if (crc_left <= 7'd8) begin
-            k     <= '0;
-            state <= S_EMIT;
+            state    <= S_EMIT;
           end
         end
         S_EMIT: begin
+          // word k shows fb word k-1 and, at the end, ~crc; crc takes in fb word k meanwhile
           fifo_wr_en   <= 1'b1;
-          fifo_wr_data <= {k == 4'd0, nwords, emit_c, emit_d};
-          k            <= k + 4'd1;
+          fifo_wr_data <= {1'b0, nwords, emit_c, emit_d};
+          if (crc_left != 7'd0) begin
+            crc      <= crc32_var(crc, fb[64*crc_word +: 64],
+                                  (crc_left >= 7'd8) ? 4'd8 : crc_left[3:0]);
+            crc_left <= (crc_left >= 7'd8) ? crc_left - 7'd8 : 7'd0;
+          end
+          k <= k + 4'd1;
           if (k == nwords - 4'd1) state <= S_IDLE;
         end
         default: state <= S_IDLE;

@@ -55,8 +55,8 @@ host's `itch-replay` streams ITCH into SFP 1 and answers the OUCH orders on SFP 
 | Logger | [spread_logger.sv](rtl/spread_logger.sv) | One record per change in spread or queue position |
 | Core wiring | [tracker_core.sv](rtl/tracker_core.sv) | Connects the above; one latched fault (front end > hashmap > level > queue) |
 | SFP 2 receive | [sfp2_rx.sv](rtl/sfp2_rx.sv) | OUCH `A`/`E`/`C` to `ouch_evt_t`; control frames (learn host MAC/IP, RESET, TRADE); counts dropped/bad frames |
-| SFP 2 transmit | [sfp2_tx.sv](rtl/sfp2_tx.sv) | OUCH `O`/`X` from `order_req_t` and 48-byte telemetry, as Eth/IPv4/UDP frames with FCS, to XGMII words |
-| SFP 2 clock crossing | [sfp2_tx_cdc.sv](rtl/sfp2_tx_cdc.sv) | XPM async FIFO from `clk` to `tx_mii_clk_1`; sends a frame only when all its words are in |
+| SFP 2 transmit | [sfp2_tx.sv](rtl/sfp2_tx.sv) | OUCH `O`/`X` from `order_req_t` and 48-byte telemetry, as Eth/IPv4/UDP frames with FCS, to XGMII words. Prebuilt: IPv4 checksums and the first word's CRC are kept ready and the CRC runs while the words go out, so an order's first word is written the cycle after it is requested |
+| SFP 2 clock crossing | [sfp2_tx_cdc.sv](rtl/sfp2_tx_cdc.sv) | XPM async FIFO from `clk` to `tx_mii_clk_1`; cut-through (a frame starts once 4 of its words are in); an empty FIFO mid-frame ends the frame as an error and counts an underrun |
 | Board top | [main.sv](rtl/main.sv) | `xxv_ethernet_0` + core + SFP 2 link + VIO (reset, trade enable) + ILA; LEDs blink on fault |
 | tb_replay | [tb_replay.sv](tb/tb_replay.sv) | Streams an ITCH file (2-byte length framing) into the parser and injects messages |
 | tb_ouch_model | [tb_ouch_model.sv](tb/tb_ouch_model.sv) | Simulated exchange for our orders (Accepted / Executed / Canceled) |
@@ -214,14 +214,17 @@ namespace, no root needed). The build uses `INTERVAL_SHIFT=34 FILL_K=2` like
 
 ### Vivado (2026-12-10, Windows, Vivado 2026.1, free BASIC license)
 
-Synthesis, implementation and `write_bitstream` complete with no errors and no license error.
+Synthesis, implementation and `write_bitstream` complete with no errors and no license error
+(build with prebuilt OUCH frames; 137 synthesis and 5 implementation warnings, no critical
+warnings). The new transmit logic has +0.417 ns of slack; the worst path is the same hashmap
+path as before, which placement left at +0.035 ns this time (+0.139 ns in the previous build).
 
 | Metric | Result |
 |---|---|
-| Setup slack (WNS) at 6.4 ns | +0.139 ns, 0 failing endpoints |
-| Hold slack (WHS) | +0.003 ns, 0 failing endpoints |
-| LUTs | 45,334 (28%) |
-| Flip-flops | 24,350 (7%) |
+| Setup slack (WNS) at 6.4 ns | +0.035 ns, 0 failing endpoints (worst path: `order_hashmap` S4 → S5, 17 logic levels) |
+| Hold slack (WHS) | +0.013 ns, 0 failing endpoints |
+| LUTs | 45,455 (28%) |
+| Flip-flops | 24,488 (7.5%) |
 | UltraRAM | 36 (75%) |
 | Block RAM tiles | 8 (2%) |
 | DSPs | 2 |
@@ -230,16 +233,20 @@ Synthesis, implementation and `write_bitstream` complete with no errors and no l
 ### Virtual FPGA (2026-12-10, WSL Ubuntu 26.04, Verilator 5.032, DPDK 25.11.3)
 
 The whole QQQ day through `itch-replay` (`--speed 0 --max-pps 10000 --open-at 11:30 --trade`)
-and the virtual FPGA, RESET before the replay: 450502 records, 223751 telemetry frames,
-2727 orders accepted, 937 fills (93700 shares), 1790 cancels, no fault; it ends LONG 100,
-like `tb_tracker_system`. The counts differ from the testbench's because the host answers
+and the virtual FPGA, RESET before the replay, with prebuilt OUCH frames: 450502 records,
+2754 orders accepted, 941 fills (94100 shares), 1813 cancels, every FPGA frame's FCS good,
+no fault; it ends LONG 100, like `tb_tracker_system`. ITCH packet received → first word of
+the order: median 15 cycles, 90% 22, worst 38 (it was 40 / 45 / 71 before prebuilt frames). The counts differ from the testbench's because the host answers
 after microseconds of wall time, not after a fixed number of cycles.
 
 ### SFP 2 link testbench (2026-12-10, WSL, Verilator 5.032)
 
-`tb_sfp2_link`: 114 checks pass (drops of wrong port/IP/ethertype/short frames, HELLO, TRADE,
+`tb_sfp2_link`: 120 checks pass (drops of wrong port/IP/ethertype/short frames, HELLO, TRADE,
 RESET, OUCH A/E/C to events, OUCH O/X frames with full Ethernet/IPv4/UDP/FCS checks,
-telemetry fields, heartbeat, a burst of 6 orders, no FIFO overflow). The rest of the suite
+telemetry fields, heartbeat, a burst of 6 orders, no FIFO overflow or underrun). Latency
+checks: an order request reaches the wire (/S/ out of `sfp2_tx_cdc`) **6 cycles** later
+(about 30 before frames were prebuilt), and an order that arrives during a telemetry frame
+follows it with only the 2-word inter-frame gap. The rest of the suite
 needs Verilator 5.054 (the testbenches use newer lint codes); re-run `run_all_tests.sh` with it.
 
 ### Simulation (2026-12-10, Verilator 5.054, macOS)

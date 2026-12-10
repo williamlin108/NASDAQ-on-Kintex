@@ -265,15 +265,30 @@ output logic fifo_wr_en, output logic [76:0] fifo_wr_data  // {sof, nwords, xgmi
 input  logic fifo_prog_full
 output logic [15:0] ouch_sent, ouch_drops, telem_drops
 ```
-Orders wait in a 4-entry queue (dropped and counted when it is full or no host is known).
-Telemetry keeps only the newest record; a heartbeat frame goes out every 2^HB_W cycles. One
-frame at a time: build the bytes, IPv4 checksum, CRC-32, then write the XGMII words.
+An order goes out in the cycle `req_valid` is seen when nothing is being sent; otherwise it
+waits in a 4-entry queue (dropped and counted when it is full or no host is known). Orders
+go before telemetry. Telemetry keeps only the newest record; a heartbeat frame goes out every
+2^HB_W cycles.
+
+Frames are prebuilt: the IPv4 header checksum of the next Enter, Cancel and telemetry frame
+and the CRC-32 of the frame's first 8 bytes (the two MAC addresses) are kept in registers,
+so the cycle that accepts an order loads the frame and writes the /S/ + preamble word. Then
+one XGMII word is written every cycle with no gaps, while the CRC runs one word ahead (the
+FCS is ready for the last data word). A frame starts only after the header registers have
+been stable for 3 cycles since the host address last changed, and only while the FIFO is not
+`prog_full`.
 
 ### sfp2_tx_cdc
 ```
+parameter int GAP = 2, START_WORDS = 4
 input  logic wr_clk, wr_rst, wr_en, input logic [76:0] wr_data, output logic prog_full
 input  logic rd_clk, rd_rst, output logic [63:0] xgmii_txd, output logic [7:0] xgmii_txc
+output logic [15:0] underruns          // rd_clk domain
 ```
-`xpm_fifo_async` (64 x 77, distributed RAM, first-word fall-through). The reader starts a
-frame only when all of its `nwords` are in the FIFO, so a frame is never cut by an empty
-FIFO, and sends two idle words between frames.
+`xpm_fifo_async` (64 x 77, distributed RAM, first-word fall-through). Cut-through: the
+reader starts a frame once `START_WORDS` of its words are in the FIFO (`rd_data_count` never
+over-reports). This is safe because `sfp2_tx` writes a frame's words on consecutive cycles
+and both clocks come from the same QPLL (same rate), so the margin stays `START_WORDS` words
+for the whole frame. If the FIFO ever runs dry mid-frame anyway, the frame is ended with an
+XGMII error word (the receiving NIC drops it), `underruns` counts it, and the frame's late
+words are discarded. Two idle words go between frames.

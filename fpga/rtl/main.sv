@@ -426,6 +426,7 @@ module main
   /* verilator lint_off UNUSEDSIGNAL */
   fault_code_e s2_mac_code;
   logic [15:0] s2_rx_ouch, s2_rx_dropped, s2_ouch_sent, s2_ouch_drops, s2_telem_drops;
+  logic [15:0] s2_tx_underruns;        // tx_mii_clk_1 domain
   /* verilator lint_on UNUSEDSIGNAL */
 
   eth_rx_mac u_mac2 (
@@ -506,7 +507,8 @@ module main
     .rd_clk    (tx_mii_clk_1),
     .rd_rst    (user_tx_reset_1),
     .xgmii_txd (sfp2_txd),
-    .xgmii_txc (sfp2_txc)
+    .xgmii_txc (sfp2_txc),
+    .underruns (s2_tx_underruns)
   );
 
   // ===========================================================================

@@ -5,12 +5,19 @@
  *
  * The two clocks come from the same QPLL (same frequency, unknown phase), so this is the
  * design's one clock crossing outside the Ethernet IP. It uses an XPM async FIFO, which
- * brings its own CDC constraints. The reader starts a frame only when the FIFO holds all of
- * it (the first word carries the word count; rd_data_count never over-reports), so a frame
- * never stalls on the wire. After each frame it sends GAP idle words (IFG >= 12 bytes).
+ * brings its own CDC constraints.
+ *
+ * Cut-through: sfp2_tx writes a frame's words on consecutive cycles with no gaps, and both
+ * clocks run at exactly the same rate, so the reader starts a frame as soon as START_WORDS of
+ * it are in the FIFO (rd_data_count never over-reports) instead of waiting for all of it.
+ * From then on one word is written and one read per cycle, so the margin stays START_WORDS
+ * words. Should the FIFO ever run dry mid-frame anyway, the reader ends the frame with an
+ * XGMII error word (the host's NIC drops it as a bad frame), counts it in underruns, and
+ * discards the frame's late words. After each frame it sends GAP idle words (IFG >= 12 bytes).
  */
 module sfp2_tx_cdc #(
-  parameter int GAP = 2
+  parameter int GAP         = 2,
+  parameter int START_WORDS = 4     // words in the FIFO before a frame starts on the wire
 ) (
   // write side (clk)
   input  logic        wr_clk,
@@ -22,11 +29,13 @@ module sfp2_tx_cdc #(
   input  logic        rd_clk,
   input  logic        rd_rst,            // synchronous to rd_clk, active high
   output logic [63:0] xgmii_txd,
-  output logic [7:0]  xgmii_txc
+  output logic [7:0]  xgmii_txc,
+  output logic [15:0] underruns          // frames cut short because the FIFO ran dry (rd_clk)
 );
 
   localparam logic [63:0] IDLE_D = {8{8'h07}};
   localparam logic [7:0]  IDLE_C = 8'hFF;
+  localparam logic [63:0] ERROR_D = {8{8'hFE}};
 
   logic [76:0] dout;
   logic        empty, rd_en, rd_rst_busy;
@@ -73,18 +82,23 @@ module sfp2_tx_cdc #(
   logic [1:0] gap_cnt;
   logic       frame_ready;
 
-  assign frame_ready = !empty && !rd_rst_busy && dout[76] && (rd_count >= {3'd0, dout[75:72]});
-  assign rd_en       = (rstate == R_SEND) ||
+  logic [6:0]  need;                     // words needed before this frame may start
+
+  assign need        = ({3'd0, dout[75:72]} < 7'(START_WORDS)) ? {3'd0, dout[75:72]}
+                                                                 : 7'(START_WORDS);
+  assign frame_ready = !empty && !rd_rst_busy && dout[76] && (rd_count >= need);
+  assign rd_en       = ((rstate == R_SEND) && !empty) ||
                        ((rstate == R_IDLE) && frame_ready) ||
-                       // drop a stray non-start word (never written by sfp2_tx)
+                       // drop a stray non-start word (the rest of a frame cut short)
                        ((rstate == R_IDLE) && !empty && !rd_rst_busy && !dout[76]);
 
-  /* Send whole frames back to back with GAP idle words between them. */
+  /* Send frames as they arrive, with GAP idle words between them. */
   always_ff @(posedge rd_clk) begin
     if (rd_rst) begin
       rstate    <= R_IDLE;
       left      <= '0;
       gap_cnt   <= '0;
+      underruns <= '0;
       xgmii_txd <= IDLE_D;
       xgmii_txc <= IDLE_C;
     end else begin
@@ -101,10 +115,18 @@ module sfp2_tx_cdc #(
           end
         end
         R_SEND: begin
-          xgmii_txd <= dout[63:0];
-          xgmii_txc <= dout[71:64];
-          left      <= left - 4'd1;
-          if (left == 4'd1) rstate <= R_GAP;
+          if (empty) begin
+            // ran dry: end the frame as an error; its late words are dropped in R_IDLE
+            xgmii_txd <= ERROR_D;
+            xgmii_txc <= IDLE_C;
+            underruns <= underruns + 16'd1;
+            rstate    <= R_GAP;
+          end else begin
+            xgmii_txd <= dout[63:0];
+            xgmii_txc <= dout[71:64];
+            left      <= left - 4'd1;
+            if (left == 4'd1) rstate <= R_GAP;
+          end
         end
         R_GAP: begin
           if (gap_cnt == 2'd0) rstate <= R_IDLE;

@@ -14,6 +14,9 @@
  *   - telemetry from a log record, and a heartbeat (HB_W is small here)
  *   - Ethernet/IPv4/UDP headers: addresses, lengths, IPv4 checksum, 60-byte minimum
  *   - back-to-back requests (queue) and an order burst larger than the queue
+ *   - latency: cycles from an order request to its /S/ word leaving sfp2_tx_cdc (prebuilt
+ *     frames + cut-through), for an order sent straight from req and for one behind telemetry
+ *   - the clock-crossing FIFO never runs dry mid-frame (no underruns)
  */
 // Testbench helper code packs ints into byte queues; widths are checked by the values.
 /* verilator lint_off BLKSEQ */
@@ -69,6 +72,7 @@ module tb_sfp2_link;
   logic [15:0] ouch_sent, ouch_drops, telem_drops;
   logic [63:0] txd;
   logic [7:0]  txc;
+  logic [15:0] underruns;
 
   sfp2_tx #(.FPGA_MAC(FPGA_MAC), .FPGA_IP(FPGA_IP), .SYMBOL(SYMBOL), .HB_W(12)) u_tx (
     .clk, .rst_link, .host_valid, .host_mac, .host_ip, .req, .req_valid, .log_rec, .log_valid,
@@ -79,7 +83,16 @@ module tb_sfp2_link;
     .ouch_sent, .ouch_drops, .telem_drops);
 
   sfp2_tx_cdc u_cdc (.wr_clk(clk), .wr_rst(rst_link), .wr_en, .wr_data, .prog_full,
-                     .rd_clk(clk), .rd_rst(rst_link), .xgmii_txd(txd), .xgmii_txc(txc));
+                     .rd_clk(clk), .rd_rst(rst_link), .xgmii_txd(txd), .xgmii_txc(txc),
+                     .underruns);
+
+  // Latency probe: cycle count, and the cycle each /S/ word leaves the CDC.
+  longint cyc = 0;
+  longint sof_cycles[$];
+  always @(posedge clk) begin
+    cyc++;
+    if (!rst_link && txc[0] && txd[7:0] == 8'hFB) sof_cycles.push_back(cyc);
+  end
 
   logic [63:0] l_tdata;
   logic [7:0]  l_tkeep;
@@ -357,9 +370,24 @@ module tb_sfp2_link;
     check("rx_bad", rx_bad, 0);
 
     // 5. FPGA -> host: an Enter Order and a Cancel, back to back.
-    pulse_req(1'b0, 8, 1'b1, 100, 2_120_100);
-    pulse_req(1'b1, 8, 1'b1, 0, 0);
-    wait_frames(2);
+    begin
+      longint t_req;
+      int      n0;
+      n0 = sof_cycles.size();
+      @(negedge clk);
+      t_req = cyc + 1;                   // req_valid is sampled at the next posedge
+      req.is_cancel = 1'b0; req.token = 8; req.side = 1'b1; req.shares = 100;
+      req.price = 2_120_100; req_valid = 1'b1;
+      @(negedge clk);
+      req_valid = 1'b0;
+      pulse_req(1'b1, 8, 1'b1, 0, 0);
+      wait_frames(2);
+      // req sampled at edge t_req: frame loaded and preamble registered there, written into
+      // the FIFO at t_req+1, START_WORDS (4) words in after t_req+4, the reader registers /S/
+      // at t_req+5, and the probe sees it at t_req+6. (Before prebuilt frames: about 30.)
+      if (sof_cycles.size() > n0)
+        check("order req -> /S/ on the wire (cycles)", sof_cycles[n0] - t_req, 6);
+    end
     check("tx frames after O+X", tx_frames.size(), 2);
     if (tx_frames.size() >= 2) begin
       f = tx_frames[0];
@@ -440,7 +468,34 @@ module tb_sfp2_link;
       end
     end
 
+    // 9. An order that arrives while a telemetry frame is going out follows it on the wire
+    //    with only the inter-frame gap (13 telemetry words + GAP 2 idle words).
+    begin
+      int n0, nf0;
+      repeat (50) @(negedge clk);
+      n0  = sof_cycles.size();
+      nf0 = tx_frames.size();
+      @(negedge clk);
+      log_rec.ts = 48'h1; log_valid = 1'b1;
+      @(negedge clk);
+      log_valid = 1'b0;
+      repeat (3) @(negedge clk);       // telemetry has started
+      req.is_cancel = 1'b0; req.token = 99; req.side = 1'b1; req.shares = 100;
+      req.price = 2_120_100; req_valid = 1'b1;
+      @(negedge clk);
+      req_valid = 1'b0;
+      repeat (100) @(negedge clk);
+      check("telemetry then order: two frames", sof_cycles.size() - n0, 2);
+      if (sof_cycles.size() >= n0 + 2)
+        check("order right behind telemetry (/S/ to /S/ cycles)", sof_cycles[n0 + 1] - sof_cycles[n0], 15);
+      if (tx_frames.size() >= nf0 + 2) begin
+        check("first is telemetry", get_be(tx_frames[nf0], 42, 1), 8'h54);
+        check("then the order", get_be(tx_frames[nf0 + 1], 43, 4), 99);
+      end
+    end
+
     check("loopback MAC faults", lmac_faults, 0);
+    check("tx underruns", underruns, 0);
     check("fifo never overflowed", u_cdc.u_fifo.overflow, 0);
 
     if (fails == 0) begin

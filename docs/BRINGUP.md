@@ -162,6 +162,7 @@ Real NASDAQ files: download `MMDDYYYY.NASDAQ_ITCH50.gz` from NASDAQ's sample dat
 | 0 orders, no fault | Trading enabled? (LED G / dashboard pill) Opening cross seen? | `--trade`, `--open-at` for BX files; strategy params (step 5) |
 | Dashboard "itch-replay: not connected" | Socket path | Both sides must use the same `--ctl` path |
 | Virtual demo: `cannot create TAP interfaces` | `unshare -rn true` | Allow unprivileged user namespaces, or install `dpdk-run` (step 1) |
+| Host NIC counts bad/runt frames on port 1 | `ethtool -S` on the port; ILA on `u_sfp2_tx_cdc` (`underruns`) | SFP 2's cut-through FIFO ran dry mid-frame: raise `START_WORDS` in `sfp2_tx_cdc` and rebuild |
 | Verilator errors about unknown lint codes | `verilator --version` | Must be 5.054 from `~/.local/bin`, first on `PATH` |
 
 When you fix something new, add it here (symptom, check, fix) and to

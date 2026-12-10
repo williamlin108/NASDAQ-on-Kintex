@@ -93,9 +93,9 @@
 <polyline points="580,725 594,725" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <rect x="596" y="690" width="344" height="86" rx="6" fill="#ffffff" stroke="#c9c6bd" stroke-width="1.5"/>
 <text x="608" y="711" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="start">Transmit</text>
-<text x="608" y="729" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx: OUCH Enter/Cancel and telemetry</text>
-<text x="608" y="745" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">as Eth/IPv4/UDP frames with FCS</text>
-<text x="608" y="761" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx_cdc: XPM FIFO to SFP 2's TX clock</text>
+<text x="608" y="729" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx: prebuilt OUCH Enter/Cancel and</text>
+<text x="608" y="745" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">telemetry frames, CRC computed while sending</text>
+<text x="608" y="761" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">sfp2_tx_cdc: cut-through FIFO to SFP 2's clock</text>
 <polyline points="940,740 970,740 970,84 942,84" fill="none" stroke="#a8a59c" stroke-width="1.5" marker-end="url(#ah)"/>
 <text x="20" y="806" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">Shaded boxes are on-chip RAM; every other box is registers. One clock (156.25 MHz) for all user logic except SFP 2's transmit side.</text>
 <text x="20" y="824" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b6a65" text-anchor="start">Not shown: tracker_core wiring, the VIO (reset, trade enable) and ILA on JTAG, the status LEDs, and the single latched fault code (first fault wins).</text>
