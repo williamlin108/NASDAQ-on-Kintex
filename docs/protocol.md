@@ -158,10 +158,12 @@ module's ack timeout (`FC_ACK_TIMEOUT`).
 - **Wait after RESET.** The FPGA clears its order table for 16,384 cycles (105 µs). ITCH that
   arrives meanwhile overruns (`FC_OVERRUN`). itch-replay waits 50 ms.
 - **No input FIFO on SFP 1.** Dense multi-message MoldUDP64 packets of our stock at line
-  rate can overrun (about 20 of our messages per packet is the limit; other stocks' messages
-  are dropped first and do not count). itch-replay sends one message per packet unless
-  `--max-msgs` says otherwise. `--max-pps` caps the packet rate (the virtual FPGA needs
-  10,000 or less).
+  rate can overrun: the FPGA's limit is 12 kept messages (S, R and our stock's) per packet,
+  even back to back; other stocks' messages are dropped first and do not count. itch-replay
+  enforces it: whatever `--max-msgs` says (1 by default, up to 64), it starts a new packet
+  before a 13th kept message (`REPLAY_FPGA_KEEP_MAX` in `replay.h`). `--max-pps` caps the
+  packet rate (the virtual FPGA needs 10,000 or less). An overrun latches `FC_OVERRUN`:
+  trading stops and the book freezes until RESET.
 - **Opening cross.** The trading window opens only on an ITCH `Q` with cross type `O` for the
   stock. Nasdaq TotalView files have it; BX files (like the bundled QQQ file) do not, so
   itch-replay can inject one with `--open-at HH:MM`.

@@ -425,6 +425,8 @@ struct fake {
 	bool order_sent;
 	char last_event[1024];
 	int events;
+	unsigned int max_kept;	/* most S/R/locate-7 messages seen in one ITCH packet */
+	unsigned int max_count;	/* most messages seen in one ITCH packet */
 };
 
 /* Check a MoldUDP64 frame's sequence and note injected A messages. */
@@ -432,6 +434,7 @@ static void fake_port0(struct fake *f, const struct wire_udp *u)
 {
 	const uint8_t *p = u->payload;
 	uint16_t cnt = be16(p + 18), i, off = MOLD_HDR_LEN;
+	unsigned int kept = 0;
 
 	if (f->next_seq != 0 && ben(p + 10, 8) != f->next_seq)
 		f->seq_errors++;
@@ -443,9 +446,13 @@ static void fake_port0(struct fake *f, const struct wire_udp *u)
 			f->injected_a++;
 			f->injected_at = f->now;
 		}
+		if (p[off + 2] == 'S' || p[off + 2] == 'R' || be16(p + off + 3) == 7)
+			kept++;
 		f->records_seen++;
 		off = (uint16_t)(off + 2U + len);
 	}
+	f->max_kept = kept > f->max_kept ? kept : f->max_kept;
+	f->max_count = cnt > f->max_count ? cnt : f->max_count;
 }
 
 /* Fake transmit: inspect frames on both ports. */
@@ -517,6 +524,61 @@ static int write_market(char *path)
 	if (fd >= 0)
 		close(fd);
 	return ok ? 0 : -1;
+}
+
+/* Write a whole-market burst: R for QQQ (7) and AAPL (3), then 40 deletes each, interleaved; returns 0 or -1. */
+static int write_burst(char *path)
+{
+	static uint8_t buf[8192];
+	uint8_t m[64];
+	size_t n = 0;
+	int fd, ok, i;
+
+	rec(buf, &n, m, mk_r(m, 7, "QQQ"));
+	rec(buf, &n, m, mk_r(m, 3, "AAPL"));
+	for (i = 0; i < 40; i++) {
+		rec(buf, &n, m, itch_build_delete(m, 7, 100, (uint64_t)i + 1));
+		rec(buf, &n, m, itch_build_delete(m, 3, 100, (uint64_t)i + 1000));
+	}
+	fd = mkstemp(path);
+	ok = fd >= 0 && write(fd, buf, n) == (ssize_t)n;
+	if (fd >= 0)
+		close(fd);
+	return ok ? 0 : -1;
+}
+
+/* Packets never carry more than REPLAY_FPGA_KEEP_MAX messages the FPGA keeps, whatever --max-msgs says. */
+static void test_keep_cap(void)
+{
+	char path[] = "/tmp/test_burst_XXXXXX";
+	struct replay_io io = { 0 };
+	struct replay_cfg cfg;
+	struct fake f;
+	struct replay r;
+	int i;
+
+	memset(&f, 0, sizeof(f));
+	f.send_order_after = 1 << 30;	/* the fake FPGA never orders */
+	io.ctx = &f;
+	io.tx = fake_tx;
+	io.rx = fake_rx;
+	io.now_ns = fake_now;
+	replay_default_cfg(&cfg);
+	cfg.speed = 0;
+	cfg.max_msgs = 64;
+	cfg.whole_market = true;
+	cfg.reset_on_start = false;
+	CHECK(write_burst(path) == 0);
+	CHECK(replay_init(&r, &cfg, &io, fake_emit, &f) == 0);
+	CHECK(replay_load(&r, path, "QQQ") == 0 && r.buf.count == 82);
+	CHECK(replay_start(&r) == 0);
+	for (i = 0; i < 100000 && r.state == RP_RUNNING; i++)
+		replay_poll(&r);
+	CHECK(r.state == RP_DONE && r.c.itch_msgs == 82 && f.seq_errors == 0);
+	CHECK(f.max_kept == REPLAY_FPGA_KEEP_MAX);	/* the cap is reached, never passed */
+	CHECK(f.max_count > REPLAY_FPGA_KEEP_MAX);	/* other stocks still pack densely */
+	replay_free(&r);
+	unlink(path);
 }
 
 /* The engine streams in order, injects our A before answering, and obeys commands. */
@@ -596,6 +658,7 @@ int main(void)
 	test_cancel();
 	test_book_stress();
 	test_replay();
+	test_keep_cap();
 	test_json();
 	printf("%s: %d checks, %d failed\n", failures ? "FAIL" : "PASS", checks, failures);
 	return failures ? 1 : 0;

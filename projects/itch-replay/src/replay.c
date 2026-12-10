@@ -172,14 +172,28 @@ static void send_mold(struct replay *r, const struct mold_pkt *p)
 	r->lat_armed = true;
 }
 
-/* Add a message to the packet, sending the packet first when it is full. */
+/* Say whether udp_mold_parser's pre-filter keeps a message (S, R, or our stock's). */
+static bool fpga_keeps(const struct replay *r, const uint8_t *m, uint16_t len)
+{
+	/* a record too short to classify turns the FPGA's filter off: count it */
+	if (len < 11 || m[0] == 'S' || m[0] == 'R')
+		return true;
+	return r->ex.locate_valid && be16(m + 1) == r->ex.locate;
+}
+
+/* Add a message to the packet, sending the packet first when it is full (bytes or kept messages). */
 static void add_msg(struct replay *r, struct mold_pkt *p, const uint8_t *m, uint16_t len)
 {
-	if (!mold_add(p, m, len)) {
+	bool keep = fpga_keeps(r, m, len);
+
+	/* injections can land after the cap; they start a new packet like a full one */
+	if ((keep && p->kept >= REPLAY_FPGA_KEEP_MAX) || !mold_add(p, m, len)) {
 		send_mold(r, p);
 		mold_begin(p, r->cfg.session, r->mold_seq);
 		(void)mold_add(p, m, len);
 	}
+	if (keep)
+		p->kept++;
 }
 
 /* Put the exchange's injections into the packet and queue its replies. */
@@ -363,6 +377,8 @@ static void send_next_packet(struct replay *r, uint64_t now)
 	mold_begin(&p, r->cfg.session, r->mold_seq);
 	while (p.count < r->cfg.max_msgs && itch_next(&r->buf, &off, &m, &len)) {
 		if (len >= 11 && due_ns(r, ben(m + 5, 6), now) > now)
+			break;
+		if (p.kept >= REPLAY_FPGA_KEEP_MAX && fpga_keeps(r, m, len))
 			break;
 		r->off = off;
 		if (add_record(r, &p, m, len) != 0)

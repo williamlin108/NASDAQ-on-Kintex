@@ -18,6 +18,24 @@ shows everything. Start with [README.md](README.md).
 | `docs/protocol.md` | Every byte on the wire and the dashboard API | |
 | `master-prompt/` | Original FPGA design handoff and protocol specs | |
 
+## Replaying data (itch-replay)
+
+Run from `projects/itch-replay` with `./run -- [options]`; the full list is `--help` and
+[projects/itch-replay/docs/README.md](projects/itch-replay/docs/README.md).
+
+- `--file F --ticker SYM`: `SYM` must be the bitstream's `SYMBOL` (QQQ). The file is a raw
+  NASDAQ `.gz` day or a filtered plain file; it must contain SYM's `R` (stock directory).
+- `--no-filter`: send the whole market; the FPGA's pre-filter drops the other stocks. A
+  whole day is held in RAM uncompressed, so combine it with `--start-at`.
+- `--start-at HH:MM`: start mid-day. Everything before is skipped except `S` and `R`. The
+  FPGA needs no change: the book starts empty and fills as orders arrive; cancels of unseen
+  orders are ignored. Trading opens 5 minutes later unless `--open-at` is given.
+- `--open-at HH:MM`: inject an opening cross; BX files (the bundled QQQ file) have none, and
+  the FPGA never trades without one.
+- `--max-msgs N` packs up to N messages per packet, but never more than 12 the FPGA keeps
+  (S, R, ours): more can overrun it (`FC_OVERRUN`, trading stops until RESET).
+- `--speed 0` is as fast as possible; the virtual FPGA needs `--max-pps 10000`.
+
 ## Rules
 
 - Code style: [docs/coding-standards.md](docs/coding-standards.md) (one-sentence summary per

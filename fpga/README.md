@@ -336,14 +336,14 @@ why-comment.
   are meant for the busier Nasdaq main market. Both are `main.sv` parameters.
 - **Dense multi-message MoldUDP frames of our stock.** Realigning a message takes ceil(L/8)
   output beats for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte
-  register queue absorbs frames of up to about 20 of *our* messages at line rate.
-  Back-to-back minimum-gap frames of 14 or more H messages each still overrun
-  (`FC_OVERRUN`). Other stocks' messages are dropped by the pre-filter before the queue and
-  cost only their input beats, so a whole-market feed (`itch-replay --no-filter`, 64
-  messages per packet) is fine as long as no single packet holds more than about 20 of ours
-  (`tb_udp_mold_parser` runs 50 such packets at line rate). `itch-replay` sends one message
-  per packet by default. With `--max-msgs` above about 20 on a ticker-filtered file, every
-  message is ours: 64 short ones (a 1,400-byte packet of D) build about 190 bytes of backlog.
+  register queue absorbs 12 of *our* messages per frame (or S/R) in any mix, even in
+  back-to-back minimum-gap frames; 14 H messages per frame back to back overrun
+  (`FC_OVERRUN`), and a single frame after a quiet line takes about 20. Other stocks'
+  messages are dropped by the pre-filter before the queue and cost only their input beats,
+  so a whole-market feed (`itch-replay --no-filter`, 64 messages per packet) is fine
+  (`tb_udp_mold_parser` runs 50 such packets at line rate). `itch-replay` never puts more
+  than 12 kept messages in one packet (`REPLAY_FPGA_KEEP_MAX`), whatever `--max-msgs` says,
+  so it cannot cause this. A real exchange feed could; there is no input FIFO (handoff).
 - **The pre-filter learns the locate from the R message.** Before the R for `SYMBOL` it
   passes only S and R. A mid-day start (`itch-replay --start-at`) still sends every R, so
   the locate is learnt; the orders placed before the start time are missing (see

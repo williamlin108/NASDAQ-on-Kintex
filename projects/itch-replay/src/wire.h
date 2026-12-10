@@ -63,6 +63,7 @@ struct mold_pkt {
 	uint8_t buf[MOLD_MAX_PAYLOAD];
 	uint16_t len;
 	uint16_t count;
+	uint16_t kept;		/* messages the FPGA's pre-filter keeps (counted by the caller) */
 };
 
 /* An OUCH 5.0 request from the FPGA: Enter Order ('O') or Cancel Order ('X'). */

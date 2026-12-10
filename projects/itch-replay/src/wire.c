@@ -121,6 +121,7 @@ void mold_begin(struct mold_pkt *p, const char session[MOLD_SESSION_LEN], uint64
 	put_ben(p->buf + 18, 0, 2);
 	p->len = MOLD_HDR_LEN;
 	p->count = 0;
+	p->kept = 0;
 }
 
 /* Append one message to a MoldUDP64 packet; returns false if it does not fit. */

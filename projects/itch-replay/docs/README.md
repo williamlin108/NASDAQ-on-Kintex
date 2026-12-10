@@ -61,7 +61,7 @@ lists all options; the important ones:
 | `--trade` | off | Send TRADE on after starting |
 | `--ctl PATH` | | Service mode: the dashboard drives it over this socket |
 | `--save-filtered PATH` | | Also write the filtered records (load them next time in a moment) |
-| `--max-msgs N` | `1` | ITCH messages per packet (up to 64). More than about 20 *of our stock* in one packet can overrun the FPGA (no input FIFO); with `--no-filter` most messages are other stocks and are dropped first |
+| `--max-msgs N` | `1` | ITCH messages per packet (up to 64). Whatever N is, a packet never holds more than 12 messages the FPGA keeps (S, R, our stock's; `REPLAY_FPGA_KEEP_MAX`), the most it takes without overrunning; other stocks' messages are dropped by the FPGA first and do not count |
 | `--drain-us N` | `20` | Gap between an injected message and its OUCH answer |
 | `--port-itch N` / `--port-ouch N` | `0` / `1` | Which DPDK port is cabled to SFP 1 / SFP 2 |
 | `--host-ip`, `--fpga-ip`, `--fpga-mac` | `192.168.10.1`, `.2`, `02:00:00:4b:55:33` | Addresses |
