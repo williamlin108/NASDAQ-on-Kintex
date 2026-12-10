@@ -47,7 +47,7 @@ host's `itch-replay` streams ITCH into SFP 1 and answers the OUCH orders on SFP 
 | MAC | [eth_rx_mac.sv](rtl/eth_rx_mac.sv) | 64-bit XGMII to AXI-Stream; lane-0/4 start; CRC residue check |
 | UDP / MoldUDP64 | [udp_mold_parser.sv](rtl/udp_mold_parser.sv) | Strips Eth/IPv4/UDP/Mold headers, emits one ITCH message at a time |
 | ITCH parser | [itch_parser.sv](rtl/itch_parser.sv) | Decodes R, S, Q, A/F, E/C, X, D, U, P, H into `itch_msg_t` |
-| Hashmap | [order_hashmap.sv](rtl/order_hashmap.sv), [delay_align.sv](rtl/delay_align.sv) | 16K rows x 4 ways x 146 bits in UltraRAM, gen counter, forwarding, 16384-cycle reset sweep |
+| Hashmap | [order_hashmap.sv](rtl/order_hashmap.sv), [delay_align.sv](rtl/delay_align.sv) | 16K rows x 4 ways x 157 bits in UltraRAM (handoff's 146 + stored table index), gen counter, forwarding, 16384-cycle reset sweep |
 | Level table + window | [level_book.sv](rtl/level_book.sv) | 1024 ticks x 24 bits x 2 sides in BRAM, 32-tick register window, recentring |
 | Queue position | [queue_position.sv](rtl/queue_position.sv) | `before`/`after` for our one resting order; claim by ack-first or add-first |
 | Volume tracker | [volume_tracker.sv](rtl/volume_tracker.sv) | `acc`/`last`/`deriv` exactly as the handoff's code |
@@ -215,16 +215,21 @@ namespace, no root needed). The build uses `INTERVAL_SHIFT=34 FILL_K=2` like
 ### Vivado (2026-12-10, Windows, Vivado 2026.1, free BASIC license)
 
 Synthesis, implementation and `write_bitstream` complete with no errors and no license error
-(build with prebuilt OUCH frames; 137 synthesis and 5 implementation warnings, no critical
-warnings). The new transmit logic has +0.417 ns of slack; the worst path is the same hashmap
-path as before, which placement left at +0.035 ns this time (+0.139 ns in the previous build).
+(build with the stored table index in the hashmap; the only critical warnings are the known
+`IP_Flow 19-651` "unlicensed" ones). Storing `{in_table, idx}` in each hashmap entry took
+`price_to_idx` out of stage S4: that path went from +0.035 ns (17 logic levels) in the
+previous build to +1.225 ns (10 levels), and it is no longer in the top 10.
+
+The worst path is now `sfp2_tx`'s running CRC (`k` → `crc`, 15 LUT levels) at +0.027 ns.
+That logic did not change; it had +0.417 ns in the previous build, so this is placement
+variation. Next: `queue_position` mini array → `udp_mold_parser` queue enables, +0.235 ns.
 
 | Metric | Result |
 |---|---|
-| Setup slack (WNS) at 6.4 ns | +0.035 ns, 0 failing endpoints (worst path: `order_hashmap` S4 → S5, 17 logic levels) |
-| Hold slack (WHS) | +0.013 ns, 0 failing endpoints |
-| LUTs | 45,455 (28%) |
-| Flip-flops | 24,488 (7.5%) |
+| Setup slack (WNS) at 6.4 ns | +0.027 ns, 0 failing endpoints (worst path: `sfp2_tx` CRC, 15 logic levels; `order_hashmap` S4 → S5 now +1.225 ns) |
+| Hold slack (WHS) | +0.010 ns, 0 failing endpoints |
+| LUTs | 45,448 (28%) |
+| Flip-flops | 24,786 (7.6%) |
 | UltraRAM | 36 (75%) |
 | Block RAM tiles | 8 (2%) |
 | DSPs | 2 |
@@ -317,7 +322,7 @@ why-comment.
 ## Known limitations
 
 - **Not yet run on the board.** The bitstream builds and meets timing, but it has not been
-  loaded onto an AS02MC04 yet. The tightest setup margin is +0.139 ns.
+  loaded onto an AS02MC04 yet. The tightest setup margin is +0.027 ns (`sfp2_tx` CRC).
 - **The host must answer within 100,000 cycles (640 us).** Otherwise `queue_position` raises
   `FC_ACK_TIMEOUT` or `FC_CLAIM_TIMEOUT`. `itch-replay` answers after `--drain-us` (20 us).
 - **After RESET the FPGA is busy for 16,384 cycles** (hashmap sweep; 105 us on the board).
@@ -330,7 +335,8 @@ why-comment.
   for (L+2)/8 input beats, and there is no input FIFO (handoff). A 128-byte register queue
   absorbs frames of up to about 20 messages at line rate. Back-to-back minimum-gap frames of
   14 or more H messages each still overrun (`FC_OVERRUN`). `itch-replay` sends one message
-  per packet by default (`--max-msgs` raises it), which is fine.
+  per packet by default, which is fine. `--max-msgs` goes up to 64: keep it at about 20 or
+  less, since 64 short messages (a 1,400-byte packet of D) build about 190 bytes of backlog.
 - **The handoff's "2 cycles apart" claim for the hashmap does not hold.** The real
   read-to-delta latency is 6 edges; forwarding covers back-to-back ops 1 to 5 cycles apart.
 - **09:30 open on BX:** QQQ faults with `FC_EMPTY_SIDE` at 09:32:08 (measured above). AAPL

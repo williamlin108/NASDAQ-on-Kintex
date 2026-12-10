@@ -6,13 +6,18 @@
  * Spec: handoff "ITCH message handling", "Spread tracker data structures" (hashmap layout)
  * and "Timing and pipeline"; ports and delta table in docs/interfaces.md.
  *
- * Memory: 16K rows x 4 entries x 146 bits (584-bit rows), row = ref[13:0], full ref kept as
- * the tag. One read port, one write port, synchronous read.
+ * Memory: 16K rows x 4 entries x 157 bits (628-bit rows, still 9 URAM columns = 36 URAMs),
+ * row = ref[13:0], full ref kept as the tag. One read port, one write port, synchronous read.
+ * Besides the handoff's 146-bit layout each entry stores {in_table, idx} of its price,
+ * computed once when the order is inserted (the level table base OPEN_PRICE is fixed at
+ * build time, so a stored index never goes stale). Lookups read it instead of running
+ * price_to_idx on the stored price in S4, which was the design's critical path.
  *
  * Every operation (A/F insert, E/C/X/D lookup, the two halves of U, setgen) is one row
  * read-modify-write flowing down a fixed pipeline that never stalls:
  *
- *   S0   issue register; the row address goes to the RAM; price_to_idx(price) starts.
+ *   S0   issue register; the row address goes to the RAM; price_to_idx(message price) starts
+ *        (the only price_to_idx in the module: inserts store its result in the entry).
  *   S1-3 RAM read latency RD_LAT = 3 (URAM output register + 2 cascade pipeline registers,
  *        chosen so a 36-block URAM cascade closes at 6.4 ns). The message fields ride
  *        alongside in delay_align, so A/F (which need no lookup) keep message order.
@@ -58,7 +63,8 @@ module order_hashmap
   localparam int RD_LAT = 3;   // RAM read latency, see the header
   localparam int WAY_W  = $clog2(HASH_WAYS);
 
-  // One hashmap entry: 1 + 64 + 32 + 32 + 1 + 16 = 146 bits (handoff layout).
+  // One hashmap entry: the handoff's 1 + 64 + 32 + 32 + 1 + 16 = 146 bits, plus the price's
+  // table index (1 + IDX_W = 11 bits) so lookups need no price_to_idx: 157 bits.
   typedef struct packed {
     logic             valid;
     logic [63:0]      ref_num;
@@ -66,9 +72,11 @@ module order_hashmap
     logic [31:0]      shares;   // remaining shares
     logic             side;
     logic [GEN_W-1:0] gen;
+    logic             in_table; // price_to_idx(price) at insert
+    logic [IDX_W-1:0] idx;
   } entry_t;
 
-  typedef entry_t [HASH_WAYS-1:0] row_t;   // 584 bits
+  typedef entry_t [HASH_WAYS-1:0] row_t;   // 628 bits
   localparam int ROW_W = $bits(row_t);
 
   typedef logic [WAY_W-1:0]       way_t;
@@ -206,7 +214,7 @@ module order_hashmap
     end else begin
       // gen is stamped from gen_cur in S5, the cycle the delta is emitted (interfaces.md).
       o.row[fway] = '{valid: 1'b1, ref_num: op.key, price: op.price, shares: op.shares,
-                      side: side, gen: '0};
+                      side: side, gen: '0, in_table: op.in_table, idx: op.idx};
       o.ins       = 1'b1;
       o.way       = fway;
       o.hit       = 1'b1;
@@ -217,8 +225,7 @@ module order_hashmap
 
   // S4 result of a lookup op (E, C, X, D, U old half, setgen) on its row; a miss does nothing.
   function automatic out_t do_lookup(input op_t op, input row_t row, input logic hit,
-                                     input way_t w, input logic st_in,
-                                     input logic [IDX_W-1:0] st_idx);
+                                     input way_t w);
     out_t        o;
     entry_t      e;
     logic [32:0] left;
@@ -236,8 +243,8 @@ module order_hashmap
     o.d.ref_num  = op.key;
     o.d.side     = e.side;
     o.d.price    = e.price;     // C also uses the stored resting price
-    o.d.in_table = st_in;
-    o.d.idx      = st_idx;
+    o.d.in_table = e.in_table;  // stored at insert: no price_to_idx here
+    o.d.idx      = e.idx;
     o.d.gen      = e.gen;
     unique case (op.kind)
       OP_DEC: begin
@@ -453,29 +460,24 @@ module order_hashmap
   logic [HASH_WAYS-1:0] match_c;
   logic                 full_c;
   way_t                 fway_c;
-  logic                 stin_c;
-  logic [IDX_W-1:0]     stidx_c;
   out_t                 n5;
 
   // Applies the op one ahead, then the op itself, giving the next S5 contents.
   always_comb begin
     // The op one ahead only adds or removes its own ref, so other refs' matches still hold.
+    // Its row (s5_wdata) carries the entry's stored {in_table, idx}, so a same-ref op one
+    // behind reads them from row_c like every other field.
     row_c   = s4_y1_row ? s5_wdata : s4_row;
     match_c = s4_y1_ref ? (s5.live ? HASH_WAYS'(1) << s5.way : '0) : s4_match;
     {full_c, fway_c} = first_free(row_c);
-    // Stored price -> table index; an entry the op ahead holds already has its index in S5.
-    {stin_c, stidx_c} = s4_y1_ref ? {s5.d.in_table, s5.d.idx}
-                                  : price_to_idx(s4_row[onehot_to_way(s4_match)].price,
-                                                 OPEN_PRICE);
     unique case (s4_op.kind)
       OP_INSERT: n5 = do_insert(s4_op, s4_op.side, row_c, full_c, fway_c);
       OP_UNEW: begin
         // S5 holds this U's old-ref half; our choice: if the old ref missed, U does nothing.
         if (s5.hit) n5 = do_insert(s4_op, s5.d.side, row_c, full_c, fway_c);
-        else        n5 = do_lookup(s4_op, row_c, 1'b0, '0, 1'b0, '0);
+        else        n5 = do_lookup(s4_op, row_c, 1'b0, '0);
       end
-      default: n5 = do_lookup(s4_op, row_c, |match_c, onehot_to_way(match_c), stin_c,
-                              stidx_c);
+      default: n5 = do_lookup(s4_op, row_c, |match_c, onehot_to_way(match_c));
     endcase
   end
 

@@ -9,7 +9,8 @@
  * the model remembers that value (by tag) and expects it on later deltas of that order.
  *
  * Directed tests: reset sweep (garbage preloaded into the RAM), back-to-back same-ref ops
- * at every spacing 0..6, full fills, X to 0, FC_NEGATIVE, row collisions up to 4 and a 5th
+ * at every spacing 0..6, stored table index for prices outside/at the table edges (and U
+ * moving an order out of and into the table) at every spacing, full fills, X to 0, FC_NEGATIVE, row collisions up to 4 and a 5th
  * (FC_HASH_FULL), U chains (incl. same-row and full-row new refs), misses, non-book types,
  * setgen priority and forwarding, gen_cur stamping, hold/pipe_empty, a second reset.
  * Then a long randomised run with gaps, setgens, gen_cur changes and hold episodes.
@@ -544,6 +545,48 @@ module tb_order_hashmap;
     drain();
   endtask
 
+  // The entry's stored {in_table, idx} at every spacing 0..6: an add outside the table (below
+  // OPEN, past the last tick, off-cent) or on its edges, then E/X/C/D on the same ref, with
+  // another order in the same row in between; U moving an order out of and into the table.
+  task automatic test_stored_idx();
+    logic [63:0] r, o, u;
+    logic [31:0] p[5];
+    p[0] = OPEN - 32'd100;      // one tick below the table
+    p[1] = px(1024);            // one tick past the last
+    p[2] = px(1023);            // last tick (in the table)
+    p[3] = OPEN;                // tick 0 (in the table)
+    p[4] = px(500) + 32'd37;    // off-cent: stored index is whatever price_to_idx gives
+    for (int gap = 0; gap <= 6; gap++) begin
+      for (int k = 0; k < 5; k++) begin
+        r = fresh(400 + gap);
+        o = fresh(400 + gap);
+        q_add(r, 1'(k), p[k], 32'd90);
+        repeat (gap) q_nonbook("P");
+        q_add(o, 1'(~k), px(200 + k), 32'd10);   // same row, other ref
+        q_dec("E", r, 32'd10);
+        repeat (gap) q_nonbook("S");
+        q_dec("X", r, 32'd20);
+        q_dec("C", r, 32'd30);
+        repeat (gap) q_nonbook("Q");
+        q_del(r);
+        q_del(o);
+      end
+      // U into and out of the table, then an immediate lookup on the new ref.
+      r = fresh(420 + gap);
+      u = fresh(420 + gap);
+      q_add(r, 1'b1, px(40), 32'd50);
+      q_upd(r, u, OPEN - 32'd500, 32'd40);       // new price below the table
+      repeat (gap) q_nonbook("P");
+      q_dec("E", u, 32'd5);
+      r = fresh(421 + gap);
+      q_upd(u, r, px(41), 32'd30);               // back into the table
+      q_dec("X", r, 32'd5);
+      repeat (gap) q_nonbook("S");
+      q_del(r);
+    end
+    drain();
+  endtask
+
   // Four refs in one row, a fifth faults; freeing a slot lets it in; same-row back-to-back.
   task automatic test_collisions();
     logic [63:0] a[5];
@@ -814,6 +857,7 @@ module tb_order_hashmap;
     do_reset(1'b1);
     test_sweep_cleared();
     test_back_to_back();
+    test_stored_idx();
     test_collisions();
     test_u_chain();
     test_setgen();

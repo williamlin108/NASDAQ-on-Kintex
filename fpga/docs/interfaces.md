@@ -126,7 +126,11 @@ clears all rows (`s_ready = 0` until done). Per message:
 | lookup miss | nothing |
 
 `gen_cur` is sampled in the cycle the insert delta is emitted, and that same value is
-written into the entry. `in_table`/`idx` come from `price_to_idx(price, OPEN_PRICE)`.
+written into the entry. `in_table`/`idx` come from `price_to_idx(price, OPEN_PRICE)`: for an
+insert (A, F, U new half) it is computed from the message price when the message is issued and
+stored in the entry with it; every later delta of that order (E, C, X, D, U old half) carries
+the stored value, so lookups never convert a price. `OPEN_PRICE` is a build parameter, so a
+stored index cannot go stale. Out-of-table orders are stored with `in_table = 0`.
 `setgen` is a read-modify-write that sets the matching entry's gen (miss = ignored, no
 delta) and has priority over `s_msg`. Back-to-back operations on the same row must see
 each other's writes (forwarding).
