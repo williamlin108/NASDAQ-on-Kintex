@@ -9,8 +9,8 @@ import { terminalSlide } from './TerminalSlide';
 import { vivadoSlides } from './VivadoSlides';
 
 // Pair speaker copy with the one standalone animation used by the slide.
-function animation(slug: string, title: string, line: string, load: () => Promise<string>) {
-  return { kind: 'animation' as const, slug, title, line, load };
+function animation(slug: string, title: string, line: string, load: () => Promise<string>, durationMs?: number) {
+  return { kind: 'animation' as const, slug, title, line, load, durationMs };
 }
 
 export type AnimationSlideData = ReturnType<typeof animation>;
@@ -20,11 +20,13 @@ export const slides = [
   nasdaqSlide,
   animation('09', 'Our FPGA setup',
     'Two 10 GbE ports connect our NVIDIA Mellanox ConnectX-4 Lx to the FPGA.',
-    () => import('../../snippets/09-system-loop-architecture.html?raw').then((source) => source.default)),
+    () => import('../../snippets/09-system-loop-architecture.html?raw').then((source) => source.default),
+    28_000),
   planningSlide,
   animation('02', 'From market data to an order',
     'The FPGA filters ITCH updates to one stock. A small FIFO holds incoming data while the order book catches up.',
-    () => import('../../snippets/02-wire-to-wire-pipeline.html?raw').then((source) => source.default)),
+    () => import('../../snippets/02-wire-to-wire-pipeline.html?raw').then((source) => source.default),
+    35_000),
   animation('03', 'Three layers of memory',
     'UltraRAM stores individual orders. Block RAM totals shares at each price, and registers keep the best prices close at hand.',
     () => import('../../snippets/03-three-tier-order-book.html?raw').then((source) => source.default)),
@@ -42,9 +44,6 @@ export const slides = [
     'In simulation, the median time from a complete ITCH packet to the first OUCH order word was 96 ns. Light travels about 29 meters in that time.',
     () => import('../../snippets/01b-order-to-decision-100m-track.html?raw').then((source) => source.default)),
   hardwareSlide,
-  animation('10', 'What fits on the FPGA',
-    'The order table uses 36 of the 48 UltraRAM blocks. The Vivado build still meets the 156.25 MHz clock target.',
-    () => import('../../snippets/10-xcku3p-silicon-budget.html?raw').then((source) => source.default)),
   ...vivadoSlides,
   terminalSlide,
   improvementsSlide,

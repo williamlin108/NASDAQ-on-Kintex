@@ -1,6 +1,6 @@
-// Embed the live Goonberg Terminal as the presentation's closing demo.
+// Embed the recorded Goonberg Terminal as the presentation's closing demo.
 
-const terminalUrl = import.meta.env.VITE_GOONBERG_URL?.trim() || 'http://localhost:8081/';
+const terminalUrl = `${import.meta.env.BASE_URL}terminal/index.html?replay=goog`;
 
 export const terminalSlide = {
   kind: 'static',
@@ -16,7 +16,7 @@ function TerminalSlide() {
       <header>
         <div>
           <h1>{terminalSlide.title}</h1>
-          <p>Follow the simulator’s orders, fills, and P&amp;L. Use Controls to run the session.</p>
+          <p>Watch the recorded GOOG session in eight seconds.</p>
         </div>
         <a
           href={terminalUrl}

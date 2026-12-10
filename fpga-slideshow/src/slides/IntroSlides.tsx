@@ -1,5 +1,7 @@
 // Introduce the team and Nasdaq before the technical slides.
 
+import nasdaqLogo from '../assets/nasdaq-logo.png';
+
 export const titleSlide = {
   kind: 'static',
   slug: 'title',
@@ -24,11 +26,11 @@ function TitleSlide() {
   );
 }
 
-// Define Nasdaq in one sentence.
+// Introduce Nasdaq with its wordmark and a one-sentence definition.
 function NasdaqSlide() {
   return (
     <article className="slide active intro-slide">
-      <h1>{nasdaqSlide.title}</h1>
+      <h1><img className="nasdaq-logo" src={nasdaqLogo} alt={nasdaqSlide.title} width={1040} height={296} /></h1>
       <p>Nasdaq is an electronic stock exchange.</p>
     </article>
   );

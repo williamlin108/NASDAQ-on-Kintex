@@ -28,15 +28,17 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 STATIC = os.path.join(HERE, "static")
+GOOG_RECORDING = os.path.join(HERE, "demo", "goog-20191030.jsonl.gz")
 BUNDLED_DATA = os.path.join(REPO, "fpga", "tb", "data")
 DEFAULT_FILTER = os.path.join(REPO, "projects", "itch-replay", "build", "itch-filter")
 MAX_SERIES = 20000          # telemetry points kept for the charts
 MAX_OUCH = 50000            # OUCH messages kept
 MAX_ITCH = 400              # ITCH stream lines kept
-BATCH_S = 0.2               # browser update period
-TELEM_PER_BATCH = 200       # telemetry points sent per browser update
+BATCH_S = 0.05               # browser update period (20 Hz smooth streaming)
+TELEM_PER_BATCH = 200        # telemetry points sent per browser update
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                 ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
+                 ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
+                 ".jpg": "image/jpeg", ".png": "image/png"}
 
 
 class Hub:
@@ -53,6 +55,8 @@ class Hub:
         self.last = {}              # latest event of each kind: stats, telem, state, loaded, ...
         self.pending = {"telem": [], "ouch": [], "itch": [], "other": []}
         self.connected = False
+        self.bounds = None          # precomputed full-day axis bounds for demo playback
+        self.precomputed = None     # precomputed full-day dataset for 60fps smooth demo playback
         self.record = open(record_path, "a", encoding="utf-8") if record_path else None
         self.sender = None          # function(line) that writes a command to itch-replay
 
@@ -112,7 +116,7 @@ class Hub:
         with self.lock:
             return {"series": list(self.series), "ouch": list(self.ouch),
                     "itch": list(self.itch), "last": dict(self.last),
-                    "connected": self.connected}
+                    "connected": self.connected, "bounds": self.bounds}
 
     def set_connected(self, up):
         """Record whether itch-replay's socket is connected."""
@@ -213,25 +217,191 @@ def replay_link(hub, path):
         time.sleep(1.0)
 
 
-def demo_player(hub, path):
-    """Replay a recorded event log in a loop, one 'stats' tick per 100 ms."""
+def compute_demo_bounds(path):
+    """Pre-scan a demo log to lock full-day X/Y axis bounds so charts never rescale during playback."""
     opener = gzip.open if path.endswith(".gz") else open
+    x0 = x1 = None
+    bids, asks = [], []
+    pos = cash = 0
+    pnl_min = pnl_max = 0.0
+    rt_min = rt_max = 0.0
+    rt_count = 0
+    open_buy = None
+    running = 0.0
+    with opener(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            kind = ev.get("ev")
+            if kind == "ouch" and ev.get("dir") == "tx" and ev.get("type") == "E":
+                pos = ev.get("pos", pos)
+                cash = ev.get("cash_px4", cash)
+                if ev.get("side") == "B":
+                    open_buy = ev
+                elif ev.get("side") == "S" and open_buy is not None:
+                    pnl = ((ev["price"] - open_buy["price"]) * ev["qty"]) / 1e4
+                    running += pnl
+                    rt_count += 1
+                    rt_min = min(rt_min, pnl, running)
+                    rt_max = max(rt_max, pnl, running)
+                    open_buy = None
+            elif kind == "telem":
+                ts = ev["ts"]
+                if x0 is None:
+                    x0 = ts
+                x1 = ts
+                if (ev.get("flags", 0) & 6) == 6 and ev["bid"] > 0 and ev["ask"] > ev["bid"]:
+                    bids.append(ev["bid"] / 1e4)
+                    asks.append(ev["ask"] / 1e4)
+                    mid = (ev["bid"] + ev["ask"]) / 2.0
+                    cur_pnl = (cash + pos * mid) / 1e4
+                    pnl_min = min(pnl_min, cur_pnl)
+                    pnl_max = max(pnl_max, cur_pnl)
+    if x0 is None or not bids:
+        return None
+    bids.sort()
+    asks.sort()
+    px_min = bids[0]
+    px_max = asks[-1]
+    return {
+        "x0": x0, "x1": max(x1, x0 + 1_000_000_000),
+        "px_min": px_min, "px_max": px_max,
+        "pnl_min": pnl_min, "pnl_max": pnl_max,
+        "rt_min": rt_min, "rt_max": rt_max, "rt_count": rt_count,
+    }
+
+
+def precompute_demo(path):
+    """Precompute the full day's bucketed series, fills, trips and bounds for zero-jank 60fps playback."""
+    opener = gzip.open if path.endswith(".gz") else open
+    ticker = "—"
+    records = 0
+    raw_telem = []
+    fills = []
+    trips = []
+    ouch_tail = collections.deque(maxlen=300)
+    itch_tail = collections.deque(maxlen=150)
+    pos = cash = enters = cancels = n_fills = lat_avg = 0
+    open_buy = None
+    running = 0.0
+    rt_min = rt_max = 0.0
+
+    with opener(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            kind = ev.get("ev")
+            if kind == "loaded":
+                ticker = ev.get("ticker", ticker)
+                records = ev.get("records", records)
+            elif kind == "stats":
+                lat_avg = ev.get("lat_avg", lat_avg)
+            elif kind == "itch":
+                itch_tail.append(ev)
+            elif kind == "ouch":
+                ouch_tail.append(ev)
+                if ev.get("dir") == "rx" and ev.get("type") == "O":
+                    enters += 1
+                elif ev.get("dir") == "tx" and ev.get("type") == "C":
+                    cancels += 1
+                elif ev.get("dir") == "tx" and ev.get("type") == "E":
+                    n_fills += 1
+                    pos = ev.get("pos", pos)
+                    cash = ev.get("cash_px4", cash)
+                    fills.append({
+                        "ts": ev["ts"], "price": ev["price"] / 1e4, "side": ev["side"],
+                        "qty": ev["qty"], "token": ev["token"], "pos": pos, "cash_px4": cash,
+                    })
+                    if ev.get("side") == "B":
+                        open_buy = ev
+                    elif ev.get("side") == "S" and open_buy is not None:
+                        prev_cum = running
+                        pnl = ((ev["price"] - open_buy["price"]) * ev["qty"]) / 1e4
+                        running += pnl
+                        trips.append({
+                            "idx": len(trips) + 1, "buyPx": open_buy["price"] / 1e4,
+                            "sellPx": ev["price"] / 1e4, "qty": ev["qty"],
+                            "pnl": round(pnl, 2), "prevCum": round(prev_cum, 2),
+                            "cum": round(running, 2), "ts": ev["ts"],
+                        })
+                        rt_min = min(rt_min, prev_cum, running)
+                        rt_max = max(rt_max, prev_cum, running)
+                        open_buy = None
+            elif kind == "telem":
+                if (ev.get("flags", 0) & 6) == 6 and ev["bid"] > 0 and ev["ask"] > ev["bid"]:
+                    mid = (ev["bid"] + ev["ask"]) / 2.0
+                    cur_pnl = (cash + pos * mid) / 1e4
+                    raw_telem.append((
+                        ev["ts"], ev["bid"] / 1e4, ev["ask"] / 1e4, round(cur_pnl, 2),
+                        ev.get("state", 0), pos, enters, cancels, n_fills,
+                    ))
+
+    if not raw_telem:
+        return None
+
+    x0 = raw_telem[0][0]
+    x1 = max(raw_telem[-1][0], x0 + 1_000_000_000)
+    span = x1 - x0
+    n_buckets = 750
+    bw = span / n_buckets
+
+    # Bucket deterministically + track exact min/max across all raw points
+    px_min = min(r[1] for r in raw_telem)
+    px_max = max(r[2] for r in raw_telem)
+    pnl_min = min(0.0, min(r[3] for r in raw_telem))
+    pnl_max = max(0.0, max(r[3] for r in raw_telem))
+
+    pts = []
+    cur_b = -1
+    state_counts = [0, 0, 0, 0, 0, 0]
+    for r in raw_telem:
+        st = r[4] if 0 <= r[4] < 6 else 0
+        state_counts[st] += 1
+        b = int((r[0] - x0) / bw)
+        entry = [r[0], r[1], r[2], r[3], st, r[5], r[6], r[7], r[8], list(state_counts)]
+        if b == cur_b and pts:
+            pts[-1] = entry
+        else:
+            cur_b = b
+            pts.append(entry)
+
+    return {
+        "ticker": ticker,
+        "path": os.path.basename(path),
+        "records": records,
+        "lat_avg": lat_avg or 610,
+        "bounds": {
+            "x0": x0, "x1": x1,
+            "px_min": px_min, "px_max": px_max,
+            "pnl_min": pnl_min, "pnl_max": pnl_max,
+            "rt_min": rt_min, "rt_max": rt_max, "rt_count": len(trips),
+        },
+        "pts": pts,
+        "fills": fills,
+        "trips": trips,
+        "ouch": list(ouch_tail),
+        "itch": list(itch_tail),
+    }
+
+
+def demo_player(hub, path):
+    """Precompute the demo log for 60fps browser playback and keep SSE alive for compatibility."""
+    hub.precomputed = precompute_demo(path)
+    if hub.precomputed:
+        hub.bounds = hub.precomputed["bounds"]
     hub.set_connected(True)
     while True:
-        with opener(path, "rt", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line.startswith("{"):
-                    continue
-                try:
-                    ev = json.loads(line)
-                except ValueError:
-                    continue
-                hub.ingest(ev)
-                if ev.get("ev") == "stats":
-                    time.sleep(0.1)
-        time.sleep(2.0)
-        hub.ingest({"ev": "state", "state": "running"})
+        time.sleep(60.0)
 
 
 def list_files(dirs):
@@ -346,6 +516,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/events":
             self._events()
+        elif path == "/api/precomputed":
+            self._json(200, {"data": self.hub.precomputed, "cached_replay": self.cfg.cached_replay})
         elif path == "/api/files":
             self._json(200, {"files": list_files(self.cfg.data), "dirs": self.cfg.data})
         else:
@@ -405,6 +577,7 @@ def parse_args():
     ap.add_argument("--record", help="append every event line to this file")
     ap.add_argument("--demo", help="replay a recorded event log instead of connecting")
     cfg = ap.parse_args()
+    cfg.cached_replay = bool(cfg.demo and os.path.realpath(cfg.demo) == GOOG_RECORDING)
     if cfg.data is None:
         cfg.data = [os.path.expanduser("~/itch"), BUNDLED_DATA]
     cfg.data = [os.path.abspath(os.path.expanduser(d)) for d in cfg.data]
@@ -415,7 +588,12 @@ def main():
     """Start the itch-replay link (or the demo player), the flusher and the web server."""
     cfg = parse_args()
     hub = Hub(cfg.record)
-    if cfg.demo:
+    if cfg.cached_replay:
+        with open(os.path.join(STATIC, "goog-replay.json"), encoding="utf-8") as cache:
+            hub.precomputed = json.load(cache)
+        hub.bounds = hub.precomputed["bounds"]
+        hub.set_connected(True)
+    elif cfg.demo:
         threading.Thread(target=demo_player, args=(hub, cfg.demo), daemon=True).start()
     else:
         threading.Thread(target=replay_link, args=(hub, cfg.ctl), daemon=True).start()

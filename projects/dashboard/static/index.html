@@ -1,138 +1,224 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NASDAQ-on-Kintex dashboard</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goonberg Terminal · NASDAQ-on-Kintex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="viz-root">
-<header class="top">
-  <h1>NASDAQ-on-Kintex</h1>
-  <span class="pill" id="pill-replay" title="Connection from this page to itch-replay">itch-replay: …</span>
-  <span class="pill" id="pill-fpga" title="Telemetry from the FPGA on SFP 2">FPGA: …</span>
-  <span class="pill" id="pill-state" title="Replay state">…</span>
-  <span class="pill" id="pill-fault" title="FPGA fault (latched until reset)">…</span>
-  <span class="spacer"></span>
-  <span id="demo-flag" class="pill warn" hidden>demo replay: controls off</span>
-  <button id="theme" class="ghost" title="Switch light/dark">◐</button>
-</header>
+  <!-- Single-Screen Instrument Frame (fits normal browser viewport 1440x800 cleanly) -->
+  <div class="instrument-frame">
+    <!-- Row 1: Razor-Clean Single-Line Header + 2px progress track -->
+    <header class="topbar">
+      <div class="top-left">
+        <span class="brand-name">Goonberg Terminal</span>
+        <span class="sep">/</span>
+        <span class="ticker-tag" id="hdr-ticker">—</span>
+        <span class="status-alert" id="status-text" hidden></span>
+      </div>
 
-<main>
-<section class="card" id="card-source">
-  <h2>1 · Data to the FPGA</h2>
-  <div class="row">
-    <select id="file" aria-label="ITCH file"></select>
-    <button id="refresh" class="ghost" title="Reload the file list">↻</button>
-  </div>
-  <div class="row">
-    <label>Ticker <input id="ticker" value="QQQ" size="6" maxlength="8"></label>
-    <button id="btn-load" title="Load the file (plain or .gz), filtered to the ticker">Load</button>
-    <button id="btn-import" class="ghost" title="Raw NASDAQ day file: filter it once to the ticker and save it, then load">Import raw…</button>
-  </div>
-  <div class="progress" id="load-progress" hidden><div></div><span></span></div>
-  <div class="row">
-    <button id="btn-start">▶ Start</button>
-    <button id="btn-pause">❚❚ Pause</button>
-    <button id="btn-resume">▶ Resume</button>
-    <button id="btn-stop">■ Stop</button>
-  </div>
-  <div class="row">
-    <label>Speed <select id="speed">
-      <option value="1">1× real time</option><option value="10">10×</option>
-      <option value="100">100×</option><option value="1000">1000×</option>
-      <option value="0">as fast as possible</option></select></label>
-    <label>Max pkt/s <input id="maxpps" type="number" min="0" step="1000" value="0" size="7"></label>
-  </div>
-  <div class="row">
-    <label title="Inject a Nasdaq opening cross (Q 'O') at this ITCH time. Needed for BX files, which have none: without it the FPGA never trades.">Open at <input id="openat" type="time" step="1" value=""></label>
-    <button id="btn-apply" class="ghost">Apply</button>
-  </div>
-  <p class="note" id="loaded-info">No file loaded.</p>
-</section>
+      <div class="top-right">
+        <div class="seg" id="range" role="group" aria-label="Time range">
+          <button data-r="0" class="on">All</button>
+          <button data-r="3600">1h</button>
+          <button data-r="600">10m</button>
+          <button data-r="60">1m</button>
+        </div>
+        <button id="btn-toggle-controls" class="btn-subtle">Controls</button>
+        <button id="theme" class="btn-subtle icon" title="Switch light / dark" aria-label="Toggle theme">◐</button>
+        <div class="user-chip" title="Signed in as Jimmy Buffet">
+          <span class="user-name">Jimmy Buffet</span>
+          <img class="user-avatar" src="avatar.jpg" alt="Jimmy Buffet">
+        </div>
+      </div>
 
-<section class="card" id="card-fpga">
-  <h2>2 · FPGA</h2>
-  <div class="row">
-    <button id="btn-trade-on">Trading ON</button>
-    <button id="btn-trade-off" class="ghost">Trading OFF</button>
-    <button id="btn-reset" class="ghost" title="Reset the tracker (book, queue, decision, fault)">Reset FPGA</button>
+      <div class="header-progress" id="replay-progress">
+        <div class="header-progress-fill"></div>
+      </div>
+    </header>
+
+    <!-- Floating Controls Drawer -->
+    <section class="controls-drawer" id="controls-drawer" hidden>
+      <div class="drawer-inner">
+        <div class="drawer-group" id="card-source">
+          <span class="drawer-label">Replay Source</span>
+          <select id="file" aria-label="ITCH file"></select>
+          <button id="refresh" class="btn-subtle icon" title="Reload file list">↻</button>
+          <input id="ticker" value="QQQ" size="5" maxlength="8" aria-label="Ticker">
+          <button id="btn-load" class="btn-solid">Load</button>
+          <button id="btn-import" class="btn-subtle">Import…</button>
+          <span class="v-div"></span>
+          <button id="btn-start" class="btn-solid">▶ Start</button>
+          <button id="btn-pause" class="btn-subtle">❚❚</button>
+          <button id="btn-resume" class="btn-subtle">▶</button>
+          <button id="btn-stop" class="btn-subtle">■</button>
+          <select id="speed" aria-label="Speed">
+            <option value="1">1×</option><option value="10">10×</option>
+            <option value="100">100×</option><option value="1000">1000×</option>
+            <option value="0">Max</option>
+          </select>
+          <input id="maxpps" type="number" min="0" step="1000" value="0" size="6" title="Max pkt/s">
+          <input id="openat" type="time" step="1" value="" title="Open at">
+          <button id="btn-apply" class="btn-subtle">Apply</button>
+        </div>
+        <div class="drawer-group" id="card-fpga">
+          <span class="drawer-label">FPGA</span>
+          <button id="btn-trade-on" class="btn-solid">Trade ON</button>
+          <button id="btn-trade-off" class="btn-subtle">Trade OFF</button>
+          <button id="btn-reset" class="btn-subtle">Reset</button>
+          <span class="drawer-meta" id="loaded-info">No file loaded</span>
+        </div>
+        <div class="load-bar" id="load-progress" hidden><div></div><span></span></div>
+      </div>
+    </section>
+
+    <!-- Row 2: Asymmetric Architectural Telemetry Strip -->
+    <section class="telemetry-strip" id="tiles">
+      <div class="hero-metric">
+        <div class="metric-label">Net P&amp;L</div>
+        <span class="hero-val" id="kpi-pnl">—</span>
+      </div>
+      <div class="secondary-metric">
+        <div class="metric-label">Wire → Order</div>
+        <div class="sec-val" id="kpi-lat">—</div>
+      </div>
+      <div class="spec-grid">
+        <div class="spec-cell">
+          <span class="spec-k">Position</span>
+          <span class="spec-v" id="kpi-pos">—</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-k">Fills</span>
+          <span class="spec-v" id="kpi-fills">—</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-k">Orders / Cancels</span>
+          <span class="spec-v" id="kpi-orders">—</span>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-k">Market Clock</span>
+          <span class="spec-v" id="kpi-clock">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 3: Hero Execution Tape & Bid–Ask Ribbon -->
+    <section class="viz-band hero-band">
+      <div class="band-head">
+        <div class="band-title-group">
+          <span class="band-title">Execution Tape</span>
+          <span class="live-quote" id="live-quote"></span>
+        </div>
+        <div class="band-legend" id="leg-price"></div>
+      </div>
+      <div class="d3-stage" id="ch-price"></div>
+    </section>
+
+    <!-- Row 4: Clean 2-Column Analytics (Equity Horizon + Round-Trip Waterfall & Cumulative Edge) -->
+    <section class="viz-row-bottom">
+      <div class="viz-cell">
+        <div class="band-head">
+          <span class="band-title">Equity Horizon</span>
+          <span class="band-meta" id="pnl-peak-tag">Peak —</span>
+        </div>
+        <div class="d3-stage" id="ch-pnl"></div>
+      </div>
+
+      <div class="viz-cell">
+        <div class="band-head">
+          <div class="band-title-group">
+            <span class="band-title">Round-Trip Edge</span>
+            <span class="band-meta" id="rt-summary-tag">—</span>
+          </div>
+          <div class="band-legend" id="leg-rt"></div>
+        </div>
+        <div class="d3-stage" id="ch-fills"></div>
+      </div>
+    </section>
+
+    <!-- Row 5: Compact Inline FPGA State Bar (fits inside single screen) -->
+    <footer class="state-footer">
+      <div class="state-footer-left">
+        <span class="band-title">FPGA State</span>
+        <span class="state-now-pill" id="state-now-tag">IDLE</span>
+      </div>
+      <div class="state-bar-wrap" id="ch-states"></div>
+      <div class="state-footer-right" id="fpga-inline-meta"></div>
+    </footer>
   </div>
-  <dl class="kv" id="fpga-kv"></dl>
-  <p class="note">Telemetry is the FPGA's own view. The heartbeat comes every 2<sup>24</sup> cycles (0.1 s on the board, ~18 s in the virtual FPGA).</p>
-</section>
 
-<section class="card" id="card-stats">
-  <h2>3 · Totals</h2>
-  <div class="tiles" id="tiles"></div>
-  <div class="progress" id="replay-progress"><div></div><span></span></div>
-</section>
+  <!-- Below the Fold: Logs & Live Execution Tape Only -->
+  <section class="below-fold">
+    <div class="deep-tape">
+      <div class="band-head">
+        <div class="tabs" id="tape-tabs">
+          <button class="tab on" data-tab="ouch">OUCH Tape</button>
+          <button class="tab" data-tab="itch">ITCH Stream</button>
+          <button class="tab" data-tab="regs">FPGA Registers</button>
+          <button class="tab" data-tab="log">Log</button>
+        </div>
+        <div class="tape-holds">
+          <label><input type="checkbox" id="hold-ouch"> Hold OUCH</label>
+          <label><input type="checkbox" id="hold-itch"> Hold ITCH</label>
+        </div>
+      </div>
 
-<section class="card wide" id="card-charts">
-  <div class="chart-head">
-    <h2>4 · Market and the FPGA's trading</h2>
-    <div class="seg" id="range" role="group" aria-label="Time range">
-      <button data-r="0" class="on">All</button><button data-r="3600">1 h</button>
-      <button data-r="600">10 min</button><button data-r="60">1 min</button>
+      <div id="pane-ouch" class="table-wrap">
+        <table id="t-ouch">
+          <thead><tr>
+            <th>Dir</th><th>Time</th><th>Message</th><th class="num">Token</th>
+            <th>Side</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Pos</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="pane-itch" class="table-wrap" hidden>
+        <table id="t-itch">
+          <thead><tr>
+            <th>#</th><th>Time</th><th>Type</th><th>Ref</th>
+            <th>Side</th><th class="num">Shares</th><th class="num">Price</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="pane-regs" class="regs-wrap" hidden>
+        <dl class="kv" id="fpga-kv"></dl>
+      </div>
+      <div id="pane-log" class="table-wrap" hidden>
+        <table id="t-log"><tbody></tbody></table>
+      </div>
     </div>
-  </div>
-  <figure>
-    <figcaption>Best bid and ask (from FPGA telemetry) with the FPGA's orders: ▲ buy, ▼ sell; filled = executed, hollow = entered, × = canceled</figcaption>
-    <div class="legend" id="leg-price"></div>
-    <canvas id="ch-price" height="300"></canvas>
-  </figure>
-  <div class="grid3">
-    <figure>
-      <figcaption>Position (shares)</figcaption>
-      <div class="legend" id="leg-pos"></div>
-      <canvas id="ch-pos" height="200"></canvas>
-    </figure>
-    <figure>
-      <figcaption>Profit and loss ($, marked to the mid price)</figcaption>
-      <canvas id="ch-pnl" height="200"></canvas>
-    </figure>
-    <figure>
-      <figcaption>Queue around our order (shares ahead / behind)</figcaption>
-      <div class="legend" id="leg-queue"></div>
-      <canvas id="ch-queue" height="200"></canvas>
-    </figure>
-  </div>
-</section>
+  </section>
 
-<section class="card" id="card-itch">
-  <h2>5 · ITCH stream to the FPGA <span class="sub">(sample; injected messages always shown)</span></h2>
-  <label class="small"><input type="checkbox" id="hold-itch"> hold</label>
-  <div class="table-wrap"><table id="t-itch"><thead><tr>
-    <th>#</th><th>time</th><th>type</th><th>ref</th><th>side</th><th class="num">shares</th><th class="num">price</th></tr></thead><tbody></tbody></table></div>
-</section>
+  <!-- Hidden compatibility hooks -->
+  <span id="demo-flag" hidden></span>
+  <span id="pill-replay" hidden></span>
+  <span id="pill-fpga" hidden></span>
+  <span id="pill-state" hidden></span>
+  <span id="pill-fault" hidden></span>
 
-<section class="card" id="card-ouch">
-  <h2>6 · OUCH between the FPGA and the exchange</h2>
-  <label class="small"><input type="checkbox" id="hold-ouch"> hold</label>
-  <div class="table-wrap"><table id="t-ouch"><thead><tr>
-    <th>dir</th><th>time</th><th>message</th><th class="num">token</th><th>side</th><th class="num">qty</th><th class="num">price</th><th class="num">pos</th></tr></thead><tbody></tbody></table></div>
-</section>
+  <dialog id="dlg-import">
+    <form method="dialog">
+      <h2>Import Raw NASDAQ ITCH</h2>
+      <p>Filter a <code>*.NASDAQ_ITCH50.gz</code> day file once to the selected ticker.</p>
+      <select id="imp-file"></select>
+      <label class="dlg-field">Ticker <input id="imp-ticker" value="QQQ" size="6" maxlength="8"></label>
+      <menu>
+        <button value="cancel" class="btn-subtle">Cancel</button>
+        <button value="ok" id="imp-go" class="btn-solid">Import</button>
+      </menu>
+    </form>
+  </dialog>
 
-<section class="card" id="card-log">
-  <h2>7 · Messages</h2>
-  <div class="table-wrap short"><table id="t-log"><tbody></tbody></table></div>
-</section>
-</main>
-
-<dialog id="dlg-import">
-  <form method="dialog">
-    <h2>Import a raw NASDAQ ITCH file</h2>
-    <p>Pick a <code>*.NASDAQ_ITCH50.gz</code> day file in a data folder (default <code>~/itch</code>).
-       It is filtered once to the ticker, saved under <code>filtered/</code>, then loaded.
-       A full day takes a few minutes.</p>
-    <select id="imp-file"></select>
-    <label>Ticker <input id="imp-ticker" value="QQQ" size="6" maxlength="8"></label>
-    <menu><button value="cancel" class="ghost">Cancel</button><button value="ok" id="imp-go">Import</button></menu>
-  </form>
-</dialog>
-<div id="tip" class="tip" hidden></div>
+  <div id="tip" class="tip" hidden></div>
 </div>
+
+<script src="d3.v7.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

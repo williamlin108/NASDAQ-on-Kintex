@@ -1,6 +1,6 @@
 // Show how the initial whiteboard sketch maps to the FPGA design.
 
-import blockDiagram from '../assets/fpga-block-diagram.svg';
+import blockDiagram from '../assets/handoff-block-overview.png';
 import whiteboard from '../assets/planning-whiteboard.jpg';
 
 export const planningSlide = {
@@ -10,7 +10,7 @@ export const planningSlide = {
   component: PlanningSlide,
 } as const;
 
-// Present the original planning photo alongside the repository’s FPGA block diagram.
+// Present the planning photo alongside the block overview from page 7 of the FPGA handoff.
 function PlanningSlide() {
   return (
     <article className="slide active planning-slide">
@@ -26,10 +26,10 @@ function PlanningSlide() {
         <figure>
           <figcaption>
             <a href={blockDiagram} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
-              FPGA block diagram <span aria-hidden="true">↗</span>
+              FPGA handoff · page 7 <span aria-hidden="true">↗</span>
             </a>
           </figcaption>
-          <img src={blockDiagram} alt="FPGA block diagram showing the SFP receive path, tracker core, and OUCH order and telemetry links" />
+          <img src={blockDiagram} alt="Original FPGA handoff diagram showing the ITCH parser, volume and spread trackers, decision matrix, and OUCH testbench I/O" />
         </figure>
       </div>
     </article>

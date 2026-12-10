@@ -6,9 +6,9 @@ import type { AnimationSlideData } from '../slides/animationSlides';
 
 const playbackMessage = 'fpga-slideshow:play';
 
-// Reuse the original scene renderer and duration with a single click-driven run.
-function makeSlideDocument(html: string) {
-  const duration = html.match(/(?:dt \/ |DURATION = )(\d+)/)?.[1];
+// Reuse the original scene renderer with an optional presenter-paced duration.
+function makeSlideDocument(html: string, durationMs?: number) {
+  const duration = durationMs ?? html.match(/(?:dt \/ |DURATION = )(\d+)/)?.[1];
   const startup = html.indexOf("document.body.addEventListener('click'");
   const scriptEnd = html.lastIndexOf('})();');
   if (!duration || startup < 0 || scriptEnd < startup) {
@@ -59,7 +59,7 @@ export function AnimationSlide({ slide, playCount, onPlay }: AnimationSlideProps
   useEffect(() => {
     let mounted = true;
     slide.load()
-      .then(makeSlideDocument)
+      .then((html) => makeSlideDocument(html, slide.durationMs))
       .then((html) => { if (mounted) setSlideDocument(html); })
       .catch(() => { if (mounted) setFailed(true); });
     return () => { mounted = false; };
