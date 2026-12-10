@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-FF ASYNC_REG Sideband Synchronizer &amp; 7-LED Matrix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="main.sv 2-flop ASYNC_REG sideband synchronizer clearing LED_R (!sfp1_ok) alongside the AS02MC04 7-LED board status array">
+    <defs>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== SYMMETRIC 2-BAND CDC + 7-LED DIAGNOSTICS ====================
+         Outer L/R: x = 48..832 (48px L/R margins, exact center x = 440)
+         Outer T/B: y = 65..365 (65px T/B margins, exact center y = 215!)
+         Band 1 (y = 65..193,  h = 128): 3-Stage Sideband CDC Chain
+         Band 2 (y = 237..365, h = 128): AS02MC04 7-LED Status Array -->
+
+    <!-- Row 1 horizontal arrows (y = 129) -->
+    <line id="cw0" x1="284.9" y1="129" x2="322.25" y2="129" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="cw1" x1="556.9" y1="129" x2="594.25" y2="129" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ROW 1 LEFT: Async Optical Cage Pins (x = 48..284, w = 236, y = 65..193) -->
+    <rect id="pinCard" x="48" y="65" width="236" height="128" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="166" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Async SFP 1/2 Pins</text>
+    <text id="pinSub" x="166" y="116" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">8 Unclocked Status Bits</text>
+    <rect id="pinPill" x="66" y="133" width="200" height="42" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="pinV1" x="166" y="151" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">MOD_DEF_0 · TX_FAULT</text>
+    <text id="pinV2" x="166" y="167" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">LOS · rx_block_lock</text>
+
+    <!-- ROW 1 CENTER: 2-FF ASYNC_REG Synchronizer (x = 324..556, w = 232, centered at x = 440) -->
+    <rect id="ffCard" x="324" y="65" width="232" height="128" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="440" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">2-Flop Synchronizer</text>
+    <text id="ffSub" x="440" y="116" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">ASYNC_REG = "TRUE"</text>
+    <rect id="ffPill" x="342" y="133" width="196" height="42" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="ffV1" x="440" y="151" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#3c4043">meta[7:0] to sync[7:0]</text>
+    <text id="ffV2" x="440" y="167" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">156.25 MHz Safe</text>
+
+    <!-- ROW 1 RIGHT: Link Health Decode (x = 596..832, w = 236) -->
+    <rect id="okCard" x="596" y="65" width="236" height="128" rx="11" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="714" y="95"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Optical Link Gate</text>
+    <text id="okSub" x="714" y="116" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Present &amp; Lock &amp; !LOS</text>
+    <rect id="okPill" x="614" y="133" width="200" height="42" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+    <text id="okV1" x="714" y="151" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#3c4043">sfp1_ok = 0 · sfp2_ok = 0</text>
+    <text id="okV2" x="714" y="167" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">SFP_1/2_LED OFF</text>
+
+    <!-- ROW 2: AS02MC04 7-LED Live Diagnostic Panel (x = 48..832, y = 237..365, h = 128) -->
+    <rect id="ledPanel" x="48" y="237" width="784" height="128" rx="12" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="440" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#202124">AS02MC04 · 7 Status LEDs</text>
+
+    <!-- 7 Symmetric LED Tiles inside x = 68..812 (centers: 116, 224, 332, 440, 548, 656, 764) -->
+    <g font-family="'IBM Plex Mono', monospace" text-anchor="middle">
+      <!-- LED R: !sfp1_ok (LIT RED before sync, OFF once sfp1_ok = 1!) -->
+      <rect id="ld0" x="68"  y="275" width="96" height="74" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="1.4" />
+      <circle id="lc0" cx="116" cy="295" r="6.5" fill="#d93025" stroke="#a50e0e" stroke-width="1.2" />
+      <text id="lt0" x="116" y="320" font-size="11" font-weight="700" fill="#a50e0e">LED_R</text>
+      <text id="lb0" x="116" y="337" font-size="10" font-weight="600" fill="#a50e0e">!sfp1_ok = 1</text>
+
+      <!-- LED G: trade_enable -->
+      <rect id="ld1" x="176" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc1" cx="224" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt1" x="224" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_G</text>
+      <text id="lb1" x="224" y="337" font-size="10" font-weight="600" fill="#5f6368">Trade ON</text>
+
+      <!-- LED H: Heartbeat -->
+      <rect id="ld2" x="284" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc2" cx="332" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt2" x="332" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_H</text>
+      <text id="lb2" x="332" y="337" font-size="10" font-weight="600" fill="#5f6368">0.86s Pulse</text>
+
+      <!-- LED 1: frame_seen (centered at x = 440) -->
+      <rect id="ld3" x="392" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc3" cx="440" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt3" x="440" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_1</text>
+      <text id="lb3" x="440" y="337" font-size="10" font-weight="600" fill="#5f6368">Frame Seen</text>
+
+      <!-- LED 2: state != IDLE -->
+      <rect id="ld4" x="500" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc4" cx="548" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt4" x="548" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_2</text>
+      <text id="lb4" x="548" y="337" font-size="10" font-weight="600" fill="#5f6368">Working</text>
+
+      <!-- LED 3: position != 0 -->
+      <rect id="ld5" x="608" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc5" cx="656" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt5" x="656" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_3</text>
+      <text id="lb5" x="656" y="337" font-size="10" font-weight="600" fill="#5f6368">Long Pos</text>
+
+      <!-- LED 4: bid & ask valid -->
+      <rect id="ld6" x="716" y="275" width="96" height="74" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
+      <circle id="lc6" cx="764" cy="295" r="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" />
+      <text id="lt6" x="764" y="320" font-size="11" font-weight="700" fill="#3c4043">LED_4</text>
+      <text id="lb6" x="764" y="337" font-size="10" font-weight="600" fill="#5f6368">2-Sided Book</text>
+    </g>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var pinCard = document.getElementById('pinCard'), pinSub = document.getElementById('pinSub'), pinPill = document.getElementById('pinPill'), pinV1 = document.getElementById('pinV1'), pinV2 = document.getElementById('pinV2');
+      var ffCard  = document.getElementById('ffCard'),  ffSub  = document.getElementById('ffSub'),  ffPill  = document.getElementById('ffPill'),  ffV1  = document.getElementById('ffV1'),  ffV2  = document.getElementById('ffV2');
+      var okCard  = document.getElementById('okCard'),  okSub  = document.getElementById('okSub'),  okPill  = document.getElementById('okPill'),  okV1  = document.getElementById('okV1'),  okV2  = document.getElementById('okV2');
+      var cw0     = document.getElementById('cw0'),     cw1    = document.getElementById('cw1');
+      var ld0     = document.getElementById('ld0'),     lc0    = document.getElementById('lc0'),     lt0    = document.getElementById('lt0'),     lb0   = document.getElementById('lb0');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function setGreenLed(i, on) {
+        var ld = document.getElementById('ld' + i);
+        var lc = document.getElementById('lc' + i);
+        var lt = document.getElementById('lt' + i);
+        var lb = document.getElementById('lb' + i);
+        if (on) {
+          ld.setAttribute('fill', '#e6f4ea'); ld.setAttribute('stroke', '#188038');
+          lc.setAttribute('fill', '#188038'); lc.setAttribute('stroke', '#0d652d');
+          lt.setAttribute('fill', '#0d652d'); lb.setAttribute('fill', '#0d652d');
+        } else {
+          ld.setAttribute('fill', '#ffffff'); ld.setAttribute('stroke', '#64748b');
+          lc.setAttribute('fill', '#e2e8f0'); lc.setAttribute('stroke', '#64748b');
+          lt.setAttribute('fill', '#3c4043'); lb.setAttribute('fill', '#5f6368');
+        }
+      }
+
+      function render(prog) {
+        // At p = 0.50 (mid.png): s0 & s1 true -> 2-FF sync in flight (Blue), sfp1_ok = 0, LED_R LIT RED (!sfp1_ok = 1), LED_H Green!
+        // At p = 1.00 (end.png): s2 & fullLive true -> Optical Link Gate Green (sfp1_ok = 1), LED_R OFF (!sfp1_ok = 0), LED_G..LED_4 Green!
+        var s0       = prog >= 0.08;
+        var s1       = prog >= 0.28;
+        var s2       = prog >= 0.62;
+        var fullLive = prog >= 0.78;
+
+        pinCard.setAttribute('fill', s0 ? '#e8f0fe' : '#f8f9fa');
+        pinCard.setAttribute('stroke', s0 ? '#1967d2' : '#64748b');
+        pinSub.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+        pinPill.setAttribute('stroke', s0 ? '#1967d2' : '#64748b');
+        pinV1.setAttribute('fill', s0 ? '#174ea6' : '#3c4043');
+        pinV2.setAttribute('fill', s0 ? '#174ea6' : '#5f6368');
+
+        cw0.setAttribute('stroke', s1 ? '#1967d2' : '#64748b');
+        cw0.setAttribute('marker-end', s1 ? 'url(#arrBlue)' : 'url(#arrGray)');
+
+        ffCard.setAttribute('fill', s1 ? '#e8f0fe' : '#f8f9fa');
+        ffCard.setAttribute('stroke', s1 ? '#1967d2' : '#64748b');
+        ffSub.setAttribute('fill', s1 ? '#174ea6' : '#5f6368');
+        ffPill.setAttribute('stroke', s1 ? '#1967d2' : '#64748b');
+        ffV1.setAttribute('fill', s1 ? '#174ea6' : '#3c4043');
+        ffV2.setAttribute('fill', s1 ? '#174ea6' : '#5f6368');
+
+        cw1.setAttribute('stroke', s2 ? '#188038' : '#64748b');
+        cw1.setAttribute('marker-end', s2 ? 'url(#arrGreen)' : 'url(#arrGray)');
+
+        okCard.setAttribute('fill', s2 ? '#e6f4ea' : '#f8f9fa');
+        okCard.setAttribute('stroke', s2 ? '#188038' : '#64748b');
+        okSub.setAttribute('fill', s2 ? '#0d652d' : '#5f6368');
+        okPill.setAttribute('stroke', s2 ? '#188038' : '#64748b');
+        okV1.textContent = s2 ? 'sfp1_ok = 1 · sfp2_ok = 1' : 'sfp1_ok = 0 · sfp2_ok = 0';
+        okV1.setAttribute('fill', s2 ? '#0d652d' : '#3c4043');
+        okV2.textContent = s2 ? 'SFP_1/2_LED Solid' : 'SFP_1/2_LED OFF';
+        okV2.setAttribute('fill', s2 ? '#0d652d' : '#5f6368');
+
+        // LED_R (!sfp1_ok): LIT RED while !s2, turns OFF once s2 (sfp1_ok = 1)!
+        if (!s2) {
+          ld0.setAttribute('fill', '#fce8e6'); ld0.setAttribute('stroke', '#d93025');
+          lc0.setAttribute('fill', '#d93025'); lc0.setAttribute('stroke', '#a50e0e');
+          lt0.setAttribute('fill', '#a50e0e');
+          lb0.textContent = '!sfp1_ok = 1';   lb0.setAttribute('fill', '#a50e0e');
+        } else {
+          ld0.setAttribute('fill', '#ffffff'); ld0.setAttribute('stroke', '#64748b');
+          lc0.setAttribute('fill', '#e2e8f0'); lc0.setAttribute('stroke', '#64748b');
+          lt0.setAttribute('fill', '#3c4043');
+          lb0.textContent = '!sfp1_ok = 0';   lb0.setAttribute('fill', '#5f6368');
+        }
+
+        setGreenLed(1, s2);
+        setGreenLed(2, s1);
+        setGreenLed(3, s2);
+        setGreenLed(4, fullLive);
+        setGreenLed(5, fullLive);
+        setGreenLed(6, s2);
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speed-Independent ITCH Timestamp Volume Slicer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: #ffffff !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg {
+      width: 100%;
+      max-width: 1280px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="scene" viewBox="0 0 880 430" role="img" aria-label="volume_tracker slicing 48-bit ITCH nanosecond timestamps via msg.ts >> INTERVAL_SHIFT for replay-speed-independent acc, last, and deriv updates">
+    <defs>
+      <clipPath id="tsBitClip">
+        <rect x="326" y="66" width="490" height="66" rx="10" />
+      </clipPath>
+      <marker id="arrBlue" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1967d2" />
+      </marker>
+      <marker id="arrAmber" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrGreen" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#188038" />
+      </marker>
+      <marker id="arrGray" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="880" height="430" fill="#ffffff" />
+
+    <!-- ==================== 100% PLUMB 3x3 TIMESTAMP VOLUME PIPELINE ====================
+         Outer L/R: x = 64..816 (64px L/R margins, exact center x = 440)
+         Outer T/B: y = 66..364 (66px T/B margins, exact center y = 215!)
+         3 Columns (width 228, gap 34):
+           Col 0: x = 64..292  (cx = 178)
+           Col 1: x = 326..554 (cx = 440)
+           Col 2: x = 588..816 (cx = 702) -->
+
+    <!-- ROW 1 LEFT: Decoded ITCH Trade Fields (x = 64..292, y = 66..132, h = 66) -->
+    <rect x="64" y="66" width="228" height="66" rx="10" fill="#e8f0fe" stroke="#1967d2" stroke-width="1.8" />
+    <text x="178" y="94"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#174ea6">itch_msg_t · Trade</text>
+    <text x="178" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">'E' · 'C' · 'P' (+250 sh)</text>
+
+    <!-- ROW 1 RIGHT: 48-Bit msg.ts[47:0] Bit-Slice Bar (x = 326..816, w = 490, y = 66..132, h = 66) -->
+    <g clip-path="url(#tsBitClip)">
+      <rect x="326"   y="66" width="285.8" height="66" fill="#e8f0fe" />
+      <rect x="611.8" y="66" width="204.2" height="66" fill="#f1f3f4" />
+      <line x1="611.8" y1="66" x2="611.8" y2="132" stroke="#1967d2" stroke-width="1.6" />
+    </g>
+    <rect x="326" y="66" width="490" height="66" rx="10" fill="none" stroke="#1967d2" stroke-width="1.8" />
+
+    <text x="468.9" y="94"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#174ea6">msg.ts[47:20] · Index</text>
+    <text id="tsHiSub" x="468.9" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">msg.ts &gt;&gt; 20 = #39,482</text>
+
+    <text x="713.9" y="94"  text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="700" fill="#3c4043">msg.ts[19:0]</text>
+    <text x="713.9" y="115" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="500" fill="#5f6368">1.05 ms · Shifted Out</text>
+
+    <!-- Plumb Row 1 -> Row 2 wires -->
+    <line x1="178" y1="132.9" x2="178" y2="174.25" stroke="#1967d2" stroke-width="2.2" marker-end="url(#arrBlue)" />
+    <line x1="469" y1="132.9" x2="469" y2="174.25" stroke="#1967d2" stroke-width="2.2" marker-end="url(#arrBlue)" />
+
+    <!-- ROW 2 LEFT: Trade Message Filter (x = 64..292, y = 176..246, h = 70) -->
+    <rect id="trdBox" x="64" y="176" width="228" height="70" rx="10" fill="#e8f0fe" stroke="#1967d2" stroke-width="1.8" />
+    <text x="178" y="204" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#174ea6">Trade Message Filter</text>
+    <text x="178" y="226" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#174ea6">trade_valid = 1 · +250 sh</text>
+
+    <!-- ROW 2 RIGHT: Interval Boundary Check (x = 326..816, w = 490, y = 176..246, h = 70) -->
+    <rect id="tickBox" x="326" y="176" width="490" height="70" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="571" y="204" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">Interval Boundary Check</text>
+    <text id="tickSub" x="571" y="226" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#5f6368">Bucket == idx_prev · tick = 0</text>
+
+    <!-- Plumb Row 2 -> Row 3 wires (zero doglegs!) -->
+    <line id="wAcc"   x1="178" y1="246.9" x2="178" y2="288.25" stroke="#1967d2" stroke-width="2.2" marker-end="url(#arrBlue)" />
+    <line id="wLast"  x1="440" y1="246.9" x2="440" y2="288.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wDeriv" x1="702" y1="246.9" x2="702" y2="288.25" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- Horizontal Roll Arrows across Row 3 (acc -> last -> deriv on y = 327) -->
+    <line id="wRoll0" x1="292.9" y1="327" x2="324.25" y2="327" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+    <line id="wRoll1" x1="554.9" y1="327" x2="586.25" y2="327" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrGray)" />
+
+    <!-- ROW 3 COL 0: acc[31:0] Live Accumulator (x = 64..292, y = 290..364, h = 74) -->
+    <rect id="accCard" x="64" y="290" width="228" height="74" rx="10" fill="#e8f0fe" stroke="#1967d2" stroke-width="1.8" />
+    <text x="178" y="315" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">acc[31:0]</text>
+    <text id="accVal" x="178" y="335" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#174ea6">1,450 sh</text>
+    <text id="accSub" x="178" y="352" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#174ea6">Live Accumulator</text>
+
+    <!-- ROW 3 COL 1: last[31:0] Prior Interval Sum (x = 326..554, y = 290..364, h = 74) -->
+    <rect id="lstCard" x="326" y="290" width="228" height="74" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="440" y="315" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">last[31:0]</text>
+    <text id="lstVal" x="440" y="335" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">1,200 sh</text>
+    <text id="lstSub" x="440" y="352" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">Prior Interval Sum</text>
+
+    <!-- ROW 3 COL 2: deriv[32:0] Signed Delta (x = 588..816, y = 290..364, h = 74) -->
+    <rect id="drvCard" x="588" y="290" width="228" height="74" rx="10" fill="#f8f9fa" stroke="#64748b" stroke-width="1.8" />
+    <text x="702" y="315" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="700" fill="#202124">deriv[32:0]</text>
+    <text id="drvVal" x="702" y="335" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#3c4043">+150 sh</text>
+    <text id="drvSub" x="702" y="352" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="500" fill="#5f6368">acc - last Delta</text>
+  </svg>
+
+  <script>
+    (function () {
+      var fixedP = window.__FIXED_P !== undefined ? window.__FIXED_P : null;
+      var params = new URLSearchParams(window.location.search);
+      if (fixedP === null && params.has('p')) fixedP = parseFloat(params.get('p'));
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var tsHiSub = document.getElementById('tsHiSub');
+      var tickBox = document.getElementById('tickBox'), tickSub = document.getElementById('tickSub');
+      var wLast   = document.getElementById('wLast'),   wDeriv  = document.getElementById('wDeriv');
+      var wRoll0  = document.getElementById('wRoll0'),  wRoll1  = document.getElementById('wRoll1');
+
+      var accVal  = document.getElementById('accVal');
+      var lstCard = document.getElementById('lstCard'), lstVal = document.getElementById('lstVal'), lstSub = document.getElementById('lstSub');
+      var drvCard = document.getElementById('drvCard'), drvVal = document.getElementById('drvVal'), drvSub = document.getElementById('drvSub');
+
+      var p = fixedP !== null ? fixedP : (reduced ? 1 : 0);
+      var hold = 0;
+      var prev = null;
+
+      function render(prog) {
+        var rolled = prog >= 0.60;
+        var midAcc = prog >= 0.25;
+
+        if (!rolled) {
+          tsHiSub.textContent = 'msg.ts >> 20 = #39,482';
+          tickBox.setAttribute('fill', '#f8f9fa');
+          tickBox.setAttribute('stroke', '#64748b');
+          tickSub.textContent = 'Bucket == idx_prev · tick = 0';
+          tickSub.setAttribute('fill', '#5f6368');
+
+          wLast.setAttribute('stroke', '#64748b');  wLast.setAttribute('marker-end', 'url(#arrGray)');
+          wDeriv.setAttribute('stroke', '#64748b'); wDeriv.setAttribute('marker-end', 'url(#arrGray)');
+          wRoll0.setAttribute('stroke', '#64748b'); wRoll0.setAttribute('marker-end', 'url(#arrGray)');
+          wRoll1.setAttribute('stroke', '#64748b'); wRoll1.setAttribute('marker-end', 'url(#arrGray)');
+
+          accVal.textContent = midAcc ? '1,700 sh' : '1,450 sh';
+
+          lstCard.setAttribute('fill', '#f8f9fa'); lstCard.setAttribute('stroke', '#64748b');
+          lstVal.textContent = '1,200 sh';         lstVal.setAttribute('fill', '#3c4043'); lstSub.setAttribute('fill', '#5f6368');
+
+          drvCard.setAttribute('fill', '#f8f9fa'); drvCard.setAttribute('stroke', '#64748b');
+          drvVal.textContent = '+150 sh';          drvVal.setAttribute('fill', '#3c4043'); drvSub.setAttribute('fill', '#5f6368');
+        } else {
+          tsHiSub.textContent = 'msg.ts >> 20 = #39,483';
+          tickBox.setAttribute('fill', '#fef7e0');
+          tickBox.setAttribute('stroke', '#d97706');
+          tickSub.textContent = 'Bucket != idx_prev · tick = 1';
+          tickSub.setAttribute('fill', '#92400e');
+
+          wLast.setAttribute('stroke', '#d97706');  wLast.setAttribute('marker-end', 'url(#arrAmber)');
+          wDeriv.setAttribute('stroke', '#d97706'); wDeriv.setAttribute('marker-end', 'url(#arrAmber)');
+          wRoll0.setAttribute('stroke', '#188038'); wRoll0.setAttribute('marker-end', 'url(#arrGreen)');
+          wRoll1.setAttribute('stroke', '#188038'); wRoll1.setAttribute('marker-end', 'url(#arrGreen)');
+
+          accVal.textContent = '250 sh (Seeded)';
+
+          lstCard.setAttribute('fill', '#e6f4ea'); lstCard.setAttribute('stroke', '#188038');
+          lstVal.textContent = '1,700 sh';         lstVal.setAttribute('fill', '#0d652d'); lstSub.setAttribute('fill', '#0d652d');
+
+          drvCard.setAttribute('fill', '#e6f4ea'); drvCard.setAttribute('stroke', '#188038');
+          drvVal.textContent = '+500 sh';          drvVal.setAttribute('fill', '#0d652d'); drvSub.setAttribute('fill', '#0d652d');
+        }
+      }
+
+      function step(ts) {
+        if (prev === null) prev = ts;
+        var dt = Math.min(64, ts - prev);
+        prev = ts;
+
+        if (p < 1) {
+          p = Math.min(1, p + dt / 4200);
+          if (p >= 1) hold = 2000;
+        } else {
+          hold -= dt;
+          if (hold <= 0) p = 0;
+        }
+        render(p);
+        requestAnimationFrame(step);
+      }
+
+      document.body.addEventListener('click', function () {
+        p = 0;
+        hold = 0;
+        render(0);
+      });
+
+      render(p);
+      if (fixedP === null && !reduced) {
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>
+</body>
+</html>
